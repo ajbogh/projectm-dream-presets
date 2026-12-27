@@ -4,20 +4,19 @@
 // in a shape set by the note. Sand is thrown off the parts that move and gathers on the lines that
 // stay still, so the sand draws the shape of the note. See notes/Nodal Lines.md.
 //
-// This version follows the bass as it is played. The note is the pitch of the lowest part of the
-// sound (about 40 to 690 Hz: sub, bass guitar and a little of the lower middle), read every frame. The plate's shape slides
-// continuously with it; there are no separate figures and nothing is faded in or out. All the sand
-// on screen is 4096 simulated pinches of it (3072 of bass sand and 1024 small specks), each with a place and a speed. When the still lines
-// move, the sand has to travel to them.
+// All the sand on screen is 4096 simulated grains, each drawn as one real dot between about 2
+// and 8 pixels across. A grain's weight goes with its size and decides which part of the sound
+// moves it: heavy grains the bass (about 40 to 690 Hz), middling ones the middle register (about
+// 250 Hz to 2 kHz), the lightest the high register (about 2 to 8 kHz). Each register gives the
+// plate its own shape, read every frame and sliding continuously with the note.
 //
-// q1 q2  the plate's shape now (two wave counts, not whole numbers)
-// q8  how hard the plate is shaken (bass loudness)   q9  a bass hit, fading
+// q1 q2  the bass's shape (two wave counts, not whole numbers)
+// q8  how hard the bass shakes the plate   q9  a bass hit, fading   q14 how far it pulls a grain
+// q3 q4  the middle register's shape   q5 its pull   q6 how hard it shakes
+// q7 q13 the high register's shape     q15 its pull  q16 how hard it shakes
 // q10 half the plate's width in plate heights   q11 window height over width
-// q12 colour of the note   q14 how far a pinch is pulled toward its line this frame
-// A quarter of the pinches are small loose specks that do not follow the bass. Half of them follow
-// the middle register (about 250 Hz to 2 kHz) and half the high register (about 2 to 8 kHz):
-// q3 q4  the shape for the middle register   q5 how far its specks are pulled   q6 how hard shaken
-// q7 q13 the shape for the high register     q15 how far its specks are pulled  q16 how hard shaken
+// q12 colour of the bass note   q17 q19 q20 jostling along the lines (bass, middle, high)
+// q18 one pixel
 
 [settings]
 fDecay=1.000
@@ -99,6 +98,9 @@ q1 = 1.5 + 3.3*pitch;
 q2 = 4.5 + 2.7*pitch;
 q8 = drive; q9 = pulse;
 q17 = drive*(0.008 + 0.040*pulse);
+// One pixel, in the units a dot's size is given in.
+q18 = 1/if(above(pixelsy, 16), pixelsy, 1326);
+q19 = ml*0.010; q20 = hl*0.010;
 q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q10 = 0.5/q11;
 q12 = 3.9 + pitch*3.2;
@@ -134,29 +136,50 @@ reg74 = reg74 + ph2*k; reg75 = reg75 + ph2;
 x = -1; y = -1; a = 0;
 
 [shape0]
-sides=10
-additive=1
+sides=8
+additive=0
 num_inst=1024
 
 [shape0_per_frame]
-// One pinch of sand. It has a place and a speed. Where the plate moves it is thrown about; it is
-// carried toward the nearest still line and stays there, until the line itself moves on.
+// One grain of sand: a real dot with a weight. w runs from 0 (the lightest, about 2 pixels
+// across) to 1 (the heaviest, about 8). The weight decides what the grain answers to: the heaviest
+// lie on the bass's figure, middling ones on the middle register's, the lightest on the high
+// register's, and those between are pulled by two figures at once. Heavy grains are slow to start
+// and slow to stop; light ones are quick and are thrown further.
 i = instance + 0;
+w = i*0.6180339; w = w - int(w);
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
-pn = q1*3.14159265; pm = q2*3.14159265;
+hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
+// The middle register's figure.
+pn = q3*3.14159265; pm = q4*3.14159265;
 cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
 cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
 f = cnx*cmy + cmx*cny;
 fx = -pn*snx*cmy - pm*smx*cny;
 fy = -pm*cnx*smy - pn*cmx*sny;
 gq = fx*fx + fy*fy + 1.5;
-kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
-vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
-vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
-// Sand lying on a line is jostled along it, most on a hit, so a heap spreads out down the line.
-along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
-gx = gx + vx - fy*along; gy = gy + vy + fx*along;
+// The other figure: the bass's for the heavy half, the high register's for the light half.
+pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f2 = cnx*cmy + cmx*cny;
+fx2 = -pn*snx*cmy - pm*smx*cny;
+fy2 = -pm*cnx*smy - pn*cmx*sny;
+gq2 = fx2*fx2 + fy2*fy2 + 1.5;
+shake2 = q8*hv + q16*(1 - hv);
+draw2 = q14*hv + q15*(1 - hv);
+mob = 1.7 - 1.3*w;
+damp = 0.62 + 0.24*w;
+kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5))*0.0000012*mob;
+push = (1 - damp)*5*mob;
+vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+// A grain lying on a line is jostled along it, so a heap spreads out down the line.
+tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
+jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
+along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+gx = gx + vx - ty*along; gy = gy + vy + tx*along;
 // The rim throws sand back.
 vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
 vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
@@ -165,36 +188,58 @@ gy = min(max(gy, -0.49), 0.49);
 gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
 gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
 x = 0.5 + gx*q11; y = 0.5 + gy;
-rad = 0.0105 + 0.0035*sin(i*3.7);
-ang = 0;
-r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
-r2 = 1; g2 = 1; b2 = 1; a2 = 0;
+rad = (1.5 + 4.5*w)*q18;
+ang = i;
+lum = 0.72 + 0.28*sin(i*12.9898);
+r = lum; g = lum; b = lum; a = 1;
+r2 = lum; g2 = lum; b2 = lum; a2 = 1;
 border_a = 0;
 
 [shape1]
-sides=10
-additive=1
+sides=8
+additive=0
 num_inst=1024
 
 [shape1_per_frame]
-// One pinch of sand. It has a place and a speed. Where the plate moves it is thrown about; it is
-// carried toward the nearest still line and stays there, until the line itself moves on.
+// One grain of sand: a real dot with a weight. w runs from 0 (the lightest, about 2 pixels
+// across) to 1 (the heaviest, about 8). The weight decides what the grain answers to: the heaviest
+// lie on the bass's figure, middling ones on the middle register's, the lightest on the high
+// register's, and those between are pulled by two figures at once. Heavy grains are slow to start
+// and slow to stop; light ones are quick and are thrown further.
 i = instance + 1024;
+w = i*0.6180339; w = w - int(w);
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
-pn = q1*3.14159265; pm = q2*3.14159265;
+hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
+// The middle register's figure.
+pn = q3*3.14159265; pm = q4*3.14159265;
 cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
 cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
 f = cnx*cmy + cmx*cny;
 fx = -pn*snx*cmy - pm*smx*cny;
 fy = -pm*cnx*smy - pn*cmx*sny;
 gq = fx*fx + fy*fy + 1.5;
-kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
-vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
-vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
-// Sand lying on a line is jostled along it, most on a hit, so a heap spreads out down the line.
-along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
-gx = gx + vx - fy*along; gy = gy + vy + fx*along;
+// The other figure: the bass's for the heavy half, the high register's for the light half.
+pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f2 = cnx*cmy + cmx*cny;
+fx2 = -pn*snx*cmy - pm*smx*cny;
+fy2 = -pm*cnx*smy - pn*cmx*sny;
+gq2 = fx2*fx2 + fy2*fy2 + 1.5;
+shake2 = q8*hv + q16*(1 - hv);
+draw2 = q14*hv + q15*(1 - hv);
+mob = 1.7 - 1.3*w;
+damp = 0.62 + 0.24*w;
+kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5))*0.0000012*mob;
+push = (1 - damp)*5*mob;
+vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+// A grain lying on a line is jostled along it, so a heap spreads out down the line.
+tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
+jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
+along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+gx = gx + vx - ty*along; gy = gy + vy + tx*along;
 // The rim throws sand back.
 vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
 vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
@@ -203,36 +248,58 @@ gy = min(max(gy, -0.49), 0.49);
 gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
 gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
 x = 0.5 + gx*q11; y = 0.5 + gy;
-rad = 0.0105 + 0.0035*sin(i*3.7);
-ang = 0;
-r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
-r2 = 1; g2 = 1; b2 = 1; a2 = 0;
+rad = (1.5 + 4.5*w)*q18;
+ang = i;
+lum = 0.72 + 0.28*sin(i*12.9898);
+r = lum; g = lum; b = lum; a = 1;
+r2 = lum; g2 = lum; b2 = lum; a2 = 1;
 border_a = 0;
 
 [shape2]
-sides=10
-additive=1
+sides=8
+additive=0
 num_inst=1024
 
 [shape2_per_frame]
-// One pinch of sand. It has a place and a speed. Where the plate moves it is thrown about; it is
-// carried toward the nearest still line and stays there, until the line itself moves on.
+// One grain of sand: a real dot with a weight. w runs from 0 (the lightest, about 2 pixels
+// across) to 1 (the heaviest, about 8). The weight decides what the grain answers to: the heaviest
+// lie on the bass's figure, middling ones on the middle register's, the lightest on the high
+// register's, and those between are pulled by two figures at once. Heavy grains are slow to start
+// and slow to stop; light ones are quick and are thrown further.
 i = instance + 2048;
+w = i*0.6180339; w = w - int(w);
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
-pn = q1*3.14159265; pm = q2*3.14159265;
+hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
+// The middle register's figure.
+pn = q3*3.14159265; pm = q4*3.14159265;
 cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
 cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
 f = cnx*cmy + cmx*cny;
 fx = -pn*snx*cmy - pm*smx*cny;
 fy = -pm*cnx*smy - pn*cmx*sny;
 gq = fx*fx + fy*fy + 1.5;
-kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
-vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
-vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
-// Sand lying on a line is jostled along it, most on a hit, so a heap spreads out down the line.
-along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
-gx = gx + vx - fy*along; gy = gy + vy + fx*along;
+// The other figure: the bass's for the heavy half, the high register's for the light half.
+pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f2 = cnx*cmy + cmx*cny;
+fx2 = -pn*snx*cmy - pm*smx*cny;
+fy2 = -pm*cnx*smy - pn*cmx*sny;
+gq2 = fx2*fx2 + fy2*fy2 + 1.5;
+shake2 = q8*hv + q16*(1 - hv);
+draw2 = q14*hv + q15*(1 - hv);
+mob = 1.7 - 1.3*w;
+damp = 0.62 + 0.24*w;
+kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5))*0.0000012*mob;
+push = (1 - damp)*5*mob;
+vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+// A grain lying on a line is jostled along it, so a heap spreads out down the line.
+tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
+jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
+along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+gx = gx + vx - ty*along; gy = gy + vy + tx*along;
 // The rim throws sand back.
 vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
 vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
@@ -241,38 +308,59 @@ gy = min(max(gy, -0.49), 0.49);
 gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
 gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
 x = 0.5 + gx*q11; y = 0.5 + gy;
-rad = 0.0105 + 0.0035*sin(i*3.7);
-ang = 0;
-r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
-r2 = 1; g2 = 1; b2 = 1; a2 = 0;
+rad = (1.5 + 4.5*w)*q18;
+ang = i;
+lum = 0.72 + 0.28*sin(i*12.9898);
+r = lum; g = lum; b = lum; a = 1;
+r2 = lum; g2 = lum; b2 = lum; a2 = 1;
 border_a = 0;
 
 [shape3]
 sides=8
-additive=1
+additive=0
 num_inst=1024
 
 [shape3_per_frame]
-// A small loose speck. The first half of them answer the middle register and the rest the high
-// register: each is shaken by its own register and gathers on the still lines of that register's
-// shape, the same way the bass sand does on its own.
+// One grain of sand: a real dot with a weight. w runs from 0 (the lightest, about 2 pixels
+// across) to 1 (the heaviest, about 8). The weight decides what the grain answers to: the heaviest
+// lie on the bass's figure, middling ones on the middle register's, the lightest on the high
+// register's, and those between are pulled by two figures at once. Heavy grains are slow to start
+// and slow to stop; light ones are quick and are thrown further.
 i = instance + 3072;
-sel = below(instance, 511.5);
+w = i*0.6180339; w = w - int(w);
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
-pn = (q3*sel + q7*(1 - sel))*3.14159265; pm = (q4*sel + q13*(1 - sel))*3.14159265;
-shake = q6*sel + q16*(1 - sel);
-draw = q5*sel + q15*(1 - sel);
+hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
+// The middle register's figure.
+pn = q3*3.14159265; pm = q4*3.14159265;
 cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
 cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
 f = cnx*cmy + cmx*cny;
 fx = -pn*snx*cmy - pm*smx*cny;
 fy = -pm*cnx*smy - pn*cmx*sny;
-gq = fx*fx + fy*fy + 6;
-kick = shake*(abs(f)*2.5 + 0.9)*0.0000012;
-vx = vx*0.80 - f*fx/gq*draw + (rand(2001) - 1000)*kick;
-vy = vy*0.80 - f*fy/gq*draw + (rand(2001) - 1000)*kick;
-gx = gx + vx; gy = gy + vy;
+gq = fx*fx + fy*fy + 1.5;
+// The other figure: the bass's for the heavy half, the high register's for the light half.
+pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f2 = cnx*cmy + cmx*cny;
+fx2 = -pn*snx*cmy - pm*smx*cny;
+fy2 = -pm*cnx*smy - pn*cmx*sny;
+gq2 = fx2*fx2 + fy2*fy2 + 1.5;
+shake2 = q8*hv + q16*(1 - hv);
+draw2 = q14*hv + q15*(1 - hv);
+mob = 1.7 - 1.3*w;
+damp = 0.62 + 0.24*w;
+kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5))*0.0000012*mob;
+push = (1 - damp)*5*mob;
+vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+// A grain lying on a line is jostled along it, so a heap spreads out down the line.
+tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
+jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
+along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+gx = gx + vx - ty*along; gy = gy + vy + tx*along;
+// The rim throws sand back.
 vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
 vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
 gx = min(max(gx, -q10*0.99), q10*0.99);
@@ -280,10 +368,11 @@ gy = min(max(gy, -0.49), 0.49);
 gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
 gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
 x = 0.5 + gx*q11; y = 0.5 + gy;
-rad = 0.0030 + 0.0010*sin(i*3.7);
-ang = 0;
-r = 1; g = 1; b = 1; a = 0.75;
-r2 = 1; g2 = 1; b2 = 1; a2 = 0.15;
+rad = (1.5 + 4.5*w)*q18;
+ang = i;
+lum = 0.72 + 0.28*sin(i*12.9898);
+r = lum; g = lum; b = lum; a = 1;
+r2 = lum; g2 = lum; b2 = lum; a2 = 1;
 border_a = 0;
 
 [warp]
@@ -328,11 +417,8 @@ shader_body
     float3 plate = (float3(0.030, 0.034, 0.042) + tint*0.035)*(0.55 + 0.75*lamp)*(0.80 + 0.40*brushed);
     plate += tint*swing*q8*(0.05 + 0.16*q9)*(0.6 + 0.6*lamp);
 
-    // The sand. The picture holds how much sand lies at each place; each pixel-sized cell shows a
-    // grain or does not, by lot, so a thick heap is solid and a thin scatter is separate grains.
-    float heap = tex2D(sampler_main, uv).x;
-    float2 cell = floor(uv*texsize.xy/1.6);
-    float grain = step(hash21(cell), heap*(0.35 + heap)*1.5)*(0.62 + 0.38*hash21(cell + 3.3));
+    // The sand: the grains as they were drawn, one dot each.
+    float grain = saturate(tex2D(sampler_main, uv).x);
     float3 sand = float3(0.95, 0.88, 0.72)*(0.55 + 0.60*lamp) + tint*0.06;
     float3 col = plate;
     col = lerp(col, sand, grain);

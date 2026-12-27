@@ -149,6 +149,27 @@ but not the true frequencies.
   sand makes them, and the figures are not as intricate as the photograph's: those come from a
   square plate driven at its centre, ours is a wide plate with a simpler rule.
 
+- **2026-12-27, real dots with weight (a trial)** (by Claude, asked by the user: "make them real
+  dots with weight so we can test that out"; the idea is the user's: grains of different sizes
+  whose weight decides what they react to, "modeling actual sand. Then we wouldn't need a
+  frequency filter because the sand weight is that filter"). The state before this is commit
+  9eb8d31 in this folder, made at the user's request so it can be rolled back.
+  Every grain is now one solid dot, about 1 to 5 pixels across (measured on a still), and the
+  pass that broke soft blobs into specks is gone. All 4096 grains run one rule. A grain's
+  weight goes with its size: the heaviest are pulled to the bass's figure, middling ones to
+  the middle register's, the lightest to the high register's, and grains between two of these
+  are pulled by both. Heavy grains keep their speed longer and are thrown less; light ones
+  are quick. The three registers are still read from the spectrum: the simulation runs at
+  the frame rate and cannot feel the sound's own vibration, so weight replaces the split into
+  classes, not the reading.
+  Not judged: motion. In stills the plate is much sparser and dimmer than before: 4096 dots of
+  this size cover about one pixel in a hundred, and three figures overlap, so the lines read as
+  loose dotted traces. Whether that is better is the user's to say.
+
+- **2026-12-27, bigger dots** (by Claude, asked by the user: "make the dots bigger, 2-8px"). The
+  grains now run from about 2 to about 8 pixels across; they ran from 1 to 5. Nothing else
+  changed. Not judged: motion.
+
 ## Open questions
 
 - Judged on stills only. The grains travelling, the change from one figure to the next, and

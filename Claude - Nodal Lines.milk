@@ -110,8 +110,8 @@ wave_1_per_point8=ph2 = value1*value1*above(k, 46.5)*below(k, 186.5);
 wave_1_per_point9=reg74 = reg74 + ph2*k; reg75 = reg75 + ph2;
 wave_1_per_point10=x = -1; y = -1; a = 0;
 shapecode_0_enabled=1
-shapecode_0_sides=10
-shapecode_0_additive=1
+shapecode_0_sides=8
+shapecode_0_additive=0
 shapecode_0_thickOutline=0
 shapecode_0_textured=0
 shapecode_0_num_inst=1024
@@ -134,35 +134,52 @@ shapecode_0_border_g=1.000
 shapecode_0_border_b=1.000
 shapecode_0_border_a=0.000
 shape_0_per_frame1=i = instance + 0;
-shape_0_per_frame2=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
-shape_0_per_frame3=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
-shape_0_per_frame4=pn = q1*3.14159265; pm = q2*3.14159265;
-shape_0_per_frame5=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-shape_0_per_frame6=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
-shape_0_per_frame7=f = cnx*cmy + cmx*cny;
-shape_0_per_frame8=fx = -pn*snx*cmy - pm*smx*cny;
-shape_0_per_frame9=fy = -pm*cnx*smy - pn*cmx*sny;
-shape_0_per_frame10=gq = fx*fx + fy*fy + 1.5;
-shape_0_per_frame11=kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
-shape_0_per_frame12=vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
-shape_0_per_frame13=vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
-shape_0_per_frame14=along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
-shape_0_per_frame15=gx = gx + vx - fy*along; gy = gy + vy + fx*along;
-shape_0_per_frame16=vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
-shape_0_per_frame17=vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
-shape_0_per_frame18=gx = min(max(gx, -q10*0.99), q10*0.99);
-shape_0_per_frame19=gy = min(max(gy, -0.49), 0.49);
-shape_0_per_frame20=gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
-shape_0_per_frame21=gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
-shape_0_per_frame22=x = 0.5 + gx*q11; y = 0.5 + gy;
-shape_0_per_frame23=rad = 0.0105 + 0.0035*sin(i*3.7);
-shape_0_per_frame24=ang = 0;
-shape_0_per_frame25=r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
-shape_0_per_frame26=r2 = 1; g2 = 1; b2 = 1; a2 = 0;
-shape_0_per_frame27=border_a = 0;
+shape_0_per_frame2=w = i*0.6180339; w = w - int(w);
+shape_0_per_frame3=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+shape_0_per_frame4=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+shape_0_per_frame5=hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
+shape_0_per_frame6=pn = q3*3.14159265; pm = q4*3.14159265;
+shape_0_per_frame7=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+shape_0_per_frame8=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+shape_0_per_frame9=f = cnx*cmy + cmx*cny;
+shape_0_per_frame10=fx = -pn*snx*cmy - pm*smx*cny;
+shape_0_per_frame11=fy = -pm*cnx*smy - pn*cmx*sny;
+shape_0_per_frame12=gq = fx*fx + fy*fy + 1.5;
+shape_0_per_frame13=pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
+shape_0_per_frame14=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+shape_0_per_frame15=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+shape_0_per_frame16=f2 = cnx*cmy + cmx*cny;
+shape_0_per_frame17=fx2 = -pn*snx*cmy - pm*smx*cny;
+shape_0_per_frame18=fy2 = -pm*cnx*smy - pn*cmx*sny;
+shape_0_per_frame19=gq2 = fx2*fx2 + fy2*fy2 + 1.5;
+shape_0_per_frame20=shake2 = q8*hv + q16*(1 - hv);
+shape_0_per_frame21=draw2 = q14*hv + q15*(1 - hv);
+shape_0_per_frame22=mob = 1.7 - 1.3*w;
+shape_0_per_frame23=damp = 0.62 + 0.24*w;
+shape_0_per_frame24=kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5))*0.0000012*mob;
+shape_0_per_frame25=push = (1 - damp)*5*mob;
+shape_0_per_frame26=vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+shape_0_per_frame27=vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+shape_0_per_frame28=tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
+shape_0_per_frame29=jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
+shape_0_per_frame30=along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+shape_0_per_frame31=gx = gx + vx - ty*along; gy = gy + vy + tx*along;
+shape_0_per_frame32=vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
+shape_0_per_frame33=vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
+shape_0_per_frame34=gx = min(max(gx, -q10*0.99), q10*0.99);
+shape_0_per_frame35=gy = min(max(gy, -0.49), 0.49);
+shape_0_per_frame36=gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+shape_0_per_frame37=gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
+shape_0_per_frame38=x = 0.5 + gx*q11; y = 0.5 + gy;
+shape_0_per_frame39=rad = (1.5 + 4.5*w)*q18;
+shape_0_per_frame40=ang = i;
+shape_0_per_frame41=lum = 0.72 + 0.28*sin(i*12.9898);
+shape_0_per_frame42=r = lum; g = lum; b = lum; a = 1;
+shape_0_per_frame43=r2 = lum; g2 = lum; b2 = lum; a2 = 1;
+shape_0_per_frame44=border_a = 0;
 shapecode_1_enabled=1
-shapecode_1_sides=10
-shapecode_1_additive=1
+shapecode_1_sides=8
+shapecode_1_additive=0
 shapecode_1_thickOutline=0
 shapecode_1_textured=0
 shapecode_1_num_inst=1024
@@ -185,35 +202,52 @@ shapecode_1_border_g=1.000
 shapecode_1_border_b=1.000
 shapecode_1_border_a=0.000
 shape_1_per_frame1=i = instance + 1024;
-shape_1_per_frame2=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
-shape_1_per_frame3=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
-shape_1_per_frame4=pn = q1*3.14159265; pm = q2*3.14159265;
-shape_1_per_frame5=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-shape_1_per_frame6=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
-shape_1_per_frame7=f = cnx*cmy + cmx*cny;
-shape_1_per_frame8=fx = -pn*snx*cmy - pm*smx*cny;
-shape_1_per_frame9=fy = -pm*cnx*smy - pn*cmx*sny;
-shape_1_per_frame10=gq = fx*fx + fy*fy + 1.5;
-shape_1_per_frame11=kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
-shape_1_per_frame12=vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
-shape_1_per_frame13=vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
-shape_1_per_frame14=along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
-shape_1_per_frame15=gx = gx + vx - fy*along; gy = gy + vy + fx*along;
-shape_1_per_frame16=vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
-shape_1_per_frame17=vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
-shape_1_per_frame18=gx = min(max(gx, -q10*0.99), q10*0.99);
-shape_1_per_frame19=gy = min(max(gy, -0.49), 0.49);
-shape_1_per_frame20=gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
-shape_1_per_frame21=gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
-shape_1_per_frame22=x = 0.5 + gx*q11; y = 0.5 + gy;
-shape_1_per_frame23=rad = 0.0105 + 0.0035*sin(i*3.7);
-shape_1_per_frame24=ang = 0;
-shape_1_per_frame25=r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
-shape_1_per_frame26=r2 = 1; g2 = 1; b2 = 1; a2 = 0;
-shape_1_per_frame27=border_a = 0;
+shape_1_per_frame2=w = i*0.6180339; w = w - int(w);
+shape_1_per_frame3=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+shape_1_per_frame4=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+shape_1_per_frame5=hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
+shape_1_per_frame6=pn = q3*3.14159265; pm = q4*3.14159265;
+shape_1_per_frame7=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+shape_1_per_frame8=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+shape_1_per_frame9=f = cnx*cmy + cmx*cny;
+shape_1_per_frame10=fx = -pn*snx*cmy - pm*smx*cny;
+shape_1_per_frame11=fy = -pm*cnx*smy - pn*cmx*sny;
+shape_1_per_frame12=gq = fx*fx + fy*fy + 1.5;
+shape_1_per_frame13=pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
+shape_1_per_frame14=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+shape_1_per_frame15=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+shape_1_per_frame16=f2 = cnx*cmy + cmx*cny;
+shape_1_per_frame17=fx2 = -pn*snx*cmy - pm*smx*cny;
+shape_1_per_frame18=fy2 = -pm*cnx*smy - pn*cmx*sny;
+shape_1_per_frame19=gq2 = fx2*fx2 + fy2*fy2 + 1.5;
+shape_1_per_frame20=shake2 = q8*hv + q16*(1 - hv);
+shape_1_per_frame21=draw2 = q14*hv + q15*(1 - hv);
+shape_1_per_frame22=mob = 1.7 - 1.3*w;
+shape_1_per_frame23=damp = 0.62 + 0.24*w;
+shape_1_per_frame24=kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5))*0.0000012*mob;
+shape_1_per_frame25=push = (1 - damp)*5*mob;
+shape_1_per_frame26=vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+shape_1_per_frame27=vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+shape_1_per_frame28=tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
+shape_1_per_frame29=jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
+shape_1_per_frame30=along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+shape_1_per_frame31=gx = gx + vx - ty*along; gy = gy + vy + tx*along;
+shape_1_per_frame32=vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
+shape_1_per_frame33=vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
+shape_1_per_frame34=gx = min(max(gx, -q10*0.99), q10*0.99);
+shape_1_per_frame35=gy = min(max(gy, -0.49), 0.49);
+shape_1_per_frame36=gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+shape_1_per_frame37=gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
+shape_1_per_frame38=x = 0.5 + gx*q11; y = 0.5 + gy;
+shape_1_per_frame39=rad = (1.5 + 4.5*w)*q18;
+shape_1_per_frame40=ang = i;
+shape_1_per_frame41=lum = 0.72 + 0.28*sin(i*12.9898);
+shape_1_per_frame42=r = lum; g = lum; b = lum; a = 1;
+shape_1_per_frame43=r2 = lum; g2 = lum; b2 = lum; a2 = 1;
+shape_1_per_frame44=border_a = 0;
 shapecode_2_enabled=1
-shapecode_2_sides=10
-shapecode_2_additive=1
+shapecode_2_sides=8
+shapecode_2_additive=0
 shapecode_2_thickOutline=0
 shapecode_2_textured=0
 shapecode_2_num_inst=1024
@@ -236,35 +270,52 @@ shapecode_2_border_g=1.000
 shapecode_2_border_b=1.000
 shapecode_2_border_a=0.000
 shape_2_per_frame1=i = instance + 2048;
-shape_2_per_frame2=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
-shape_2_per_frame3=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
-shape_2_per_frame4=pn = q1*3.14159265; pm = q2*3.14159265;
-shape_2_per_frame5=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-shape_2_per_frame6=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
-shape_2_per_frame7=f = cnx*cmy + cmx*cny;
-shape_2_per_frame8=fx = -pn*snx*cmy - pm*smx*cny;
-shape_2_per_frame9=fy = -pm*cnx*smy - pn*cmx*sny;
-shape_2_per_frame10=gq = fx*fx + fy*fy + 1.5;
-shape_2_per_frame11=kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
-shape_2_per_frame12=vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
-shape_2_per_frame13=vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
-shape_2_per_frame14=along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
-shape_2_per_frame15=gx = gx + vx - fy*along; gy = gy + vy + fx*along;
-shape_2_per_frame16=vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
-shape_2_per_frame17=vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
-shape_2_per_frame18=gx = min(max(gx, -q10*0.99), q10*0.99);
-shape_2_per_frame19=gy = min(max(gy, -0.49), 0.49);
-shape_2_per_frame20=gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
-shape_2_per_frame21=gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
-shape_2_per_frame22=x = 0.5 + gx*q11; y = 0.5 + gy;
-shape_2_per_frame23=rad = 0.0105 + 0.0035*sin(i*3.7);
-shape_2_per_frame24=ang = 0;
-shape_2_per_frame25=r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
-shape_2_per_frame26=r2 = 1; g2 = 1; b2 = 1; a2 = 0;
-shape_2_per_frame27=border_a = 0;
+shape_2_per_frame2=w = i*0.6180339; w = w - int(w);
+shape_2_per_frame3=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+shape_2_per_frame4=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+shape_2_per_frame5=hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
+shape_2_per_frame6=pn = q3*3.14159265; pm = q4*3.14159265;
+shape_2_per_frame7=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+shape_2_per_frame8=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+shape_2_per_frame9=f = cnx*cmy + cmx*cny;
+shape_2_per_frame10=fx = -pn*snx*cmy - pm*smx*cny;
+shape_2_per_frame11=fy = -pm*cnx*smy - pn*cmx*sny;
+shape_2_per_frame12=gq = fx*fx + fy*fy + 1.5;
+shape_2_per_frame13=pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
+shape_2_per_frame14=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+shape_2_per_frame15=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+shape_2_per_frame16=f2 = cnx*cmy + cmx*cny;
+shape_2_per_frame17=fx2 = -pn*snx*cmy - pm*smx*cny;
+shape_2_per_frame18=fy2 = -pm*cnx*smy - pn*cmx*sny;
+shape_2_per_frame19=gq2 = fx2*fx2 + fy2*fy2 + 1.5;
+shape_2_per_frame20=shake2 = q8*hv + q16*(1 - hv);
+shape_2_per_frame21=draw2 = q14*hv + q15*(1 - hv);
+shape_2_per_frame22=mob = 1.7 - 1.3*w;
+shape_2_per_frame23=damp = 0.62 + 0.24*w;
+shape_2_per_frame24=kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5))*0.0000012*mob;
+shape_2_per_frame25=push = (1 - damp)*5*mob;
+shape_2_per_frame26=vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+shape_2_per_frame27=vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+shape_2_per_frame28=tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
+shape_2_per_frame29=jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
+shape_2_per_frame30=along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+shape_2_per_frame31=gx = gx + vx - ty*along; gy = gy + vy + tx*along;
+shape_2_per_frame32=vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
+shape_2_per_frame33=vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
+shape_2_per_frame34=gx = min(max(gx, -q10*0.99), q10*0.99);
+shape_2_per_frame35=gy = min(max(gy, -0.49), 0.49);
+shape_2_per_frame36=gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+shape_2_per_frame37=gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
+shape_2_per_frame38=x = 0.5 + gx*q11; y = 0.5 + gy;
+shape_2_per_frame39=rad = (1.5 + 4.5*w)*q18;
+shape_2_per_frame40=ang = i;
+shape_2_per_frame41=lum = 0.72 + 0.28*sin(i*12.9898);
+shape_2_per_frame42=r = lum; g = lum; b = lum; a = 1;
+shape_2_per_frame43=r2 = lum; g2 = lum; b2 = lum; a2 = 1;
+shape_2_per_frame44=border_a = 0;
 shapecode_3_enabled=1
 shapecode_3_sides=8
-shapecode_3_additive=1
+shapecode_3_additive=0
 shapecode_3_thickOutline=0
 shapecode_3_textured=0
 shapecode_3_num_inst=1024
@@ -287,34 +338,49 @@ shapecode_3_border_g=1.000
 shapecode_3_border_b=1.000
 shapecode_3_border_a=0.000
 shape_3_per_frame1=i = instance + 3072;
-shape_3_per_frame2=sel = below(instance, 511.5);
+shape_3_per_frame2=w = i*0.6180339; w = w - int(w);
 shape_3_per_frame3=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 shape_3_per_frame4=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
-shape_3_per_frame5=pn = (q3*sel + q7*(1 - sel))*3.14159265; pm = (q4*sel + q13*(1 - sel))*3.14159265;
-shape_3_per_frame6=shake = q6*sel + q16*(1 - sel);
-shape_3_per_frame7=draw = q5*sel + q15*(1 - sel);
-shape_3_per_frame8=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-shape_3_per_frame9=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
-shape_3_per_frame10=f = cnx*cmy + cmx*cny;
-shape_3_per_frame11=fx = -pn*snx*cmy - pm*smx*cny;
-shape_3_per_frame12=fy = -pm*cnx*smy - pn*cmx*sny;
-shape_3_per_frame13=gq = fx*fx + fy*fy + 6;
-shape_3_per_frame14=kick = shake*(abs(f)*2.5 + 0.9)*0.0000012;
-shape_3_per_frame15=vx = vx*0.80 - f*fx/gq*draw + (rand(2001) - 1000)*kick;
-shape_3_per_frame16=vy = vy*0.80 - f*fy/gq*draw + (rand(2001) - 1000)*kick;
-shape_3_per_frame17=gx = gx + vx; gy = gy + vy;
-shape_3_per_frame18=vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
-shape_3_per_frame19=vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
-shape_3_per_frame20=gx = min(max(gx, -q10*0.99), q10*0.99);
-shape_3_per_frame21=gy = min(max(gy, -0.49), 0.49);
-shape_3_per_frame22=gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
-shape_3_per_frame23=gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
-shape_3_per_frame24=x = 0.5 + gx*q11; y = 0.5 + gy;
-shape_3_per_frame25=rad = 0.0030 + 0.0010*sin(i*3.7);
-shape_3_per_frame26=ang = 0;
-shape_3_per_frame27=r = 1; g = 1; b = 1; a = 0.75;
-shape_3_per_frame28=r2 = 1; g2 = 1; b2 = 1; a2 = 0.15;
-shape_3_per_frame29=border_a = 0;
+shape_3_per_frame5=hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
+shape_3_per_frame6=pn = q3*3.14159265; pm = q4*3.14159265;
+shape_3_per_frame7=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+shape_3_per_frame8=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+shape_3_per_frame9=f = cnx*cmy + cmx*cny;
+shape_3_per_frame10=fx = -pn*snx*cmy - pm*smx*cny;
+shape_3_per_frame11=fy = -pm*cnx*smy - pn*cmx*sny;
+shape_3_per_frame12=gq = fx*fx + fy*fy + 1.5;
+shape_3_per_frame13=pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
+shape_3_per_frame14=cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+shape_3_per_frame15=cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+shape_3_per_frame16=f2 = cnx*cmy + cmx*cny;
+shape_3_per_frame17=fx2 = -pn*snx*cmy - pm*smx*cny;
+shape_3_per_frame18=fy2 = -pm*cnx*smy - pn*cmx*sny;
+shape_3_per_frame19=gq2 = fx2*fx2 + fy2*fy2 + 1.5;
+shape_3_per_frame20=shake2 = q8*hv + q16*(1 - hv);
+shape_3_per_frame21=draw2 = q14*hv + q15*(1 - hv);
+shape_3_per_frame22=mob = 1.7 - 1.3*w;
+shape_3_per_frame23=damp = 0.62 + 0.24*w;
+shape_3_per_frame24=kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5))*0.0000012*mob;
+shape_3_per_frame25=push = (1 - damp)*5*mob;
+shape_3_per_frame26=vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+shape_3_per_frame27=vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+shape_3_per_frame28=tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
+shape_3_per_frame29=jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
+shape_3_per_frame30=along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+shape_3_per_frame31=gx = gx + vx - ty*along; gy = gy + vy + tx*along;
+shape_3_per_frame32=vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
+shape_3_per_frame33=vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
+shape_3_per_frame34=gx = min(max(gx, -q10*0.99), q10*0.99);
+shape_3_per_frame35=gy = min(max(gy, -0.49), 0.49);
+shape_3_per_frame36=gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+shape_3_per_frame37=gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
+shape_3_per_frame38=x = 0.5 + gx*q11; y = 0.5 + gy;
+shape_3_per_frame39=rad = (1.5 + 4.5*w)*q18;
+shape_3_per_frame40=ang = i;
+shape_3_per_frame41=lum = 0.72 + 0.28*sin(i*12.9898);
+shape_3_per_frame42=r = lum; g = lum; b = lum; a = 1;
+shape_3_per_frame43=r2 = lum; g2 = lum; b2 = lum; a2 = 1;
+shape_3_per_frame44=border_a = 0;
 per_frame_init_1=bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8;
 per_frame_init_2=mmark = 0.02; hmark = 0.02; mp = 0.4; hp = 0.4; mv = 0; hv = 0; ml = 0; hl = 0;
 per_frame_init_3=i = 0;
@@ -362,10 +428,12 @@ per_frame_40=q1 = 1.5 + 3.3*pitch;
 per_frame_41=q2 = 4.5 + 2.7*pitch;
 per_frame_42=q8 = drive; q9 = pulse;
 per_frame_43=q17 = drive*(0.008 + 0.040*pulse);
-per_frame_44=q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
-per_frame_45=q10 = 0.5/q11;
-per_frame_46=q12 = 3.9 + pitch*3.2;
-per_frame_47=q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.02), 0.5)*0.20;
+per_frame_44=q18 = 1/if(above(pixelsy, 16), pixelsy, 1326);
+per_frame_45=q19 = ml*0.010; q20 = hl*0.010;
+per_frame_46=q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
+per_frame_47=q10 = 0.5/q11;
+per_frame_48=q12 = 3.9 + pitch*3.2;
+per_frame_49=q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.02), 0.5)*0.20;
 warp_1=`shader_body
 warp_2=`{
 warp_3=`    // Nothing is kept: the sand is drawn afresh every frame from where each pinch is.
@@ -405,16 +473,13 @@ comp_31=`    float lamp = exp(-dot(p, p)*1.1);
 comp_32=`    float3 plate = (float3(0.030, 0.034, 0.042) + tint*0.035)*(0.55 + 0.75*lamp)*(0.80 + 0.40*brushed);
 comp_33=`    plate += tint*swing*q8*(0.05 + 0.16*q9)*(0.6 + 0.6*lamp);
 comp_34=`
-comp_35=`    // The sand. The picture holds how much sand lies at each place; each pixel-sized cell shows a
-comp_36=`    // grain or does not, by lot, so a thick heap is solid and a thin scatter is separate grains.
-comp_37=`    float heap = tex2D(sampler_main, uv).x;
-comp_38=`    float2 cell = floor(uv*texsize.xy/1.6);
-comp_39=`    float grain = step(hash21(cell), heap*(0.35 + heap)*1.5)*(0.62 + 0.38*hash21(cell + 3.3));
-comp_40=`    float3 sand = float3(0.95, 0.88, 0.72)*(0.55 + 0.60*lamp) + tint*0.06;
-comp_41=`    float3 col = plate;
-comp_42=`    col = lerp(col, sand, grain);
-comp_43=`
-comp_44=`    // The plate's edge.
-comp_45=`    float edge = smoothstep(0.500, 0.488, abs(p.y))*smoothstep(q10, q10 - 0.012, abs(p.x));
-comp_46=`    ret = col*(0.35 + 0.65*edge);
-comp_47=`}
+comp_35=`    // The sand: the grains as they were drawn, one dot each.
+comp_36=`    float grain = saturate(tex2D(sampler_main, uv).x);
+comp_37=`    float3 sand = float3(0.95, 0.88, 0.72)*(0.55 + 0.60*lamp) + tint*0.06;
+comp_38=`    float3 col = plate;
+comp_39=`    col = lerp(col, sand, grain);
+comp_40=`
+comp_41=`    // The plate's edge.
+comp_42=`    float edge = smoothstep(0.500, 0.488, abs(p.y))*smoothstep(q10, q10 - 0.012, abs(p.x));
+comp_43=`    ret = col*(0.35 + 0.65*edge);
+comp_44=`}
