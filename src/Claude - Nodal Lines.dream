@@ -55,9 +55,9 @@ lb = log(max(gmegabuf(300 + best), 0.0000001));
 lc = log(max(gmegabuf(301 + best), 0.0000001));
 bend = la - 2*lb + lc;
 cen = best + if(below(bend, -0.0001), min(max(0.5*(la - lc)/bend, -0.5), 0.5), 0);
-bmark = max(max(bmark*pow(0.5, dt/30), be), 0.02);
+bmark = max(max(bmark*pow(0.5, dt/12), be), 0.02);
 brel = min(be/bmark, 1);
-sounding = min(max((brel - 0.08)*4, 0), 1);
+sounding = min(max((brel - 0.025)*6, 0), 1);
 
 // The note. Measured: a pure tone of 41 Hz peaks near sample 2.0 and one of 233 Hz near 5.8.
 // It follows within about a tenth of a second while the bass sounds and holds when it stops.
@@ -80,10 +80,10 @@ pulse = max(pulse*pow(0.5, dt/0.10), min(rise*3, 1)*sounding);
 me = sqrt(reg73); mc = reg72/max(reg73, 0.0000001);
 he = sqrt(reg75); hc = reg74/max(reg75, 0.0000001);
 reg72 = 0; reg73 = 0; reg74 = 0; reg75 = 0;
-mmark = max(max(mmark*pow(0.5, dt/30), me), 0.02);
-hmark = max(max(hmark*pow(0.5, dt/30), he), 0.008);
+mmark = max(max(mmark*pow(0.5, dt/12), me), 0.02);
+hmark = max(max(hmark*pow(0.5, dt/12), he), 0.008);
 mr = min(me/mmark, 1); hr = min(he/hmark, 1);
-mon = min(max((mr - 0.08)*4, 0), 1); hon = min(max((hr - 0.08)*4, 0), 1);
+mon = min(max((mr - 0.025)*6, 0), 1); hon = min(max((hr - 0.025)*6, 0), 1);
 // Each register's note is its strongest single place (samples 6 to 30 for the middle, 24 to 116
 // for the high), as the bass's is, and each is fitted to the range heard in about the last twenty
 // seconds. So the specks' figures move as much as the bass's does, and settle when the note holds.

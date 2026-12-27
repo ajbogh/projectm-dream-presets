@@ -336,6 +336,15 @@ but not the true frequencies.
   counts (floor 0.008, was 0.02). The bass pinches are about a seventh smaller.
   Not judged: motion; whether hiss in a quiet passage now stirs the specks.
 
+- **2026-12-27, the sand keeps moving further into a fade-out** (by Claude, after the user asked
+  "Is there a minimum volume that the dots are allowed to move with? I noticed that they stop
+  early as the song is fading out"). There was: each register counted as silent below 8 % of the
+  loudest it had been lately, and "lately" was forgotten by half every thirty seconds, so a
+  fade passed under the line while plenty could still be heard. Now the line is 2.5 % and the
+  loudest-lately is forgotten by half every twelve seconds. The fixed floors under those
+  measures are unchanged, so true silence still stops the sand.
+  Not judged: real fade-outs; whether very quiet noise between tracks now moves the sand.
+
 ## Open questions
 
 - Judged on stills only. The grains travelling, the change from one figure to the next, and
