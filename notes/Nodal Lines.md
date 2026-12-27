@@ -282,6 +282,13 @@ but not the true frequencies.
   So what Claude said earlier about these specks was wrong: they were never the light grains,
   and the light grains "barely moving" was not the explanation.
 
+- **2026-12-27, the light grains back on their old range** (by Claude, asked by the user: "put
+  the light grains back to the old pitch range"). The change two entries above is undone in
+  full: the lightest grains follow about 2 to 8 kHz again, read as the average place of the
+  sound there; the middle register is 250 Hz to 2 kHz again; the floor is 0.02 again. The
+  lower range had been asked for to explain specks that never moved, and those turned out to
+  be the fault described in the entry above this one.
+
 ## Open questions
 
 - Judged on stills only. The grains travelling, the change from one figure to the next, and

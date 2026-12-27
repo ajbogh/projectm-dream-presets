@@ -7,7 +7,7 @@
 // All the sand on screen is 4096 simulated grains, each drawn as one real dot between about 2
 // and 8 pixels across. A grain's weight goes with its size and decides which part of the sound
 // moves it: heavy grains the bass (about 40 to 690 Hz), middling ones the middle register (about
-// 250 Hz to 1.3 kHz), the lightest the high register (about 1 to 5 kHz). Each register gives the
+// 250 Hz to 2 kHz), the lightest the high register (about 2 to 8 kHz). Each register gives the
 // plate its own shape, read every frame and sliding continuously with the note.
 //
 // q1 q2  the bass's shape (two wave counts, not whole numbers)
@@ -27,7 +27,7 @@ rot=0.000
 warp=0.000
 
 [per_frame_init]
-started = 0; calm = 0; round = 0; bent = 0; spin = 0; bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8; mlo = 2.6; mhi = 3.0; hlo = 3.5; hhi = 3.9;
+started = 0; calm = 0; round = 0; bent = 0; spin = 0; bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8; mlo = 2.6; mhi = 3.0; hlo = 4.3; hhi = 4.6;
 mmark = 0.02; hmark = 0.02; mp = 0.4; hp = 0.4; mv = 0; hv = 0; ml = 0; hl = 0;
 // Sand scattered evenly and at rest.
 i = 0;
@@ -79,22 +79,19 @@ me = sqrt(reg73); mc = reg72/max(reg73, 0.0000001);
 he = sqrt(reg75); hc = reg74/max(reg75, 0.0000001);
 reg72 = 0; reg73 = 0; reg74 = 0; reg75 = 0;
 mmark = max(max(mmark*pow(0.5, dt/30), me), 0.02);
-hmark = max(max(hmark*pow(0.5, dt/30), he), 0.008);
+hmark = max(max(hmark*pow(0.5, dt/30), he), 0.02);
 mr = min(me/mmark, 1); hr = min(he/hmark, 1);
 mon = min(max((mr - 0.08)*4, 0), 1); hon = min(max((hr - 0.08)*4, 0), 1);
-// The middle register's note is its strongest single place (samples 6 to 30), as the bass's is;
+// The middle register's note is its strongest single place (samples 6 to 46), as the bass's is;
 // the high register's is where its weight lies. Each is fitted to the range heard in about the
 // last twenty seconds, so the lighter grains' figures move as much as the bass's does.
 mbest = 6; k = 6;
-loop(25, mbest = if(above(gmegabuf(300 + k), gmegabuf(300 + mbest)), k, mbest); k = k + 1);
+loop(41, mbest = if(above(gmegabuf(300 + k), gmegabuf(300 + mbest)), k, mbest); k = k + 1);
 mk = log(mbest);
 mlo = if(mon, min(mlo + (mk - mlo)*min(dt/20, 1), mk), mlo);
 mhi = if(mon, max(mhi + (mk - mhi)*min(dt/20, 1), mk), mhi);
 mt = min(max((mk - (mlo + mhi)*0.5)/max(mhi - mlo, 0.25) + 0.5, 0), 1);
-// The high register's note is its strongest single place too (samples 24 to 116).
-hbest = 24; k = 24;
-loop(93, hbest = if(above(gmegabuf(300 + k), gmegabuf(300 + hbest)), k, hbest); k = k + 1);
-hk = log(hbest);
+hk = log(max(hc, 47));
 hlo = if(hon, min(hlo + (hk - hlo)*min(dt/20, 1), hk), hlo);
 hhi = if(hon, max(hhi + (hk - hhi)*min(dt/20, 1), hk), hhi);
 ht = min(max((hk - (hlo + hhi)*0.5)/max(hhi - hlo, 0.15) + 0.5, 0), 1);
@@ -169,9 +166,9 @@ pw = value1*value1*below(k, 17.5);
 reg70 = reg70 + pw*k;
 reg71 = reg71 + pw;
 gmegabuf(300 + k) = abs(value1);
-pm2 = value1*value1*above(k, 5.5)*below(k, 30.5);
+pm2 = value1*value1*above(k, 5.5)*below(k, 46.5);
 reg72 = reg72 + pm2*k; reg73 = reg73 + pm2;
-ph2 = value1*value1*above(k, 23.5)*below(k, 116.5);
+ph2 = value1*value1*above(k, 46.5)*below(k, 186.5);
 reg74 = reg74 + ph2*k; reg75 = reg75 + ph2;
 x = -1; y = -1; a = 0;
 
