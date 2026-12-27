@@ -307,6 +307,35 @@ but not the true frequencies.
   which a forty-second test clip cannot show. Stills still show clear lines, so the kicking
   does not scatter the figure.
 
+- **2026-12-27, back to the snowflake sand, with the turn and the bend** (by Claude, asked by the
+  user: "I liked the snowflake version better that we stashed earlier. The changes that I would
+  make to it are slow rotation from this version and the circular pattern implementation. This
+  version is true to the audio, but it's not as dynamic as the last version, thus not as cool").
+  The source is commit 9eb8d31 again (3072 soft pinches of bass sand broken into grains, 1024
+  small specks for the middle and high registers, no streaks, no weights, no migration), with
+  three things carried over from the dots version: the figure turns slowly while there is
+  sound; it bends between square and round when the music changes a lot; and the fault that
+  lit some cells with no sand on them is corrected here too. The dots version as it last stood
+  is commit 1da87e7 and is also kept as `unfinished/Claude - Nodal Lines (real dots with
+  weight, streaks, migration).dream`.
+  Commit 9eb8d31 already has the sand jostled along its line and the stronger pull on stranded
+  sand. Not carried over from the dots version, because the user did not ask for them: the
+  streaks, the weights, and sand kicked up by the bass.
+  Not judged: motion. Stills show the figure at changing angles and, later in the clip, with
+  rounded-square loops where the bend has come on.
+
+- **2026-12-27, the specks move more, and the snowflakes are a little smaller** (by Claude, asked
+  by the user: "Let's get those smaller circles moving a little more by changing their pitch
+  once again. Then they'll settle into the pitch ranges. Also, let's make the snowflakes a tiny
+  bit smaller"). The specks' registers are lowered as was tried on the dots version: the middle
+  one is about 250 Hz to 1.3 kHz and the high one about 1 to 5 kHz (they were 250 Hz to 2 kHz
+  and 2 to 8 kHz). Each register's note is now its strongest single place, fitted to the range
+  heard in the last twenty seconds and followed twice as fast, so the specks' figures move
+  about as much as the bass's and rest when the note holds. The specks are also pulled harder
+  where the plate's slope is shallow, as the bass sand already was, and quieter high sound
+  counts (floor 0.008, was 0.02). The bass pinches are about a seventh smaller.
+  Not judged: motion; whether hiss in a quiet passage now stirs the specks.
+
 ## Open questions
 
 - Judged on stills only. The grains travelling, the change from one figure to the next, and
