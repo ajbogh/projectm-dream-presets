@@ -90,7 +90,7 @@ wave_0_per_point2=reg45 = reg45 + 1;
 wave_0_per_point3=x = -1; y = -1; a = 0;
 per_frame_init_1=mark = 0.004; vols = 0; vsm = 0; pres = 0;
 per_frame_init_2=since = 1; per = 0.74; conf = 0; last = -10; adj = 0; swell = 0;
-per_frame_init_3=sea = 0; kick = 0; flash = 0; flashx = 0; wind = 0; gust = 0; quiet = 9;
+per_frame_init_3=sea = 0; roll = 0; benv = 0; pk = 0; tss = 0; h1 = 0; h2 = 0; h3 = 0; h4 = 0; h5 = 0; h6 = 0; h7 = 0; h8 = 0; h9 = 0; kick = 0; flash = 0; flashx = 0; wind = 0; gust = 0; quiet = 9;
 per_frame_1=dt = 1/max(fps, 15);
 per_frame_2=vol = reg44/max(reg45, 1);
 per_frame_3=reg44 = 0; reg45 = 0;
@@ -137,10 +137,23 @@ per_frame_43=flash = max(flash*pow(0.5, dt/0.09), strike);
 per_frame_44=gn = min(max(treb - 0.75, 0)*1.6, 1.5)*min(rel*1.4, 1);
 per_frame_45=gust = gust + (gn - gust)*if(above(gn, gust), 0.4, 0.08);
 per_frame_46=wind = wind + dt*(0.25 + 0.9*sea + 0.5*gust)*(0.3 + 0.7*pres);
-per_frame_47=q1 = swell; q2 = sea; q3 = min(rel, 1); q4 = kick; q5 = flash; q6 = flashx;
-per_frame_48=q7 = wind; q8 = gust;
-per_frame_49=q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
-per_frame_50=q10 = pres;
+per_frame_47=bn = min(max(bass - 0.85, 0)*1.8, 1.5)*min(rel*1.4, 1);
+per_frame_48=benv = max(benv*pow(0.5, dt/0.35), benv + (bn - benv)*0.5);
+per_frame_49=pk = max(pk, benv);
+per_frame_50=tss = tss + dt;
+per_frame_51=shift = above(tss, 0.3);
+per_frame_52=h9 = if(shift, h8, h9); h8 = if(shift, h7, h8); h7 = if(shift, h6, h7); h6 = if(shift, h5, h6);
+per_frame_53=h5 = if(shift, h4, h5); h4 = if(shift, h3, h4); h3 = if(shift, h2, h3); h2 = if(shift, h1, h2);
+per_frame_54=h1 = if(shift, pk, h1);
+per_frame_55=pk = if(shift, benv, pk);
+per_frame_56=tss = if(shift, tss - 0.3, tss);
+per_frame_57=q20 = benv; q21 = h1; q22 = h2; q23 = h3; q24 = h4; q25 = h5; q26 = h6; q27 = h7; q28 = h8; q29 = h9;
+per_frame_58=q30 = max(tss, 0.001);
+per_frame_59=roll = roll + dt*(0.35 + 0.65*pres);
+per_frame_60=q1 = roll; q2 = sea; q3 = min(rel, 1); q4 = kick; q5 = flash; q6 = flashx;
+per_frame_61=q7 = wind; q8 = gust;
+per_frame_62=q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
+per_frame_63=q10 = pres;
 warp_1=`shader_body
 warp_2=`{
 warp_3=`    ret = float3(0.0, 0.0, 0.0);
@@ -189,220 +202,243 @@ comp_41=`    float k = 6.2832/len;
 comp_42=`    return 2.0*pow(0.5 + 0.5*cos(dot(w, dir)*k + ph), 1.0 + 2.2*sharp) - 1.0;
 comp_43=`}
 comp_44=`
-comp_45=`// Height of the sea at a place, in units of the viewer's height above the water. w is how far
-comp_46=`// to the right and how far away. "small" is the size of a pixel there: trains finer than that are
-comp_47=`// left out. The long swell comes from the left and toward the viewer and keeps the beat's time;
-comp_48=`// the shorter trains cross it and run with the wind.
-comp_49=`float sea_height(float2 w, float small)
-comp_50=`{
-comp_51=`    float rough = q2;
-comp_52=`    float sharp = rough*0.75;
-comp_53=`    w += (tex2D(sampler_noise_lq, w*0.0007 + 0.3).xy - 0.5)*float2(2.0, 1.4);
-comp_54=`    float h = wave_train(w, float2(-0.62, 0.785), 9.5, q1*3.14159265, sharp)*(0.035 + 0.430*rough*(0.8 + 0.2*q3));
-comp_55=`    h += wave_train(w, float2(0.38, 0.925), 4.3, q7*2.3, sharp)*(0.015 + 0.150*rough)*saturate(1.0 - small/1.6);
-comp_56=`    h += wave_train(w, float2(-0.92, 0.390), 2.1, q7*3.4 + q1*1.5708, sharp)*0.070*(0.25 + 0.75*rough)*saturate(1.0 - small/0.8);
-comp_57=`    h += wave_train(w, float2(0.80, 0.600), 0.85, q7*5.1, sharp)*0.018*(0.25 + rough + q8)*saturate(1.0 - small/0.32);
-comp_58=`    h += wave_train(w, float2(-0.30, 0.954), 0.37, q7*7.7, sharp)*0.008*(0.15 + 0.5*rough + 1.2*q8)*saturate(1.0 - small/0.14);
-comp_59=`    return h;
-comp_60=`}
-comp_61=`
-comp_62=`// The sky at a place on the screen (as a fraction of it; hy is the horizon). Also used for what
-comp_63=`// the water mirrors.
-comp_64=`float3 skyat(float2 s, float hy, float ar)
+comp_45=`// How hard the bass is heaving the long swell at a place. A heave travels with the swell, at
+comp_46=`// 4 units a second: this works out how long ago the bass that is now passing this place sounded,
+comp_47=`// and reads its level from the ten kept readings.
+comp_48=`float heave(float2 w)
+comp_49=`{
+comp_50=`    float age = clamp((dot(w, float2(0.62, -0.785)) + 3.79)/4.0 + 0.20, 0.0, 2.4);
+comp_51=`    float x = (age < q30) ? age/q30 : 1.0 + (age - q30)/0.3;
+comp_52=`    float v = q20*saturate(1.0 - abs(x)) + q21*saturate(1.0 - abs(x - 1.0)) + q22*saturate(1.0 - abs(x - 2.0))
+comp_53=`            + q23*saturate(1.0 - abs(x - 3.0)) + q24*saturate(1.0 - abs(x - 4.0)) + q25*saturate(1.0 - abs(x - 5.0))
+comp_54=`            + q26*saturate(1.0 - abs(x - 6.0)) + q27*saturate(1.0 - abs(x - 7.0)) + q28*saturate(1.0 - abs(x - 8.0))
+comp_55=`            + q29*saturate(1.0 - abs(x - 9.0));
+comp_56=`    return 0.030 + 0.070*q2 + (0.130 + 0.360*q2)*min(v, 1.3);
+comp_57=`}
+comp_58=`
+comp_59=`// Height of the sea at a place, in units of the viewer's height above the water. w is how far
+comp_60=`// to the right and how far away. "small" is the size of a pixel there: trains finer than that are
+comp_61=`// left out. Two long swells of different lengths come from the far left toward the viewer, so
+comp_62=`// that their crests fall in and out of step and no two waves are alike; how high they stand is
+comp_63=`// the bass. The shorter trains cross them and run with the wind.
+comp_64=`float sea_height(float2 w, float small)
 comp_65=`{
-comp_66=`    float2 p = float2((s.x - 0.5)*ar, hy - s.y);
-comp_67=`    float2 cp = float2(p.x*1.5 + q7*0.16, p.y*3.2);
-comp_68=`    float cloud = fbm(cp + 0.6*float2(fbm(cp*1.7 + 3.0), fbm(cp*1.3 - 5.0)));
-comp_69=`    float3 sky = lerp(float3(0.170, 0.195, 0.220), float3(0.050, 0.060, 0.075), smoothstep(0.35, 0.75, cloud));
-comp_70=`    sky = lerp(sky, float3(0.030, 0.038, 0.050), smoothstep(0.10, 0.50, p.y)*0.6);
-comp_71=`    // A paler break low down, behind the ship.
-comp_72=`    float gap = exp(-pow((p.x + 0.20)/0.60, 2.0))*exp(-pow((p.y - 0.035)/0.10, 2.0));
-comp_73=`    sky += float3(0.40, 0.42, 0.42)*gap*(0.55 + 0.45*(1.0 - cloud));
-comp_74=`    // Lightning inside the cloud.
-comp_75=`    float bolt = q5*exp(-pow((p.x - q6)/0.38, 2.0))*smoothstep(-0.05, 0.30, p.y);
-comp_76=`    sky += float3(0.62, 0.70, 0.92)*bolt*(0.35 + 1.3*cloud*cloud);
-comp_77=`    // Greenland: a pale coast of ice far off to the left.
-comp_78=`    float ridge = 0.012 + 0.050*fbm(float2(p.x*3.1 + 4.0, 1.0))*smoothstep(-0.25, -0.75, p.x)
-comp_79=`                + 0.012*fbm(float2(p.x*17.0, 2.0));
-comp_80=`    float coast = smoothstep(ridge + 0.003, ridge - 0.003, p.y)*smoothstep(-0.20, -0.55, p.x);
-comp_81=`    float3 ice = lerp(float3(0.20, 0.23, 0.26), float3(0.36, 0.40, 0.44), fbm(float2(p.x*40.0, p.y*90.0)));
-comp_82=`    return lerp(sky, ice + float3(0.11, 0.12, 0.16)*q5, coast*0.55);
-comp_83=`}
-comp_84=`
-comp_85=`// The ship, in its own measure: it is 0.38 long, the waterline is y = 0 and the mast is at x = 0.
-comp_86=`// It heads toward -x. Returns its colour and how much of the pixel it covers. e is the width of a
-comp_87=`// pixel in the ship's measure.
-comp_88=`float4 ship(float2 l, float e, float3 glow)
-comp_89=`{
-comp_90=`    float ax = abs(l.x)/0.19;
-comp_91=`    float yg = 0.012 + 0.115*ax*ax*ax;
-comp_92=`    float yb = -0.034 + 0.150*ax*ax*ax*ax;
-comp_93=`    float3 col = float3(0.0, 0.0, 0.0);
-comp_94=`    float cover = 0.0;
-comp_95=`
-comp_96=`    // Rigging.
-comp_97=`    float rig = min(seg_dist(l, float2(0.0, 0.305), float2(-0.188, 0.122)),
-comp_98=`                    seg_dist(l, float2(0.0, 0.305), float2(0.188, 0.122)));
-comp_99=`    rig = min(rig, seg_dist(l, float2(-0.115, 0.286), float2(-0.135, 0.050)));
-comp_100=`    rig = min(rig, seg_dist(l, float2(0.115, 0.286), float2(0.140, 0.052)));
-comp_101=`    float rg = smoothstep(e*1.2, 0.0, rig)*0.75;
-comp_102=`    col = lerp(col, float3(0.05, 0.04, 0.035), rg);
-comp_103=`    cover = max(cover, rg);
-comp_104=`
-comp_105=`    // The sail: square, striped, bellied, its foot arched. It shivers in the gusts.
-comp_106=`    float down = (0.284 - l.y)/0.20;
-comp_107=`    float shiver = 0.004*q8*sin(l.x*70.0 + q7*9.0)*saturate(down);
-comp_108=`    float halfw = 0.106 + 0.013*sin(saturate(down)*3.14159) + shiver;
-comp_109=`    float foot = 0.078 + 0.026*(1.0 - pow(l.x/0.11, 2.0)) + shiver;
-comp_110=`    float sl = smoothstep(halfw, halfw - e*1.5, abs(l.x))*smoothstep(foot, foot + e*1.5, l.y)
-comp_111=`             *smoothstep(0.286, 0.286 - e*1.5, l.y);
-comp_112=`    float stripe = smoothstep(-0.15, 0.15, sin(l.x*3.14159/0.0265));
-comp_113=`    float3 cloth = lerp(float3(0.36, 0.085, 0.060), float3(0.56, 0.51, 0.40), stripe);
-comp_114=`    cloth *= (0.50 + 0.50*cos(l.x/0.11*1.25))*(0.62 + 0.38*saturate(down));
-comp_115=`    cloth *= 0.80 + 0.20*sin(down*26.0 + sin(l.x*40.0));
-comp_116=`    col = lerp(col, cloth*0.62 + glow*cloth*1.5, sl);
-comp_117=`    cover = max(cover, sl);
-comp_118=`
-comp_119=`    // Mast and yard.
-comp_120=`    float spar = max(smoothstep(0.0045, 0.0045 - e, abs(l.x))*step(0.0, l.y)*smoothstep(0.31, 0.31 - e, l.y),
-comp_121=`                     smoothstep(0.0040, 0.0040 - e, abs(l.y - 0.288 - l.x*0.05))*smoothstep(0.118, 0.118 - e, abs(l.x)));
-comp_122=`    col = lerp(col, float3(0.085, 0.058, 0.038) + glow*0.10, spar);
-comp_123=`    cover = max(cover, spar);
-comp_124=`
-comp_125=`    // The hull: a crescent, high at both ends, built of overlapping planks.
-comp_126=`    float hl = smoothstep(yb - e, yb + e, l.y)*smoothstep(yg + e, yg - e, l.y)*smoothstep(1.035, 1.02, ax);
-comp_127=`    float t = saturate((l.y - yb)/max(yg - yb, 0.001));
-comp_128=`    float3 wood = float3(0.115, 0.072, 0.045)*(0.62 + 0.38*abs(sin(t*10.0))) ;
-comp_129=`    wood = lerp(wood, float3(0.20, 0.14, 0.09), smoothstep(0.86, 1.0, t));
-comp_130=`    wood += glow*0.22*(0.4 + 0.6*t);
-comp_131=`    col = lerp(col, wood, hl);
-comp_132=`    cover = max(cover, hl);
-comp_133=`
-comp_134=`    // Shields along the rail.
-comp_135=`    float sx = clamp(floor(l.x/0.036 + 0.5), -4.0, 4.0);
-comp_136=`    float2 sc = float2(sx*0.036, 0.012 + 0.115*pow(abs(sx*0.036)/0.19, 3.0) - 0.006);
-comp_137=`    float sd = length(l - sc);
-comp_138=`    float sh = smoothstep(0.0135, 0.0135 - e*1.3, sd);
-comp_139=`    float3 paint = lerp(float3(0.34, 0.10, 0.07), float3(0.42, 0.36, 0.20), frac(sx*0.5 + 0.25)*2.0);
-comp_140=`    paint = lerp(paint, float3(0.10, 0.09, 0.08), smoothstep(0.0045, 0.0030, sd));
-comp_141=`    col = lerp(col, paint*0.75 + glow*paint, sh);
-comp_142=`    cover = max(cover, sh);
-comp_143=`
-comp_144=`    return float4(col, cover);
-comp_145=`}
-comp_146=`
-comp_147=`// A ship standing on the sea at a place (xs to the right, zs away), seen broadside. size is its
-comp_148=`// length in the viewer's heights. The pixel's place in the upright plane through the ship is
-comp_149=`// (px, py). Returns colour and cover.
-comp_150=`float4 afloat(float px, float py, float xs, float zs, float size, float small, float3 glow, float e)
-comp_151=`{
-comp_152=`    float reach = size*0.30;
-comp_153=`    float h = sea_height(float2(xs, zs), small);
-comp_154=`    float hl = sea_height(float2(xs - reach, zs), small);
-comp_155=`    float hr = sea_height(float2(xs + reach, zs), small);
-comp_156=`    float tip = atan((hr - hl)/(2.0*reach))*0.85;
-comp_157=`    float cs = cos(tip);
-comp_158=`    float sn = sin(tip);
-comp_159=`    float2 d = float2(px - xs, py - (h + hl + hr)/3.0);
-comp_160=`    float2 l = float2(d.x*cs + d.y*sn, d.y*cs - d.x*sn)*(0.38/size);
-comp_161=`    return ship(l, e, glow);
+comp_66=`    float rough = q2;
+comp_67=`    float sharp = rough*0.75;
+comp_68=`    float big = heave(w);
+comp_69=`    w += (tex2D(sampler_noise_lq, w*0.0007 + 0.3).xy - 0.5)*float2(2.0, 1.4);
+comp_70=`    float h = wave_train(w, float2(-0.62, 0.785), 9.5, q1*2.65, sharp)*big*0.62;
+comp_71=`    h += wave_train(w, float2(-0.40, 0.917), 5.7, q1*3.42 + 1.9, sharp)*big*0.46;
+comp_72=`    h += wave_train(w, float2(0.38, 0.925), 4.3, q7*2.3, sharp)*(0.015 + 0.110*rough)*saturate(1.0 - small/1.6);
+comp_73=`    h += wave_train(w, float2(-0.92, 0.390), 2.1, q7*3.4, sharp)*0.070*(0.25 + 0.75*rough)*saturate(1.0 - small/0.8);
+comp_74=`    h += wave_train(w, float2(0.80, 0.600), 0.85, q7*5.1, sharp)*0.018*(0.25 + rough + q8)*saturate(1.0 - small/0.32);
+comp_75=`    h += wave_train(w, float2(-0.30, 0.954), 0.37, q7*7.7, sharp)*0.008*(0.15 + 0.5*rough + 1.2*q8)*saturate(1.0 - small/0.14);
+comp_76=`    return h;
+comp_77=`}
+comp_78=`
+comp_79=`// The sky at a place on the screen (as a fraction of it; hy is the horizon). Also used for what
+comp_80=`// the water mirrors.
+comp_81=`float3 skyat(float2 s, float hy, float ar)
+comp_82=`{
+comp_83=`    float2 p = float2((s.x - 0.5)*ar, hy - s.y);
+comp_84=`    float2 cp = float2(p.x*1.5 + q7*0.16, p.y*3.2);
+comp_85=`    float cloud = fbm(cp + 0.6*float2(fbm(cp*1.7 + 3.0), fbm(cp*1.3 - 5.0)));
+comp_86=`    float3 sky = lerp(float3(0.170, 0.195, 0.220), float3(0.050, 0.060, 0.075), smoothstep(0.35, 0.75, cloud));
+comp_87=`    sky = lerp(sky, float3(0.030, 0.038, 0.050), smoothstep(0.10, 0.50, p.y)*0.6);
+comp_88=`    // A paler break low down, behind the ship.
+comp_89=`    float gap = exp(-pow((p.x + 0.20)/0.60, 2.0))*exp(-pow((p.y - 0.035)/0.10, 2.0));
+comp_90=`    sky += float3(0.40, 0.42, 0.42)*gap*(0.55 + 0.45*(1.0 - cloud));
+comp_91=`    // Lightning inside the cloud.
+comp_92=`    float bolt = q5*exp(-pow((p.x - q6)/0.38, 2.0))*smoothstep(-0.05, 0.30, p.y);
+comp_93=`    sky += float3(0.62, 0.70, 0.92)*bolt*(0.35 + 1.3*cloud*cloud);
+comp_94=`    // Greenland: a pale coast of ice far off to the left.
+comp_95=`    float ridge = 0.012 + 0.050*fbm(float2(p.x*3.1 + 4.0, 1.0))*smoothstep(-0.25, -0.75, p.x)
+comp_96=`                + 0.012*fbm(float2(p.x*17.0, 2.0));
+comp_97=`    float coast = smoothstep(ridge + 0.003, ridge - 0.003, p.y)*smoothstep(-0.20, -0.55, p.x);
+comp_98=`    float3 ice = lerp(float3(0.20, 0.23, 0.26), float3(0.36, 0.40, 0.44), fbm(float2(p.x*40.0, p.y*90.0)));
+comp_99=`    return lerp(sky, ice + float3(0.11, 0.12, 0.16)*q5, coast*0.55);
+comp_100=`}
+comp_101=`
+comp_102=`// The ship, in its own measure: it is 0.38 long, the waterline is y = 0 and the mast is at x = 0.
+comp_103=`// It heads toward -x. Returns its colour and how much of the pixel it covers. e is the width of a
+comp_104=`// pixel in the ship's measure.
+comp_105=`float4 ship(float2 l, float e, float3 glow)
+comp_106=`{
+comp_107=`    float ax = abs(l.x)/0.19;
+comp_108=`    float yg = 0.012 + 0.115*ax*ax*ax;
+comp_109=`    float yb = -0.034 + 0.150*ax*ax*ax*ax;
+comp_110=`    float3 col = float3(0.0, 0.0, 0.0);
+comp_111=`    float cover = 0.0;
+comp_112=`
+comp_113=`    // Rigging.
+comp_114=`    float rig = min(seg_dist(l, float2(0.0, 0.305), float2(-0.188, 0.122)),
+comp_115=`                    seg_dist(l, float2(0.0, 0.305), float2(0.188, 0.122)));
+comp_116=`    rig = min(rig, seg_dist(l, float2(-0.115, 0.286), float2(-0.135, 0.050)));
+comp_117=`    rig = min(rig, seg_dist(l, float2(0.115, 0.286), float2(0.140, 0.052)));
+comp_118=`    float rg = smoothstep(e*1.2, 0.0, rig)*0.75;
+comp_119=`    col = lerp(col, float3(0.05, 0.04, 0.035), rg);
+comp_120=`    cover = max(cover, rg);
+comp_121=`
+comp_122=`    // The sail: square, striped, bellied, its foot arched. It shivers in the gusts.
+comp_123=`    float down = (0.284 - l.y)/0.20;
+comp_124=`    float shiver = 0.004*q8*sin(l.x*70.0 + q7*9.0)*saturate(down);
+comp_125=`    float halfw = 0.106 + 0.013*sin(saturate(down)*3.14159) + shiver;
+comp_126=`    float foot = 0.078 + 0.026*(1.0 - pow(l.x/0.11, 2.0)) + shiver;
+comp_127=`    float sl = smoothstep(halfw, halfw - e*1.5, abs(l.x))*smoothstep(foot, foot + e*1.5, l.y)
+comp_128=`             *smoothstep(0.286, 0.286 - e*1.5, l.y);
+comp_129=`    float stripe = smoothstep(-0.15, 0.15, sin(l.x*3.14159/0.0265));
+comp_130=`    float3 cloth = lerp(float3(0.36, 0.085, 0.060), float3(0.56, 0.51, 0.40), stripe);
+comp_131=`    cloth *= (0.50 + 0.50*cos(l.x/0.11*1.25))*(0.62 + 0.38*saturate(down));
+comp_132=`    cloth *= 0.80 + 0.20*sin(down*26.0 + sin(l.x*40.0));
+comp_133=`    col = lerp(col, cloth*0.62 + glow*cloth*1.5, sl);
+comp_134=`    cover = max(cover, sl);
+comp_135=`
+comp_136=`    // Mast and yard.
+comp_137=`    float spar = max(smoothstep(0.0045, 0.0045 - e, abs(l.x))*step(0.0, l.y)*smoothstep(0.31, 0.31 - e, l.y),
+comp_138=`                     smoothstep(0.0040, 0.0040 - e, abs(l.y - 0.288 - l.x*0.05))*smoothstep(0.118, 0.118 - e, abs(l.x)));
+comp_139=`    col = lerp(col, float3(0.085, 0.058, 0.038) + glow*0.10, spar);
+comp_140=`    cover = max(cover, spar);
+comp_141=`
+comp_142=`    // The hull: a crescent, high at both ends, built of overlapping planks.
+comp_143=`    float hl = smoothstep(yb - e, yb + e, l.y)*smoothstep(yg + e, yg - e, l.y)*smoothstep(1.035, 1.02, ax);
+comp_144=`    float t = saturate((l.y - yb)/max(yg - yb, 0.001));
+comp_145=`    float3 wood = float3(0.115, 0.072, 0.045)*(0.62 + 0.38*abs(sin(t*10.0))) ;
+comp_146=`    wood = lerp(wood, float3(0.20, 0.14, 0.09), smoothstep(0.86, 1.0, t));
+comp_147=`    wood += glow*0.22*(0.4 + 0.6*t);
+comp_148=`    col = lerp(col, wood, hl);
+comp_149=`    cover = max(cover, hl);
+comp_150=`
+comp_151=`    // Shields along the rail.
+comp_152=`    float sx = clamp(floor(l.x/0.036 + 0.5), -4.0, 4.0);
+comp_153=`    float2 sc = float2(sx*0.036, 0.012 + 0.115*pow(abs(sx*0.036)/0.19, 3.0) - 0.006);
+comp_154=`    float sd = length(l - sc);
+comp_155=`    float sh = smoothstep(0.0135, 0.0135 - e*1.3, sd);
+comp_156=`    float3 paint = lerp(float3(0.34, 0.10, 0.07), float3(0.42, 0.36, 0.20), frac(sx*0.5 + 0.25)*2.0);
+comp_157=`    paint = lerp(paint, float3(0.10, 0.09, 0.08), smoothstep(0.0045, 0.0030, sd));
+comp_158=`    col = lerp(col, paint*0.75 + glow*paint, sh);
+comp_159=`    cover = max(cover, sh);
+comp_160=`
+comp_161=`    return float4(col, cover);
 comp_162=`}
 comp_163=`
-comp_164=`shader_body
-comp_165=`{
-comp_166=`    float ar = 1.0/q9;
-comp_167=`    float focal = 0.60;
-comp_168=`    // The viewer is afloat too: the view rolls and lifts with the swell.
-comp_169=`    float roll = 0.040*q2*sin(q1*1.5708 + 1.0);
-comp_170=`    float2 c = (uv - 0.5)*float2(ar, 1.0);
-comp_171=`    c = float2(c.x*cos(roll) + c.y*sin(roll), c.y*cos(roll) - c.x*sin(roll));
-comp_172=`    float2 s = c/float2(ar, 1.0) + 0.5;
-comp_173=`    float hy = 0.43 + 0.020*q2*sin(q1*1.5708 + 2.3);
-comp_174=`    float3 glow = float3(0.55, 0.62, 0.80)*q5;
-comp_175=`
-comp_176=`    // The sea. The viewer stands one unit above the water and looks at the horizon. Find the
-comp_177=`    // point of the surface this pixel sees: start on the flat sea, then correct the distance for
-comp_178=`    // the height of the water found there, a few times over.
-comp_179=`    float water = step(hy, s.y);
-comp_180=`    float depth = max(s.y - hy, 0.0015);
-comp_181=`    float side = (s.x - 0.5)*ar/focal;
-comp_182=`    float z = focal/depth;
-comp_183=`    float small = z*z/(focal*texsize.y)*3.0;
-comp_184=`    float sh = 0.0;
-comp_185=`    for (int i = 0; i < 7; i++)
-comp_186=`    {
-comp_187=`        sh = sea_height(float2(side*z, z), small);
-comp_188=`        z = lerp(z, focal*(1.0 - sh)/depth, 0.55);
-comp_189=`    }
-comp_190=`    float2 w = float2(side*z, z);
-comp_191=`    sh = sea_height(w, small);
+comp_164=`// A ship standing on the sea at a place (xs to the right, zs away), seen broadside. size is its
+comp_165=`// length in the viewer's heights. The pixel's place in the upright plane through the ship is
+comp_166=`// (px, py). Returns colour and cover.
+comp_167=`float4 afloat(float px, float py, float xs, float zs, float size, float small, float3 glow, float e)
+comp_168=`{
+comp_169=`    float reach = size*0.30;
+comp_170=`    float h = sea_height(float2(xs, zs), small);
+comp_171=`    float hl = sea_height(float2(xs - reach, zs), small);
+comp_172=`    float hr = sea_height(float2(xs + reach, zs), small);
+comp_173=`    float tip = atan((hr - hl)/(2.0*reach))*0.85;
+comp_174=`    float cs = cos(tip);
+comp_175=`    float sn = sin(tip);
+comp_176=`    float2 d = float2(px - xs, py - (h + hl + hr)/3.0);
+comp_177=`    float2 l = float2(d.x*cs + d.y*sn, d.y*cs - d.x*sn)*(0.38/size);
+comp_178=`    return ship(l, e, glow);
+comp_179=`}
+comp_180=`
+comp_181=`shader_body
+comp_182=`{
+comp_183=`    float ar = 1.0/q9;
+comp_184=`    float focal = 0.60;
+comp_185=`    // The viewer is afloat too: the view rolls and lifts with the swell.
+comp_186=`    float roll = 0.035*q2*sin(q1*0.83 + 1.0);
+comp_187=`    float2 c = (uv - 0.5)*float2(ar, 1.0);
+comp_188=`    c = float2(c.x*cos(roll) + c.y*sin(roll), c.y*cos(roll) - c.x*sin(roll));
+comp_189=`    float2 s = c/float2(ar, 1.0) + 0.5;
+comp_190=`    float hy = 0.43 + 0.018*q2*sin(q1*0.61 + 2.3);
+comp_191=`    float3 glow = float3(0.55, 0.62, 0.80)*q5;
 comp_192=`
-comp_193=`    // Slope of the surface there, plus a fine ripple so calm water is not a perfect mirror.
-comp_194=`    float e = 0.012 + small*0.5;
-comp_195=`    float sx = (sea_height(w + float2(e, 0.0), small) - sh)/e;
-comp_196=`    float sz = (sea_height(w + float2(0.0, e), small) - sh)/e;
-comp_197=`    float2 rip = tex2D(sampler_noise_lq, w*0.035 + float2(q7*0.004, q7*0.011)).xy - 0.5;
-comp_198=`    float ripamt = (0.06 + 0.12*q2 + 0.20*q8)*saturate(1.0 - small*1.5);
-comp_199=`    sx += rip.x*ripamt;
-comp_200=`    sz += rip.y*ripamt;
-comp_201=`    float3 nrm = normalize(float3(-sx, 1.0, -sz));
-comp_202=`
-comp_203=`    // Look along the line of sight, bounce off the surface, and see which part of the sky that hits.
-comp_204=`    float3 view = normalize(float3(w.x, sh - 1.0, w.y));
-comp_205=`    float3 refl = view - 2.0*dot(view, nrm)*nrm;
-comp_206=`    float rz = max(refl.z, 0.08);
-comp_207=`    float2 skypos = float2(0.5 + focal*(refl.x/rz)/ar, hy - clamp(focal*refl.y/rz, 0.002, hy));
-comp_208=`    float facing = saturate(dot(-view, nrm));
+comp_193=`    // The sea. The viewer stands one unit above the water and looks at the horizon. Find the
+comp_194=`    // point of the surface this pixel sees: start on the flat sea, then correct the distance for
+comp_195=`    // the height of the water found there, a few times over.
+comp_196=`    float water = step(hy, s.y);
+comp_197=`    float depth = max(s.y - hy, 0.0015);
+comp_198=`    float side = (s.x - 0.5)*ar/focal;
+comp_199=`    float z = focal/depth;
+comp_200=`    float small = z*z/(focal*texsize.y)*3.0;
+comp_201=`    float sh = 0.0;
+comp_202=`    for (int i = 0; i < 7; i++)
+comp_203=`    {
+comp_204=`        sh = sea_height(float2(side*z, z), small);
+comp_205=`        z = lerp(z, focal*(1.0 - sh)/depth, 0.55);
+comp_206=`    }
+comp_207=`    float2 w = float2(side*z, z);
+comp_208=`    sh = sea_height(w, small);
 comp_209=`
-comp_210=`    float3 col = skyat(lerp(s, skypos, water), hy, ar);
-comp_211=`
-comp_212=`    // Water mirrors the sky where it is seen at a shallow angle. Slopes that face the viewer show
-comp_213=`    // the dark water itself, which is what gives the waves their shape.
-comp_214=`    float mirror = 0.08 + 0.92*pow(1.0 - facing, 3.0);
-comp_215=`    float3 deep = float3(0.008, 0.034, 0.042) + float3(0.02, 0.09, 0.085)*saturate(sh*1.4)*q2;
-comp_216=`    float3 sea = lerp(deep, col*float3(0.70, 0.80, 0.86), mirror);
-comp_217=`    // Foam on the crests once the sea is high, and streaks of it in the gusts.
-comp_218=`    float crest = sh/(0.46*q2 + 0.05);
-comp_219=`    float fnoise = tex2D(sampler_noise_lq, w*0.11 + q7*0.01).z;
-comp_220=`    float foam = smoothstep(0.50, 1.10, crest + 0.25*(fnoise - 0.5))*saturate(q2*1.7 - 0.30)
-comp_221=`               *(0.50 + 0.50*fnoise)*saturate(1.0 - small*0.6);
-comp_222=`    foam += smoothstep(0.62, 0.90, tex2D(sampler_noise_lq, w*float2(0.05, 0.016) + float2(q7*0.02, 0.0)).x)
-comp_223=`          *(0.10 + 0.25*q8)*q2*saturate(1.0 - small*0.8);
-comp_224=`    sea += foam*(float3(0.34, 0.38, 0.40) + glow*0.6);
-comp_225=`    sea += glow*0.06;
-comp_226=`    // Weather greys the far water into the sky.
-comp_227=`    sea = lerp(sea, skyat(float2(s.x, hy - 0.004), hy, ar)*0.85, exp(-depth*17.0)*0.88);
-comp_228=`
-comp_229=`    // The other ship, far off, and the ship. Each stands in an upright plane at its own distance:
-comp_230=`    // it is seen wherever the water this pixel shows is farther away than that, so the sea in
-comp_231=`    // front of it covers its keel and, when it is down in a trough, more than that.
-comp_232=`    float zf = 30.0;
-comp_233=`    float4 far_ship = afloat(side*zf, 1.0 - (s.y - hy)*zf/focal, 11.0, zf, 2.3, 0.5, glow, 0.012);
-comp_234=`    float3 behind = lerp(col, sea, water);
-comp_235=`    behind = lerp(behind, lerp(far_ship.xyz, float3(0.13, 0.15, 0.17), 0.55),
-comp_236=`                  far_ship.w*saturate(1.0 - water*step(z, zf)));
-comp_237=`
-comp_238=`    float zs = 4.2;
-comp_239=`    float px = side*zs;
-comp_240=`    float py = 1.0 - (s.y - hy)*zs/focal;
-comp_241=`    float infront = water*step(z, zs);
-comp_242=`    float4 the_ship = afloat(px, py, -0.8, zs, 2.3, 0.02, glow, 0.0011);
-comp_243=`    col = lerp(behind, the_ship.xyz, the_ship.w*(1.0 - infront));
-comp_244=`
-comp_245=`    // Spray thrown up at the bow on the beat.
-comp_246=`    float hb = sea_height(float2(-2.0, zs), 0.02);
-comp_247=`    float2 sp = (float2(px, py) - float2(-2.05, hb + 0.20))/6.0;
-comp_248=`    float puff = exp(-dot(sp*float2(1.0, 1.4), sp*float2(1.0, 1.4))/(0.004 + 0.010*q4))
-comp_249=`               *fbm(sp*38.0 + float2(q7*3.0, -q7*5.0));
-comp_250=`    col = lerp(col, float3(0.62, 0.68, 0.70) + glow*0.4, saturate(puff*2.2*q4*(0.25 + 0.75*q2))*(1.0 - infront*0.6));
+comp_210=`    // Slope of the surface there, plus a fine ripple so calm water is not a perfect mirror.
+comp_211=`    float e = 0.012 + small*0.5;
+comp_212=`    float sx = (sea_height(w + float2(e, 0.0), small) - sh)/e;
+comp_213=`    float sz = (sea_height(w + float2(0.0, e), small) - sh)/e;
+comp_214=`    float steep = length(float2(sx, sz));
+comp_215=`    float2 rip = tex2D(sampler_noise_lq, w*0.035 + float2(q7*0.004, q7*0.011)).xy - 0.5;
+comp_216=`    float ripamt = (0.06 + 0.12*q2 + 0.20*q8)*saturate(1.0 - small*1.5);
+comp_217=`    sx += rip.x*ripamt;
+comp_218=`    sz += rip.y*ripamt;
+comp_219=`    float3 nrm = normalize(float3(-sx, 1.0, -sz));
+comp_220=`
+comp_221=`    // Look along the line of sight, bounce off the surface, and see which part of the sky that hits.
+comp_222=`    float3 view = normalize(float3(w.x, sh - 1.0, w.y));
+comp_223=`    float3 refl = view - 2.0*dot(view, nrm)*nrm;
+comp_224=`    float rz = max(refl.z, 0.08);
+comp_225=`    float2 skypos = float2(0.5 + focal*(refl.x/rz)/ar, hy - clamp(focal*refl.y/rz, 0.002, hy));
+comp_226=`    float facing = saturate(dot(-view, nrm));
+comp_227=`
+comp_228=`    float3 col = skyat(lerp(s, skypos, water), hy, ar);
+comp_229=`
+comp_230=`    // Water mirrors the sky where it is seen at a shallow angle. Slopes that face the viewer show
+comp_231=`    // the dark water itself, which is what gives the waves their shape.
+comp_232=`    float mirror = 0.08 + 0.92*pow(1.0 - facing, 3.0);
+comp_233=`    float3 deep = float3(0.008, 0.034, 0.042) + float3(0.02, 0.09, 0.085)*saturate(sh*1.4)*q2;
+comp_234=`    float3 sea = lerp(deep, col*float3(0.70, 0.80, 0.86), mirror);
+comp_235=`    // White caps. A wave breaks where it stands high and steep for the sea it is in: the top goes
+comp_236=`    // white and ragged, and lace of foam is left on the water behind it. There are none in a low sea.
+comp_237=`    float big = heave(w);
+comp_238=`    float crest = sh/(big*1.05 + 0.10*q2 + 0.05);
+comp_239=`    float n1 = tex2D(sampler_noise_lq, w*0.11 + q7*0.01).z;
+comp_240=`    float n2 = tex2D(sampler_noise_lq, w*0.37 + float2(q7*0.03, -q7*0.02)).x;
+comp_241=`    float rage = saturate((big - 0.10)*4.0)*saturate(q2*2.0 + 0.2);
+comp_242=`    float cap = smoothstep(0.74, 1.04, crest + 0.45*steep + 0.30*(n1 - 0.5) + 0.20*(n2 - 0.5))*rage;
+comp_243=`    float lace = smoothstep(0.30, 0.80, crest)*smoothstep(0.62, 0.84, n1*0.6 + n2*0.5)*rage*0.45;
+comp_244=`    float streaks = smoothstep(0.62, 0.90, tex2D(sampler_noise_lq, w*float2(0.05, 0.016) + float2(q7*0.02, 0.0)).x)
+comp_245=`                  *(0.10 + 0.25*q8)*q2;
+comp_246=`    float foam = saturate(max(cap*(0.70 + 0.30*n2), lace) + streaks)*saturate(1.0 - small*0.5);
+comp_247=`    sea = lerp(sea, float3(0.62, 0.68, 0.70) + glow*0.5, foam);
+comp_248=`    sea += glow*0.06;
+comp_249=`    // Weather greys the far water into the sky.
+comp_250=`    sea = lerp(sea, skyat(float2(s.x, hy - 0.004), hy, ar)*0.85, exp(-depth*17.0)*0.88);
 comp_251=`
-comp_252=`    // Rain, slanting with the wind, heavier in a high sea.
-comp_253=`    float2 p = float2(c.x, -c.y);
-comp_254=`    float2 rp = float2((p.x + p.y*0.42)*130.0, p.y*5.0 + q7*7.0);
-comp_255=`    float rain = smoothstep(0.78, 1.0, vnoise(rp))*vnoise(float2(p.x*3.0 - q7, p.y*2.0));
-comp_256=`    col += float3(0.30, 0.34, 0.38)*rain*(0.05 + 0.20*q2 + 0.10*q8)*(1.0 + 2.0*q5);
-comp_257=`
-comp_258=`    // The edges of the view fall off into the dark.
-comp_259=`    float2 vg = float2(p.x*q9, p.y)*1.7;
-comp_260=`    ret = col*(1.0 - 0.45*dot(vg, vg));
-comp_261=`}
+comp_252=`    // The other ship, far off, and the ship. Each stands in an upright plane at its own distance:
+comp_253=`    // it is seen wherever the water this pixel shows is farther away than that, so the sea in
+comp_254=`    // front of it covers its keel and, when it is down in a trough, more than that.
+comp_255=`    float zf = 30.0;
+comp_256=`    float4 far_ship = afloat(side*zf, 1.0 - (s.y - hy)*zf/focal, 11.0, zf, 2.3, 0.5, glow, 0.012);
+comp_257=`    float3 behind = lerp(col, sea, water);
+comp_258=`    behind = lerp(behind, lerp(far_ship.xyz, float3(0.13, 0.15, 0.17), 0.55),
+comp_259=`                  far_ship.w*saturate(1.0 - water*step(z, zf)));
+comp_260=`
+comp_261=`    float zs = 4.2;
+comp_262=`    float px = side*zs;
+comp_263=`    float py = 1.0 - (s.y - hy)*zs/focal;
+comp_264=`    float infront = water*step(z, zs);
+comp_265=`    float4 the_ship = afloat(px, py, -0.8, zs, 2.3, 0.02, glow, 0.0011);
+comp_266=`    col = lerp(behind, the_ship.xyz, the_ship.w*(1.0 - infront));
+comp_267=`
+comp_268=`    // Spray thrown up at the bow on the beat.
+comp_269=`    float hb = sea_height(float2(-2.0, zs), 0.02);
+comp_270=`    float2 sp = (float2(px, py) - float2(-2.05, hb + 0.20))/6.0;
+comp_271=`    float puff = exp(-dot(sp*float2(1.0, 1.4), sp*float2(1.0, 1.4))/(0.004 + 0.010*q4))
+comp_272=`               *fbm(sp*38.0 + float2(q7*3.0, -q7*5.0));
+comp_273=`    col = lerp(col, float3(0.62, 0.68, 0.70) + glow*0.4, saturate(puff*2.2*q4*(0.25 + 0.75*q2))*(1.0 - infront*0.6));
+comp_274=`
+comp_275=`    // Rain, slanting with the wind, heavier in a high sea.
+comp_276=`    float2 p = float2(c.x, -c.y);
+comp_277=`    float2 rp = float2((p.x + p.y*0.42)*130.0, p.y*5.0 + q7*7.0);
+comp_278=`    float rain = smoothstep(0.78, 1.0, vnoise(rp))*vnoise(float2(p.x*3.0 - q7, p.y*2.0));
+comp_279=`    col += float3(0.30, 0.34, 0.38)*rain*(0.05 + 0.20*q2 + 0.10*q8)*(1.0 + 2.0*q5);
+comp_280=`
+comp_281=`    // The edges of the view fall off into the dark.
+comp_282=`    float2 vg = float2(p.x*q9, p.y)*1.7;
+comp_283=`    ret = col*(1.0 - 0.45*dot(vg, vg));
+comp_284=`}

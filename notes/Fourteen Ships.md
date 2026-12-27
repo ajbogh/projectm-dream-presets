@@ -41,10 +41,17 @@ named the country. The accounts were written down by others long afterwards, not
   minute or less) gives a low swell; a fast one (about 160) gives the highest seas. The sea
   builds and falls over several seconds, not at once. This is the user's request: "the waves
   are strengthened by the bpm".
-- **The swell keeps time.** One crest of the long swell passes under the ship every two beats.
-  Shorter trains of waves cross it and run with the wind, faster in gusts.
+- **The bass heaves the swell.** Two long swells of different lengths roll in from the far
+  left on their own steady clock, so their crests fall in and out of step and no two waves
+  are alike. How high they stand is the bass: a bass note raises the far sea at once, the
+  rise reaches the ship about a fifth of a second later and rolls on toward the viewer. With
+  no bass the long swell is low, whatever the tempo. The tempo sets how much a bass note can
+  raise it.
+- **High waves break.** Where the swell stands high and steep the top goes white and ragged
+  and leaves lace on the water behind. There are no white caps in a low sea.
+- Shorter trains of waves cross the swell and run with the wind, faster in gusts.
 - **Loudness** adds to the height a little. **Silence** lets the sea go down to a calm.
-- **A beat** throws spray at the bow. **A heavy hit in a high sea** lights the cloud.
+- **A beat** (any register) throws spray at the bow. **A heavy hit in a high sea** lights the cloud.
 - **High notes** drive the gusts: spume off the crests, rain, and the sail's flutter.
 
 ## CHANGES
@@ -60,6 +67,16 @@ named the country. The accounts were written down by others long afterwards, not
   nearer and lower in the view, in an upright plane, and is hidden wherever the water this
   pixel shows is nearer than that plane; the sky is lighter so that the water has something
   to mirror. Intent: the sea should be water that moves, not a backdrop of wave shapes.
+- **2026-12-27, asked for by the user** on seeing it move: "Those large waves are a bit
+  hilarious. They're too regular, like a bucking bronco, they need to match the bass. The
+  higher frequencies seem fine. They also don't crash with white caps in rough seas." The
+  long swell had been one train locked to the beat, a crest every two beats, which made the
+  ship buck in strict time. Now: (1) the swell is two trains of different lengths on a steady
+  clock of their own, not the beat's; (2) their height is the bass, read from the last 2.5 s
+  of it so that each heave travels across the water with the swell; (3) the view's own roll
+  no longer keeps the beat; (4) waves that stand high and steep break white. The shorter
+  trains, which the user said were fine, are as they were. Intent: the sea answers the music
+  the way a sea answers wind, unevenly and with weight, and a rough sea looks dangerous.
 
 ## Open questions
 
@@ -71,7 +88,10 @@ named the country. The accounts were written down by others long afterwards, not
 - The sea is costlier to draw than the first one (about ten readings of the surface for each
   pixel). First Light does much the same without trouble, but the frame rate here was not measured.
 - Judged on stills only; motion is the user's to judge, and here motion is most of it: whether
-  the swell reads as keeping time, and whether a crest every two beats at a fast tempo looks
-  like a sea or like a shaking picture.
+  the swell now reads as answering the bass, and whether a heave rising and falling in a third
+  of a second looks like water or like the sea being pumped.
+- In stills (12 s) a bass note lifts one crest beside the ship and its top breaks white, with
+  lace on the face below; the other three stills, between bass notes, have no white caps.
+  Whether there is enough breaking water in a rough sea is for the user to say.
 - Whether the tempo count holds on real music. It is the one used in Recurring Path and
   Borrowed Pulse; it follows tempos between 60 and 180 beats a minute.
