@@ -558,100 +558,104 @@ comp_397=`    float2 wb = w + (tex2D(sampler_noise_lq, w*0.0007 + 0.3).xy - 0.5)
 comp_398=`    float r2 = wave_train(wb, float2(0.38, 0.925), 4.3, q7*2.3, q2*0.75);
 comp_399=`    float r3 = wave_train(wb, float2(-0.92, 0.390), 2.1, q7*3.4, q2*0.75);
 comp_400=`    float r4 = wave_train(wb, float2(0.80, 0.600), 0.85, q7*5.1, q2*0.75);
-comp_401=`    float ridge = max(max(smoothstep(0.955, 0.998, r2)*saturate(1.0 - small/1.6),
-comp_402=`                          smoothstep(0.94, 0.998, r3)*saturate(1.0 - small/0.8)),
-comp_403=`                      0.8*smoothstep(0.92, 0.998, r4)*saturate(1.0 - small/0.32));
-comp_404=`    float stretch = smoothstep(0.50, 0.64, tex2D(sampler_noise_lq, w*0.027 + float2(q7*0.006, 0.31)).y);
-comp_405=`    float tops = ridge*stretch*smoothstep(0.42, 0.66, n1*0.55 + n2*0.55)*saturate(q8*1.25)*(0.35 + 0.65*saturate(q2*2.0 + 0.2));
-comp_406=`    float foam = saturate(max(max(cap*(0.70 + 0.30*n2), lace), tops*0.85) + streaks)*saturate(1.0 - small*0.5);
-comp_407=`    sea = lerp(sea, float3(0.62, 0.68, 0.70) + glow*0.5, foam);
-comp_408=`    sea += glow*0.06;
-comp_409=`    // Weather greys the far water into the sky.
-comp_410=`    sea = lerp(sea, skyat(float2(s.x, hy - 0.004), hy, ar)*0.85, exp(-depth*17.0)*0.88);
-comp_411=`
-comp_412=`    // The other ship, far off, and the ship. Each is a solid, heading away and to the left into
-comp_413=`    // the swell, seen from astern on its left side. It is seen wherever it is nearer than the
-comp_414=`    // water this pixel shows, so the sea in front of it covers it as far as it really does.
-comp_415=`    col = lerp(col, sea, water);
-comp_416=`    float3 rdw = normalize(float3(side, -(s.y - hy)/focal, 1.0));
-comp_417=`    float zw = lerp(100000.0, z, water);
-comp_418=`
-comp_419=`    float4 pr2 = float4(1.0, 0.0, 1.0, 0.0);
-comp_420=`    float2 c2 = float2(-9.0, 30.0);
-comp_421=`    float h2 = ride(c2, 1.15, 0.5, pr2);
-comp_422=`    float4 far_ship = ship_seen(rdw, float3(c2.x, h2, c2.y), 1.15, pr2, glow);
-comp_423=`    col = lerp(col, lerp(far_ship.xyz, float3(0.13, 0.15, 0.17), 0.55), step(0.0, far_ship.w)*step(far_ship.w, zw));
-comp_424=`
-comp_425=`    float4 pr1 = float4(1.0, 0.0, 1.0, 0.0);
-comp_426=`    float2 c1 = float2(0.7, 4.7);
-comp_427=`    float h1 = ride(c1, 1.55, 0.05, pr1);
-comp_428=`    float4 the_ship = ship_seen(rdw, float3(c1.x, h1, c1.y), 1.55, pr1, glow);
-comp_429=`    col = lerp(col, the_ship.xyz, step(0.0, the_ship.w)*step(the_ship.w, zw));
-comp_430=`
-comp_431=`    // The bow crashing into the next wave. The ship lies as the water under its length holds it,
-comp_432=`    // so when it has pitched down the back of one swell and the face of the next arrives, the
-comp_433=`    // water at the stem stands higher than the stem's own waterline: the bow is buried. Spray
-comp_434=`    // goes up just then, by as much as it is buried, and falls away as the bow lifts clear.
-comp_435=`    float2 bw = c1 + float2(-0.62, 0.785)*1.55;
-comp_436=`    float hbow = sea_height(bw, 0.05);
-comp_437=`    float dig = hbow - (h1 + 1.55*pr1.y);
-comp_438=`    float crash = smoothstep(0.03, 0.26, dig);
-comp_439=`    // It is thrown as arcs of white water to each side of the stem: out and a little
-comp_440=`    // ahead, up, over and down to the sea again. The harder the bow is buried the farther and
-comp_441=`    // higher they go. Each arc is followed through the air and drawn where the viewer sees it.
-comp_442=`    float2 pp = float2(side, -(s.y - hy)/focal);
-comp_443=`    // They leave the hull at the water, a quarter of the ship's length back from the bow, where
-comp_444=`    // the bow's shoulder meets the sea.
-comp_445=`    float2 sh_xz = c1 + float2(-0.62, 0.785)*0.78;
-comp_446=`    float3 stem = float3(sh_xz.x, sea_height(sh_xz, 0.05) + 0.02, sh_xz.y);
-comp_447=`    float reach = 0.30 + 1.00*crash;
-comp_448=`    float rise = 0.12 + 0.60*crash;
-comp_449=`    float white = 0.0;
-comp_450=`    for (int a = 0; a < 6; a++)
-comp_451=`    {
-comp_452=`        // Three arcs a side, the outer one longest and highest, so that together they make a
-comp_453=`        // sheet that fans away from the stem.
-comp_454=`        float sgn = (a < 3) ? -1.0 : 1.0;
-comp_455=`        float lay = float(a) - ((a < 3) ? 0.0 : 3.0);
-comp_456=`        float far_out = 1.0 - 0.15*lay;
-comp_457=`        float ahead = 0.20 + 0.16*lay;
-comp_458=`        // Each arc leaves the hull a little farther forward than the last, where the hull is
-comp_459=`        // narrower, so the water does not all come from one place.
-comp_460=`        float side_out = sgn*(0.27 - 0.045*lay);
-comp_461=`        float3 from = stem + float3(side_out*0.785 - 0.62*0.24*lay, 0.0, side_out*0.62 + 0.785*0.24*lay);
-comp_462=`        float2 prev = float2(from.x/from.z, (from.y - 1.0)/from.z);
-comp_463=`        float best = 10.0;
-comp_464=`        float along = 0.0;
-comp_465=`        for (int k = 1; k <= 7; k++)
-comp_466=`        {
-comp_467=`            float u = float(k)/7.0;
-comp_468=`            float2 out_xz = (sgn*float2(0.785, 0.62) + ahead*float2(-0.62, 0.785))*reach*far_out*u;
-comp_469=`            float3 pt = from + float3(out_xz.x, rise*far_out*4.0*u*(1.0 - u) - 0.10*u, out_xz.y);
-comp_470=`            float2 here = float2(pt.x/pt.z, (pt.y - 1.0)/pt.z);
-comp_471=`            float d = seg_dist(pp, prev, here);
-comp_472=`            if (d < best) { best = d; along = u; }
-comp_473=`            prev = here;
-comp_474=`        }
-comp_475=`        // Thick and whole where it leaves the stem, torn into drops toward its far end.
-comp_476=`        float wide = (0.0070 + 0.0300*crash)*(1.0 - 0.40*along);
-comp_477=`        float torn = fbm(pp*260.0 + float2(q7*5.0 + lay*9.0, sgn*3.0));
-comp_478=`        float core = smoothstep(wide*1.5, 0.0, best)*smoothstep(0.20 + 0.40*along, 0.75 + 0.40*along, torn + 0.50)*(0.50 - 0.06*lay);
-comp_479=`        float drops = exp(-best/(wide*2.2))*smoothstep(0.48, 0.80, fbm(pp*520.0 + float2(sgn*7.0 + lay, q7*8.0)))
-comp_480=`                    *(0.25 + 0.45*along);
-comp_481=`        // The arcs on the far side go behind the ship.
-comp_482=`        float hidden = (a >= 3) ? step(0.0, the_ship.w)*step(the_ship.w, zw) : 0.0;
-comp_483=`        white = max(white, saturate(core + drops)*(1.0 - hidden));
-comp_484=`    }
-comp_485=`    col = lerp(col, float3(0.70, 0.76, 0.78) + glow*0.4,
-comp_486=`               white*smoothstep(0.0, 0.25, crash)*(1.0 - 0.5*water*step(z, bw.y - 0.6)));
-comp_487=`
-comp_488=`    // Rain, slanting with the wind, heavier in a high sea.
-comp_489=`    float2 p = float2(c.x, -c.y);
-comp_490=`    float2 rp = float2((p.x + p.y*0.42)*130.0, p.y*5.0 + q7*7.0);
-comp_491=`    float rain = smoothstep(0.78, 1.0, vnoise(rp))*vnoise(float2(p.x*3.0 - q7, p.y*2.0));
-comp_492=`    col += float3(0.30, 0.34, 0.38)*rain*(0.05 + 0.20*q2 + 0.10*q8)*(1.0 + 2.0*q5);
-comp_493=`
-comp_494=`    // The edges of the view fall off into the dark.
-comp_495=`    float2 vg = float2(p.x*q9, p.y)*1.7;
-comp_496=`    ret = col*(1.0 - 0.45*dot(vg, vg));
-comp_497=`}
+comp_401=`    // Not along each ridge (three sets of straight ridges crossing make a grid): only where
+comp_402=`    // the short waves happen to pile up on one another, and of those places only some, picked
+comp_403=`    // by slow-drifting noise, with ragged edges.
+comp_404=`    float piled = 0.50*r2*saturate(1.0 - small/1.6) + 0.32*r3*saturate(1.0 - small/0.8)
+comp_405=`                + 0.18*r4*saturate(1.0 - small/0.32);
+comp_406=`    float pick = tex2D(sampler_noise_lq, w*0.019 + float2(q7*0.004, 0.31)).y
+comp_407=`               + 0.5*tex2D(sampler_noise_lq, w*0.061 + float2(0.17, q7*0.007)).x;
+comp_408=`    float tops = smoothstep(0.58, 0.84, piled + 0.55*(pick - 0.75) + 0.45*(n1 - 0.5) + 0.30*(n2 - 0.5))
+comp_409=`               *saturate(q8*1.25)*(0.35 + 0.65*saturate(q2*2.0 + 0.2));
+comp_410=`    float foam = saturate(max(max(cap*(0.70 + 0.30*n2), lace), tops*0.85) + streaks)*saturate(1.0 - small*0.5);
+comp_411=`    sea = lerp(sea, float3(0.62, 0.68, 0.70) + glow*0.5, foam);
+comp_412=`    sea += glow*0.06;
+comp_413=`    // Weather greys the far water into the sky.
+comp_414=`    sea = lerp(sea, skyat(float2(s.x, hy - 0.004), hy, ar)*0.85, exp(-depth*17.0)*0.88);
+comp_415=`
+comp_416=`    // The other ship, far off, and the ship. Each is a solid, heading away and to the left into
+comp_417=`    // the swell, seen from astern on its left side. It is seen wherever it is nearer than the
+comp_418=`    // water this pixel shows, so the sea in front of it covers it as far as it really does.
+comp_419=`    col = lerp(col, sea, water);
+comp_420=`    float3 rdw = normalize(float3(side, -(s.y - hy)/focal, 1.0));
+comp_421=`    float zw = lerp(100000.0, z, water);
+comp_422=`
+comp_423=`    float4 pr2 = float4(1.0, 0.0, 1.0, 0.0);
+comp_424=`    float2 c2 = float2(-9.0, 30.0);
+comp_425=`    float h2 = ride(c2, 1.15, 0.5, pr2);
+comp_426=`    float4 far_ship = ship_seen(rdw, float3(c2.x, h2, c2.y), 1.15, pr2, glow);
+comp_427=`    col = lerp(col, lerp(far_ship.xyz, float3(0.13, 0.15, 0.17), 0.55), step(0.0, far_ship.w)*step(far_ship.w, zw));
+comp_428=`
+comp_429=`    float4 pr1 = float4(1.0, 0.0, 1.0, 0.0);
+comp_430=`    float2 c1 = float2(0.7, 4.7);
+comp_431=`    float h1 = ride(c1, 1.55, 0.05, pr1);
+comp_432=`    float4 the_ship = ship_seen(rdw, float3(c1.x, h1, c1.y), 1.55, pr1, glow);
+comp_433=`    col = lerp(col, the_ship.xyz, step(0.0, the_ship.w)*step(the_ship.w, zw));
+comp_434=`
+comp_435=`    // The bow crashing into the next wave. The ship lies as the water under its length holds it,
+comp_436=`    // so when it has pitched down the back of one swell and the face of the next arrives, the
+comp_437=`    // water at the stem stands higher than the stem's own waterline: the bow is buried. Spray
+comp_438=`    // goes up just then, by as much as it is buried, and falls away as the bow lifts clear.
+comp_439=`    float2 bw = c1 + float2(-0.62, 0.785)*1.55;
+comp_440=`    float hbow = sea_height(bw, 0.05);
+comp_441=`    float dig = hbow - (h1 + 1.55*pr1.y);
+comp_442=`    float crash = smoothstep(0.03, 0.26, dig);
+comp_443=`    // It is thrown as arcs of white water to each side of the stem: out and a little
+comp_444=`    // ahead, up, over and down to the sea again. The harder the bow is buried the farther and
+comp_445=`    // higher they go. Each arc is followed through the air and drawn where the viewer sees it.
+comp_446=`    float2 pp = float2(side, -(s.y - hy)/focal);
+comp_447=`    // They leave the hull at the water, a quarter of the ship's length back from the bow, where
+comp_448=`    // the bow's shoulder meets the sea.
+comp_449=`    float2 sh_xz = c1 + float2(-0.62, 0.785)*0.78;
+comp_450=`    float3 stem = float3(sh_xz.x, sea_height(sh_xz, 0.05) + 0.02, sh_xz.y);
+comp_451=`    float reach = 0.30 + 1.00*crash;
+comp_452=`    float rise = 0.12 + 0.60*crash;
+comp_453=`    float white = 0.0;
+comp_454=`    for (int a = 0; a < 6; a++)
+comp_455=`    {
+comp_456=`        // Three arcs a side, the outer one longest and highest, so that together they make a
+comp_457=`        // sheet that fans away from the stem.
+comp_458=`        float sgn = (a < 3) ? -1.0 : 1.0;
+comp_459=`        float lay = float(a) - ((a < 3) ? 0.0 : 3.0);
+comp_460=`        float far_out = 1.0 - 0.15*lay;
+comp_461=`        float ahead = 0.20 + 0.16*lay;
+comp_462=`        // Each arc leaves the hull a little farther forward than the last, where the hull is
+comp_463=`        // narrower, so the water does not all come from one place.
+comp_464=`        float side_out = sgn*(0.27 - 0.045*lay);
+comp_465=`        float3 from = stem + float3(side_out*0.785 - 0.62*0.24*lay, 0.0, side_out*0.62 + 0.785*0.24*lay);
+comp_466=`        float2 prev = float2(from.x/from.z, (from.y - 1.0)/from.z);
+comp_467=`        float best = 10.0;
+comp_468=`        float along = 0.0;
+comp_469=`        for (int k = 1; k <= 7; k++)
+comp_470=`        {
+comp_471=`            float u = float(k)/7.0;
+comp_472=`            float2 out_xz = (sgn*float2(0.785, 0.62) + ahead*float2(-0.62, 0.785))*reach*far_out*u;
+comp_473=`            float3 pt = from + float3(out_xz.x, rise*far_out*4.0*u*(1.0 - u) - 0.10*u, out_xz.y);
+comp_474=`            float2 here = float2(pt.x/pt.z, (pt.y - 1.0)/pt.z);
+comp_475=`            float d = seg_dist(pp, prev, here);
+comp_476=`            if (d < best) { best = d; along = u; }
+comp_477=`            prev = here;
+comp_478=`        }
+comp_479=`        // Thick and whole where it leaves the stem, torn into drops toward its far end.
+comp_480=`        float wide = (0.0070 + 0.0300*crash)*(1.0 - 0.40*along);
+comp_481=`        float torn = fbm(pp*260.0 + float2(q7*5.0 + lay*9.0, sgn*3.0));
+comp_482=`        float core = smoothstep(wide*1.5, 0.0, best)*smoothstep(0.20 + 0.40*along, 0.75 + 0.40*along, torn + 0.50)*(0.50 - 0.06*lay);
+comp_483=`        float drops = exp(-best/(wide*2.2))*smoothstep(0.48, 0.80, fbm(pp*520.0 + float2(sgn*7.0 + lay, q7*8.0)))
+comp_484=`                    *(0.25 + 0.45*along);
+comp_485=`        // The arcs on the far side go behind the ship.
+comp_486=`        float hidden = (a >= 3) ? step(0.0, the_ship.w)*step(the_ship.w, zw) : 0.0;
+comp_487=`        white = max(white, saturate(core + drops)*(1.0 - hidden));
+comp_488=`    }
+comp_489=`    col = lerp(col, float3(0.70, 0.76, 0.78) + glow*0.4,
+comp_490=`               white*smoothstep(0.0, 0.25, crash)*(1.0 - 0.5*water*step(z, bw.y - 0.6)));
+comp_491=`
+comp_492=`    // Rain, slanting with the wind, heavier in a high sea.
+comp_493=`    float2 p = float2(c.x, -c.y);
+comp_494=`    float2 rp = float2((p.x + p.y*0.42)*130.0, p.y*5.0 + q7*7.0);
+comp_495=`    float rain = smoothstep(0.78, 1.0, vnoise(rp))*vnoise(float2(p.x*3.0 - q7, p.y*2.0));
+comp_496=`    col += float3(0.30, 0.34, 0.38)*rain*(0.05 + 0.20*q2 + 0.10*q8)*(1.0 + 2.0*q5);
+comp_497=`
+comp_498=`    // The edges of the view fall off into the dark.
+comp_499=`    float2 vg = float2(p.x*q9, p.y)*1.7;
+comp_500=`    ret = col*(1.0 - 0.45*dot(vg, vg));
+comp_501=`}

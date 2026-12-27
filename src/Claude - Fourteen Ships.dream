@@ -532,11 +532,15 @@ shader_body
     float r2 = wave_train(wb, float2(0.38, 0.925), 4.3, q7*2.3, q2*0.75);
     float r3 = wave_train(wb, float2(-0.92, 0.390), 2.1, q7*3.4, q2*0.75);
     float r4 = wave_train(wb, float2(0.80, 0.600), 0.85, q7*5.1, q2*0.75);
-    float ridge = max(max(smoothstep(0.955, 0.998, r2)*saturate(1.0 - small/1.6),
-                          smoothstep(0.94, 0.998, r3)*saturate(1.0 - small/0.8)),
-                      0.8*smoothstep(0.92, 0.998, r4)*saturate(1.0 - small/0.32));
-    float stretch = smoothstep(0.50, 0.64, tex2D(sampler_noise_lq, w*0.027 + float2(q7*0.006, 0.31)).y);
-    float tops = ridge*stretch*smoothstep(0.42, 0.66, n1*0.55 + n2*0.55)*saturate(q8*1.25)*(0.35 + 0.65*saturate(q2*2.0 + 0.2));
+    // Not along each ridge (three sets of straight ridges crossing make a grid): only where
+    // the short waves happen to pile up on one another, and of those places only some, picked
+    // by slow-drifting noise, with ragged edges.
+    float piled = 0.50*r2*saturate(1.0 - small/1.6) + 0.32*r3*saturate(1.0 - small/0.8)
+                + 0.18*r4*saturate(1.0 - small/0.32);
+    float pick = tex2D(sampler_noise_lq, w*0.019 + float2(q7*0.004, 0.31)).y
+               + 0.5*tex2D(sampler_noise_lq, w*0.061 + float2(0.17, q7*0.007)).x;
+    float tops = smoothstep(0.58, 0.84, piled + 0.55*(pick - 0.75) + 0.45*(n1 - 0.5) + 0.30*(n2 - 0.5))
+               *saturate(q8*1.25)*(0.35 + 0.65*saturate(q2*2.0 + 0.2));
     float foam = saturate(max(max(cap*(0.70 + 0.30*n2), lace), tops*0.85) + streaks)*saturate(1.0 - small*0.5);
     sea = lerp(sea, float3(0.62, 0.68, 0.70) + glow*0.5, foam);
     sea += glow*0.06;

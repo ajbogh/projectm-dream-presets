@@ -57,8 +57,8 @@ named the country. The accounts were written down by others long afterwards, not
   stem's own waterline; the more the bow is buried the farther and higher the arcs go, and they
   shrink back as the bow lifts clear. The music reaches it only through the swell the bass raises.
 - **A heavy hit in a high sea** lights the cloud.
-- **High notes** form white caps along the ridges of the short waves, in broken stretches,
-  and they go when the high notes stop. They also drive the gusts: streaks of foam, rain,
+- **High notes** form white caps in scattered, ragged patches where the short waves pile up
+  on one another, and they go when the high notes stop. They also drive the gusts: streaks of foam, rain,
   and the sail's flutter.
 
 ## CHANGES
@@ -139,6 +139,12 @@ named the country. The accounts were written down by others long afterwards, not
   forward than the last (the first where it was, the last about a tenth of the ship's length
   ahead of it). The water is about a third less opaque, its edges fade out instead of
   ending, and its drops are fainter.
+- **2026-12-27, asked for by the user:** "now the high-pitch grid pattern that you have on the
+  waves. Let's make that random so that it doesn't show as a grid or hash pattern over the
+  waves." The caps had been drawn along the ridge of each short wave train; three sets of
+  straight ridges crossing made a grid. They are now drawn only where the short waves stand
+  high together, and of those places only the ones that a slow-drifting noise picks, with
+  ragged edges. The waves themselves are unchanged.
 
 ## Open questions
 
@@ -153,8 +159,9 @@ named the country. The accounts were written down by others long afterwards, not
   down and absent in others. The arcs grow and shrink with how deep the bow is; water does
   not fly off and fall on its own after the bow has lifted. Whether that looks like a
   splash in motion could not be judged.
-- In the final stills the ridge caps are scattered short patches of white, not lines. How
-  they form and go with the high notes in motion could not be judged.
+- In stills the high-note caps are irregular patches with no lines or grid. They are larger
+  and fewer than before. How they form and go with the high notes in motion could not be
+  judged.
 - The solid ship is found by stepping along each line of sight (up to 72 steps, for pixels
   near either ship only). This costs more than anything else in the folder; the frame rate
   was not measured. If it drops, the far ship is the first thing to simplify.
