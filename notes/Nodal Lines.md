@@ -239,6 +239,49 @@ but not the true frequencies.
   **Intent:** the user's: to break the diamond and ring that the figure keeps returning to.
   Not judged: motion, which is the whole of this change. Stills show the figure at an angle.
 
+- **2026-12-27, the figure bends between square and round when the music changes** (by Claude,
+  asked by the user: "slowly transition between square and round canvas, meaning 'pulling' the
+  square edges into a circle and then pushing back to a square, morphing from one style to
+  another without it seeming like it's timed - perhaps on some big change in the song, like a
+  sudden beat", and, of the two ways offered, "bend only the figure"). The state before this is
+  commit fe67000.
+  The figure is still the one formula. The space it is drawn in is bent: a place at a given
+  distance from the middle is read as if it were on a square of that size, so what were square
+  lines come out round and what was round comes out with four lobes. The plate and the sand's
+  limits are not bent. The bend is made in the turning figure's own frame, so it turns with it.
+  It changes over (square to round or back, taking several seconds) when the music changes a
+  lot: the last second or two much louder or quieter than the last twelve, or the balance of
+  high against low shifted, or one moment far louder than what came before. After a change the
+  new sound becomes the usual one and nothing changes for at least eight seconds.
+  Not judged: motion, and the trigger. Claude could not check from stills when it fires on
+  real music; the thresholds (a change of about one and a half times in loudness) are a first
+  guess and are the numbers to change if it fires too often or never. Forced fully round for
+  a test, the middle ring became a four-lobed loop, the diagonals bowed into arcs and the
+  outer rings became rounded squares: a clear change, though it does not read plainly as
+  "a round plate", because the figure's lines were not plain squares to begin with.
+
+- **2026-12-27, the lightest grains listen lower** (by Claude, asked by the user: "I've played a
+  couple of violin pieces with really high pitches and they don't move at all. Could we bump
+  their pitch range down to the high-mids to low-highs?"). The lightest grains followed 2 to
+  8 kHz, which is above almost all of a violin's notes (its highest are near 3.5 kHz) and
+  holds only their overtones. They now follow about 1 to 5 kHz, and their note is the
+  strongest single place in that range, as for the other registers, not the average. The
+  middle register is narrowed to about 250 Hz to 1.3 kHz so the two overlap less. The quietest
+  high sound that still counts is lower than it was (the floor went from 0.02 to 0.008).
+  Not judged: real violin music; whether hiss in a quiet passage now stirs the light grains.
+
+- **2026-12-27, the fixed specks removed: they were a fault** (by Claude, after the user showed
+  specks inside the middle ring and said "I swear these dots never move"; the user had pointed
+  at them before, as "the small static grains in the background", and Claude had answered that
+  there was no backdrop). The user was right. The step that turns a streak into dust lit a
+  cell when a number drawn for that cell was no greater than the sand there; for some cells
+  the number comes out as exactly nothing, so those cells were lit with no sand on them at
+  all, always the same ones. The same line was in the earlier snowflake versions.
+  Checked: with every grain made invisible, the old source still lit 1788 pixels of a
+  2576 by 1326 picture and the corrected one lights none.
+  So what Claude said earlier about these specks was wrong: they were never the light grains,
+  and the light grains "barely moving" was not the explanation.
+
 ## Open questions
 
 - Judged on stills only. The grains travelling, the change from one figure to the next, and
