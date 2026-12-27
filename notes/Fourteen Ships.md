@@ -26,7 +26,7 @@ named the country. The accounts were written down by others long afterwards, not
 
 | On screen | What it is |
 |---|---|
-| A Norse ship with one square striped sail, seen from the side, heading left | The ship. It rides the swell it is in: it rises, falls and pitches with the water under it, and the water in front of it hides its hull when it is in a trough. |
+| A Norse ship seen from the side, heading left: a planked hull with a high stem at each end, a beast's head on the bow and a curl on the stern, overlapping painted shields along the rail, the crew's heads and shoulders behind them, one square striped sail bellied by the wind, stays and sheets, a steering oar | The ship. It rides the swell it is in: it rises, falls and pitches with the water under it, and the water in front of it hides its hull when it is in a trough. |
 | The sea: a real surface seen in perspective from just above it, with trains of waves travelling across it and its slopes mirroring the storm sky | The crossing. Its size is the music's tempo; see below. |
 | One smaller ship far off | Another of the fleet. Fourteen arrived; the picture does not say which this one is. |
 | A pale coast of ice on the horizon to the left | Greenland, where they are going. Faint, and often hidden by the sea. |
@@ -77,6 +77,16 @@ named the country. The accounts were written down by others long afterwards, not
   no longer keeps the beat; (4) waves that stand high and steep break white. The shorter
   trains, which the user said were fine, are as they were. Intent: the sea answers the music
   the way a sea answers wind, unevenly and with weight, and a rough sea looks dangerous.
+- **2026-12-27, asked for by the user,** with two pictures of longships in storms as examples:
+  "much better with the water. Now the ships need to look more realistic." The first ship
+  was a crescent with a flat striped rectangle on a pole. From the examples it takes the
+  things that make a longship read as one (not their composition or their painting): high
+  swept stems with a beast's head and a stern curl, overlapping strakes, shields with iron
+  bosses painted in halves and quarters and overlapping each other, a crew, a sail that
+  bellies and whose foot arches and blows forward, weathered cloth, a yard, stays, shrouds
+  and sheets, a steering oar. It is still a flat drawing seen exactly from the side; the
+  examples are seen from the bow quarter, which this way of drawing cannot do. The far ship
+  is the same drawing, small.
 
 ## Open questions
 
@@ -85,6 +95,8 @@ named the country. The accounts were written down by others long afterwards, not
   at 12 and 20 s than at 3 and 34 s, with the hull partly hidden at 20 s. No lightning fell in
   those stills. Close to the horizon a high sea shows a few thin level stripes; haze covers
   most of them.
+- The ship is a flat side view. If the user wants it turned toward the viewer as in their
+  examples, it has to be modelled as a solid, which is a larger piece of work.
 - The sea is costlier to draw than the first one (about ten readings of the surface for each
   pixel). First Light does much the same without trouble, but the frame rate here was not measured.
 - Judged on stills only; motion is the user's to judge, and here motion is most of it: whether
