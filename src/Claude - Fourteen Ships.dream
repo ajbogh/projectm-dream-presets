@@ -1,12 +1,12 @@
 // Claude - Fourteen Ships
 //
 // The user's idea: a sailing ship at sea on a harrowing crossing, with the waves strengthened by
-// the tempo of the music. A Norse ship with one square sail, seen from the side in a storm, on the
+// the tempo of the music. A Norse ship with one square sail, seen from astern in a storm, on the
 // way to Greenland. See notes/Fourteen Ships.md.
 //
 // The sea is a real surface seen in perspective, made the way First Light's is: trains of waves
-// travelling across it, its slopes mirroring the sky. The ship stands on it and is hidden by the
-// water in front of it when it is down in a trough. The preset keeps count of the beat: the tempo
+// travelling across it, its slopes mirroring the sky. The ship is a solid that floats on it,
+// heading into the swell, and is hidden by whatever water is nearer than it is. The preset keeps count of the beat: the tempo
 // sets how rough the sea is, and the bass heaves the long swell: each bass note raises the far
 // sea at once, and the rise travels past the ship and on toward the viewer. High waves break white.
 //
@@ -233,12 +233,6 @@ float3 skyat(float2 s, float hy, float ar)
     return lerp(sky, ice + float3(0.11, 0.12, 0.16)*q5, coast*0.55);
 }
 
-// A rounded stroke from a to b of half-width r: how much of the pixel it covers.
-float stroke(float2 p, float2 a, float2 b, float r, float e)
-{
-    return smoothstep(r + e, r - e, seg_dist(p, a, b));
-}
-
 // One of four shield paints.
 float3 paint_of(float k)
 {
@@ -249,169 +243,222 @@ float3 paint_of(float k)
     return c;
 }
 
-// The ship, in its own measure: it is 0.38 long, the waterline is y = 0 and the mast is at x = 0.
-// It heads toward -x. A clinker-built hull with a high stem at each end, a beast's head on the
-// bow and a curl on the stern; overlapping painted shields along the rail; the crew behind them;
-// one square striped sail, bellied by the wind, on a yard; stays, shrouds and sheets; a steering
-// oar on the quarter. Returns its colour and how much of the pixel it covers. e is the width of a
-// pixel in the ship's measure.
-float4 ship(float2 l, float e, float3 glow)
+// The ship is a solid, in its own measure: it is 2 long (bow at x = +1, stern at x = -1), y is up
+// with the waterline at 0, z is across it, and the mast stands at the middle.
+
+float cap3(float3 p, float3 a, float3 b, float r)
 {
-    float ax = abs(l.x)/0.19;
-    float yg = 0.018 + 0.060*pow(ax, 2.5);
-    float yb = -0.034 + 0.095*ax*ax*ax*ax;
-    float3 col = float3(0.0, 0.0, 0.0);
-    float cover = 0.0;
-    float m = 0.0;
-    float3 rope = float3(0.060, 0.050, 0.040);
-    float3 timber = float3(0.150, 0.095, 0.055);
-
-    // Standing rigging behind the sail: stays to the two stems, shrouds to the rail.
-    m = max(stroke(l, float2(0.0, 0.322), float2(-0.198, 0.128), 0.0009, e),
-            stroke(l, float2(0.0, 0.322), float2(0.202, 0.120), 0.0009, e));
-    m = max(m, stroke(l, float2(0.0, 0.310), float2(-0.050, 0.022), 0.0008, e));
-    m = max(m, stroke(l, float2(0.0, 0.310), float2(0.055, 0.022), 0.0008, e));
-    m = max(m, stroke(l, float2(0.0, 0.310), float2(0.085, 0.028), 0.0008, e));
-    col = lerp(col, rope, m*0.85);
-    cover = max(cover, m*0.85);
-
-    // Mast.
-    m = stroke(l, float2(0.0, 0.0), float2(0.0, 0.330), 0.0048 - 0.0016*saturate(l.y/0.33), e);
-    col = lerp(col, timber*(0.75 + 0.5*saturate(0.5 - l.x*150.0)) + glow*0.10, m);
-    cover = max(cover, m);
-
-    // The sail. The wind is behind it: it bellies toward the bow, its foot arches up and blows
-    // forward, and it shivers in the gusts. Cloth panels sewn in stripes, weathered and creased.
-    float down = (0.300 - l.y)/0.215;
-    float sd = saturate(down);
-    float shiver = 0.004*q8*sin(l.x*70.0 + q7*9.0)*sd;
-    float xs = l.x + 0.022*sd*sd + shiver;
-    float halfw = 0.118 + 0.017*sin(sd*3.14159);
-    float u = xs/halfw;
-    float foot = 0.085 + 0.032*(1.0 - u*u) + 0.004*sin(u*9.0 + q7*5.0)*q8;
-    float head = 0.297 + 0.05*l.x - 0.0035*abs(sin(u*3.14159*5.0));
-    float sl = smoothstep(1.0, 1.0 - e*1.5/halfw, abs(u))*smoothstep(foot, foot + e*1.5, l.y)
-             *smoothstep(head, head - e*1.5, l.y);
-    float stripe = smoothstep(-0.12, 0.12, sin((u + 1.0)*3.14159*3.5));
-    float3 cloth = lerp(float3(0.50, 0.095, 0.065), float3(0.66, 0.60, 0.47), stripe);
-    float belly = 0.50 + 0.50*cos(u*1.35 + 0.55);
-    cloth *= (0.38 + 0.62*belly)*(0.70 + 0.30*sd);
-    cloth *= 0.90 + 0.10*sin(u*24.0 + sd*3.0);
-    cloth *= 0.90 + 0.10*sin(sd*15.0 + u*u*5.0 + q7*2.0*q8);
-    cloth *= 0.72 + 0.50*fbm(float2(xs, l.y)*55.0);
-    cloth *= 1.0 - 0.35*smoothstep(0.90, 1.0, abs(u)) - 0.30*smoothstep(0.012, 0.0, l.y - foot);
-    col = lerp(col, cloth*0.66 + glow*cloth*1.5, sl);
-    cover = max(cover, sl);
-
-    // Yard, with the sail laced to it; sheets from the sail's lower corners to the rail and
-    // braces from the yard's ends to the stern.
-    m = smoothstep(0.0042, 0.0042 - e, abs(l.y - 0.300 - l.x*0.05))*smoothstep(0.136, 0.136 - e, abs(l.x));
-    col = lerp(col, timber*0.9 + glow*0.10, m);
-    cover = max(cover, m);
-    m = max(stroke(l, float2(-0.140, 0.100), float2(-0.105, 0.030), 0.0008, e),
-            stroke(l, float2(0.096, 0.100), float2(0.150, 0.046), 0.0008, e));
-    m = max(m, stroke(l, float2(0.134, 0.307), float2(0.196, 0.110), 0.0007, e));
-    col = lerp(col, rope, m*0.8);
-    cover = max(cover, m*0.8);
-
-    // The crew: heads and shoulders behind the shields, cloaked, bent to the weather.
-    for (int i = 0; i < 8; i++)
-    {
-        float fi = float(i);
-        float cx = -0.140 + fi*0.039 + 0.010*sin(fi*5.3);
-        float cy = 0.018 + 0.060*pow(abs(cx)/0.19, 2.5);
-        float tall = 0.020 + 0.006*sin(fi*3.1 + 1.0);
-        float leanx = -0.004 + 0.003*sin(fi*2.2);
-        float body = stroke(l, float2(cx, cy - 0.004), float2(cx + leanx, cy + tall), 0.0068, e);
-        float hd = smoothstep(0.0046 + e, 0.0046 - e, length(l - float2(cx + leanx*1.6, cy + tall + 0.0085)));
-        float3 cloak = lerp(float3(0.11, 0.075, 0.055), float3(0.20, 0.070, 0.050), step(0.6, frac(fi*0.37)));
-        cloak = lerp(cloak, float3(0.10, 0.11, 0.12), step(0.7, frac(fi*0.61 + 0.2)));
-        col = lerp(col, cloak + glow*0.15, body);
-        col = lerp(col, float3(0.20, 0.17, 0.14) + glow*0.2, hd);
-        cover = max(cover, max(body, hd));
-    }
-
-    // Steering oar on the quarter.
-    m = stroke(l, float2(0.158, 0.060), float2(0.172, -0.045), 0.0022 + 0.0030*smoothstep(0.0, -0.04, l.y), e);
-    col = lerp(col, timber*0.8, m);
-    cover = max(cover, m);
-
-    // The hull: overlapping strakes that follow its sweep, dark and wet toward the water, the
-    // top strake catching the light.
-    float hl = smoothstep(yb - e, yb + e, l.y)*smoothstep(yg + e, yg - e, l.y)*smoothstep(1.06, 1.045, ax);
-    float t = saturate((l.y - yb)/max(yg - yb, 0.001));
-    float lap = frac(t*6.0);
-    float3 wood = timber*(0.55 + 0.55*lap)*(0.55 + 0.45*smoothstep(0.0, 0.5, t));
-    wood *= 0.80 + 0.40*vnoise(float2(l.x*260.0, floor(t*6.0)*7.0));
-    wood = lerp(wood, float3(0.30, 0.21, 0.12), smoothstep(0.85, 0.95, t)*0.8);
-    wood += glow*0.22*(0.3 + 0.7*t);
-    col = lerp(col, wood, hl);
-    cover = max(cover, hl);
-
-    // The stems: the keel swept up at each end, far above the rail.
-    float bx = -sign(l.x);
-    float2 q = float2(abs(l.x), l.y);
-    float st = max(max(stroke(q, float2(0.150, 0.004), float2(0.178, 0.036), 0.0070, e),
-                       stroke(q, float2(0.178, 0.036), float2(0.196, 0.076), 0.0066, e)),
-                   max(stroke(q, float2(0.196, 0.076), float2(0.204, 0.116), 0.0060, e),
-                       stroke(q, float2(0.204, 0.116), float2(0.200, 0.150), 0.0054, e)));
-    // Stern: the post ends in a curl. Bow: a beast's head, jaws open, looking ahead.
-    float curl = smoothstep(0.0034 + e, 0.0034 - e, abs(length(q - float2(0.189, 0.153)) - 0.0100))
-               *step(0.0, -bx);
-    float2 hp = float2(-l.x, l.y);
-    float head_up = stroke(hp, float2(0.198, 0.152), float2(0.201, 0.170), 0.0072, e);
-    float jaw_top = stroke(hp, float2(0.200, 0.170), float2(0.232, 0.176), 0.0082 - 0.0040*saturate((hp.x - 0.200)/0.032), e);
-    float jaw_low = stroke(hp, float2(0.203, 0.160), float2(0.225, 0.157), 0.0036, e);
-    float horn = stroke(hp, float2(0.198, 0.176), float2(0.186, 0.192), 0.0030, e);
-    float beast = max(max(head_up, jaw_top), max(jaw_low, horn))*step(0.0, bx);
-    st = max(st, max(curl, beast));
-    float3 stemcol = timber*1.15 + float3(0.10, 0.07, 0.02)*smoothstep(0.10, 0.16, l.y);
-    stemcol *= 0.92 + 0.10*sin(l.y*520.0)*smoothstep(0.06, 0.10, l.y);
-    col = lerp(col, stemcol + glow*0.25, st);
-    float eye = smoothstep(0.0022 + e, 0.0022 - e, length(hp - float2(0.208, 0.176)))*step(0.0, bx);
-    col = lerp(col, float3(0.75, 0.16, 0.08), eye);
-    cover = max(cover, st);
-
-    // Shields along the rail, each overlapping the next: iron boss, dark rim, painted in halves
-    // or quarters.
-    for (int j = 1; j >= 0; j--)
-    {
-        float sx = clamp(floor(l.x/0.0235) + float(j), -5.0, 5.0);
-        float xc = sx*0.0235 + 0.004;
-        float2 sc = float2(xc, 0.018 + 0.060*pow(abs(xc)/0.19, 2.5) - 0.0045);
-        float2 dd = l - sc;
-        float sr = length(dd);
-        float sh = smoothstep(0.0136 + e, 0.0136 - e, sr);
-        float k1 = hash21(float2(sx + 20.0, 3.0));
-        float k2 = hash21(float2(sx + 20.0, 7.0));
-        float2 tw = float2(dd.x*cos(k1*6.0) + dd.y*sin(k1*6.0), dd.y*cos(k1*6.0) - dd.x*sin(k1*6.0));
-        float part = lerp(step(0.0, tw.x), step(0.0, tw.x*tw.y), step(0.5, k2));
-        float3 paint = lerp(paint_of(k1), paint_of(frac(k1 + 0.25 + 0.5*step(0.5, k2))), part);
-        paint *= 0.62 + 0.38*saturate(0.6 + dd.y/0.0136 - dd.x/0.03);
-        paint = lerp(paint, float3(0.070, 0.055, 0.045), smoothstep(0.0112, 0.0122, sr));
-        paint = lerp(paint, float3(0.34, 0.34, 0.33)*(0.6 + 0.8*saturate(dd.y/0.004 + 0.5)), smoothstep(0.0036 + e, 0.0036 - e, sr));
-        col = lerp(col, paint*0.80 + glow*paint, sh);
-        cover = max(cover, sh);
-    }
-
-    return float4(col, cover);
+    float3 pa = p - a;
+    float3 ba = b - a;
+    return length(pa - ba*saturate(dot(pa, ba)/dot(ba, ba))) - r;
 }
 
-// A ship standing on the sea at a place (xs to the right, zs away), seen broadside. size is its
-// length in the viewer's heights. The pixel's place in the upright plane through the ship is
-// (px, py). Returns colour and cover.
-float4 afloat(float px, float py, float xs, float zs, float size, float small, float3 glow, float e)
+// How far forward the sail has filled at a place on it. The wind is behind it: it is held along
+// the yard and at its two lower corners and bellies out between, most of all low down, and its
+// free foot shivers in the gusts.
+float belly(float3 p)
 {
-    float reach = size*0.30;
-    float h = sea_height(float2(xs, zs), small);
-    float hl = sea_height(float2(xs - reach, zs), small);
-    float hr = sea_height(float2(xs + reach, zs), small);
-    float tip = atan((hr - hl)/(2.0*reach))*0.85;
-    float cs = cos(tip);
-    float sn = sin(tip);
-    float2 d = float2(px - xs, py - (h + hl + hr)/3.0);
-    float2 l = float2(d.x*cs + d.y*sn, d.y*cs - d.x*sn)*(0.38/size);
-    return ship(l, e, glow);
+    float uz = saturate(abs(p.z)/0.68);
+    float v = saturate((p.y - 0.50)/1.06);
+    float g = pow(sin(1.5708*(1.0 - v)), 0.75);
+    return 0.40*(1.0 - uz*uz)*g*(0.92 + 0.08*sin(q7*1.7))
+         + 0.012*q8*sin(p.z*15.0 + q7*9.0)*(1.0 - v) + 0.010*(1.0 - v)*sin(p.z*23.0);
+}
+
+// Distance to the ship from a point, and which part is nearest: 1 hull, 2 timber (stems, beast's
+// head, mast, yard), 3 sail, 4 shields, 5 crew, 7 rope.
+float2 shipmap(float3 p)
+{
+    float ax = abs(p.x);
+    float az = abs(p.z);
+    float3 q = float3(p.x, p.y, az);
+    float3 e = float3(ax, p.y, p.z);
+
+    // Hull: a V that opens to the rail, narrowing and rising to each end; hollow above the deck.
+    float ys = 0.095 + 0.316*pow(ax, 2.5);
+    float yk = -0.18 + 0.50*ax*ax*ax*ax;
+    float t = saturate((p.y - yk)/max(ys - yk, 0.02));
+    float wmax = 0.23*pow(saturate(1.0 - ax*ax/1.12), 0.55);
+    float dh = max(az - wmax*pow(max(t, 0.001), 0.45), max(p.y - ys, yk - p.y));
+    dh = max(dh, -max(az - (wmax - 0.028), (ys - 0.075) - p.y));
+    float2 res = float2(dh*0.5, 1.0);
+
+    // Stems, swept up far above the rail; a curl on the stern, a beast's head on the bow.
+    float d = min(min(cap3(e, float3(0.790, 0.020, 0.0), float3(0.937, 0.190, 0.0), 0.036),
+                      cap3(e, float3(0.937, 0.190, 0.0), float3(1.030, 0.400, 0.0), 0.034)),
+                  min(cap3(e, float3(1.030, 0.400, 0.0), float3(1.074, 0.610, 0.0), 0.031),
+                      cap3(e, float3(1.074, 0.610, 0.0), float3(1.053, 0.790, 0.0), 0.028)));
+    float curl = length(float2(length(e.xy - float2(0.995, 0.815)) - 0.055, p.z)) - 0.022;
+    float beast = min(min(cap3(e, float3(1.053, 0.790, 0.0), float3(1.060, 0.900, 0.0), 0.040),
+                          cap3(e, float3(1.060, 0.905, 0.0), float3(1.230, 0.935, 0.0), 0.036)),
+                      min(cap3(e, float3(1.075, 0.840, 0.0), float3(1.190, 0.825, 0.0), 0.019),
+                          cap3(q, float3(1.040, 0.930, 0.020), float3(0.975, 1.020, 0.035), 0.014)));
+    d = min(d, (p.x < 0.0) ? curl : beast);
+    // Mast and yard.
+    d = min(d, cap3(p, float3(0.0, -0.05, 0.0), float3(0.0, 1.76, 0.0), 0.027));
+    d = min(d, cap3(p, float3(0.0, 1.58, -0.75), float3(0.0, 1.58, 0.75), 0.021));
+    if (d < res.x) res = float2(d, 2.0);
+
+    // Sail.
+    float foot = 0.50 + 0.13*(1.0 - pow(az/0.68, 2.0));
+    d = max(max(abs(p.x - belly(p)) - 0.010, az - 0.68), max(foot - p.y, p.y - 1.565))*0.5;
+    if (d < res.x) res = float2(d, 3.0);
+
+    // Shields hung outside the rail on both sides.
+    float xi = clamp(floor(p.x/0.125 + 0.5), -5.0, 5.0)*0.125;
+    float ysi = 0.095 + 0.316*pow(abs(xi), 2.5);
+    float wi = 0.23*pow(1.0 - xi*xi/1.12, 0.55);
+    d = max(length(p.xy - float2(xi, ysi - 0.015)) - 0.068, abs(az - (wi + 0.020)) - 0.011);
+    if (d < res.x) res = float2(d, 4.0);
+
+    // Crew, two abreast, bent to the weather.
+    float xj = clamp(floor((p.x - 0.06)/0.21 + 0.5), -3.0, 3.0)*0.21 + 0.06;
+    float deck = 0.095 + 0.316*pow(abs(xj), 2.5) - 0.075;
+    d = min(min(cap3(q, float3(xj, deck, 0.105), float3(xj + 0.030, deck + 0.13, 0.100), 0.066),
+                cap3(q, float3(xj + 0.030, deck + 0.13, 0.100), float3(xj + 0.055, deck + 0.215, 0.098), 0.048)),
+            length(q - float3(xj + 0.075, deck + 0.275, 0.098)) - 0.033);
+    if (d < res.x) res = float2(d, 5.0);
+
+    // Rope: stays to the stems, shrouds to the rail, sheets from the sail's lower corners.
+    d = min(cap3(p, float3(0.0, 1.73, 0.0), float3(1.068, 0.640, 0.0), 0.006),
+            cap3(p, float3(0.0, 1.73, 0.0), float3(-1.050, 0.800, 0.0), 0.006));
+    d = min(d, min(cap3(q, float3(0.0, 1.66, 0.0), float3(-0.26, 0.11, 0.215), 0.005),
+                   cap3(q, float3(0.0, 1.66, 0.0), float3(-0.42, 0.13, 0.205), 0.005)));
+    d = min(d, cap3(q, float3(0.0, 0.50, 0.68), float3(-0.56, 0.16, 0.20), 0.005));
+    if (d < res.x) res = float2(d, 7.0);
+    return res;
+}
+
+// A direction in the world, turned into the ship's own measure. The ship heads away and to the
+// left, into the swell. pr holds its pitch and roll (cosine and sine of each).
+float3 tolocal(float3 v, float4 pr)
+{
+    float3 q = float3(dot(v.xz, float2(-0.62, 0.785)), v.y, dot(v.xz, float2(0.785, 0.62)));
+    q = float3(pr.x*q.x + pr.y*q.y, pr.x*q.y - pr.y*q.x, q.z);
+    return float3(q.x, pr.z*q.y + pr.w*q.z, pr.z*q.z - pr.w*q.y);
+}
+
+// What a line of sight from the viewer sees of a ship that floats at pos (its middle, at the
+// water) and is "scale" times the ship's own measure. Returns its colour and how far away the
+// place is; the distance is negative where the line misses the ship.
+float4 ship_seen(float3 rdw, float3 pos, float scale, float4 pr, float3 glow)
+{
+    float3 ro = tolocal(float3(0.0, 1.0, 0.0) - pos, pr)/scale;
+    float3 rd = tolocal(rdw, pr);
+    float3 oc = ro - float3(0.0, 0.75, 0.0);
+    float b = dot(oc, rd);
+    float disc = b*b - (dot(oc, oc) - 1.40*1.40);
+    float4 seen_ship = float4(0.0, 0.0, 0.0, -1.0);
+    if (disc > 0.0)
+    {
+        float sq = sqrt(disc);
+        float t = max(-b - sq, 0.0);
+        float tmax = -b + sq;
+        float hit = 0.0;
+        for (int i = 0; i < 72; i++)
+        {
+            if (hit < 0.5 && t < tmax)
+            {
+                float d = shipmap(ro + rd*t).x;
+                if (d < 0.0022) hit = 1.0;
+                else t += d*0.9;
+            }
+        }
+        if (hit > 0.5)
+        {
+            float3 p = ro + rd*t;
+            float2 m = shipmap(p);
+            float h = 0.004;
+            float3 n = normalize(float3(shipmap(p + float3(h, 0.0, 0.0)).x, shipmap(p + float3(0.0, h, 0.0)).x,
+                                        shipmap(p + float3(0.0, 0.0, h)).x) - m.x);
+            if (dot(n, rd) > 0.0) n = -n;
+            float ax = abs(p.x);
+            float3 timber = float3(0.170, 0.108, 0.062);
+            float3 alb = timber;
+            float thin = 0.0;
+            if (m.y < 1.5)
+            {
+                // Strakes following the hull's sweep; the top one catches the light.
+                float ys = 0.095 + 0.316*pow(ax, 2.5);
+                float yk = -0.18 + 0.50*ax*ax*ax*ax;
+                float tt = saturate((p.y - yk)/max(ys - yk, 0.02));
+                alb = timber*(0.50 + 0.60*frac(tt*7.0))*(0.60 + 0.40*smoothstep(0.0, 0.6, tt));
+                alb *= 0.80 + 0.40*vnoise(float2(p.x*40.0, floor(tt*7.0)*7.0 + sign(p.z)));
+                alb = lerp(alb, float3(0.30, 0.21, 0.12), smoothstep(0.86, 0.94, tt)*0.7);
+            }
+            else if (m.y < 2.5)
+            {
+                alb = timber*1.1 + float3(0.07, 0.05, 0.01)*smoothstep(0.5, 0.8, p.y)*step(0.9, ax);
+                alb = lerp(alb, float3(0.80, 0.15, 0.07), step(length(p.xy - float2(1.105, 0.935)), 0.013));
+            }
+            else if (m.y < 3.5)
+            {
+                float uz = p.z/0.68;
+                float stripe = smoothstep(-0.12, 0.12, sin((uz + 1.0)*3.14159*3.5));
+                alb = lerp(float3(0.52, 0.095, 0.065), float3(0.68, 0.62, 0.49), stripe);
+                alb *= 0.90 + 0.10*sin(uz*26.0);
+                alb *= 0.74 + 0.48*fbm(p.zy*9.0);
+                alb *= 1.0 - 0.30*smoothstep(0.93, 1.0, abs(uz)) - 0.25*smoothstep(0.04, 0.0, p.y - 0.50 - 0.13*(1.0 - uz*uz));
+                thin = 1.0;
+            }
+            else if (m.y < 4.5)
+            {
+                float xi = clamp(floor(p.x/0.125 + 0.5), -5.0, 5.0)*0.125;
+                float2 dd = p.xy - float2(xi, 0.095 + 0.316*pow(abs(xi), 2.5) - 0.015);
+                float sr = length(dd);
+                float k1 = hash21(float2(xi*8.0 + 20.0, 3.0 + sign(p.z)));
+                float k2 = hash21(float2(xi*8.0 + 20.0, 7.0 + sign(p.z)));
+                float2 tw = float2(dd.x*cos(k1*6.0) + dd.y*sin(k1*6.0), dd.y*cos(k1*6.0) - dd.x*sin(k1*6.0));
+                float part = lerp(step(0.0, tw.x), step(0.0, tw.x*tw.y), step(0.5, k2));
+                alb = lerp(paint_of(k1), paint_of(frac(k1 + 0.25 + 0.5*step(0.5, k2))), part);
+                alb = lerp(alb, float3(0.07, 0.055, 0.045), smoothstep(0.055, 0.060, sr));
+                alb = lerp(alb, float3(0.40, 0.40, 0.39), smoothstep(0.020, 0.016, sr));
+            }
+            else if (m.y < 5.5)
+            {
+                float xj = clamp(floor((p.x - 0.06)/0.21 + 0.5), -3.0, 3.0)*0.21 + 0.06;
+                float k = hash21(float2(xj*9.0 + 5.0, sign(p.z) + 2.0));
+                alb = lerp(float3(0.085, 0.060, 0.045), float3(0.17, 0.055, 0.042), step(0.6, k));
+                alb = lerp(alb, float3(0.070, 0.085, 0.10), step(0.8, k));
+                alb *= 0.75 + 0.5*vnoise(p.xy*60.0);
+                float deck = 0.095 + 0.316*pow(abs(xj), 2.5) - 0.075;
+                // Heads: some in iron caps, some bare.
+                alb = lerp(alb, lerp(float3(0.30, 0.21, 0.15), float3(0.26, 0.25, 0.24), step(0.5, k)), step(deck + 0.262, p.y)*step(xj + 0.045, p.x));
+            }
+            else
+            {
+                alb = float3(0.075, 0.062, 0.050);
+            }
+            // Light: grey from the whole sky, the pale break in the cloud ahead of the ship, and
+            // what the sea throws back from the viewer's side. The sail lets some light through.
+            float3 key = tolocal(normalize(float3(-0.30, 0.28, 0.90)), pr);
+            float3 fill = tolocal(normalize(float3(0.15, 0.55, -0.80)), pr);
+            float lit = 0.16 + 0.22*(0.5 + 0.5*n.y) + 0.42*saturate(dot(n, fill)) + 0.40*saturate(dot(n, key))
+                      + thin*0.22*saturate(-dot(n, key));
+            lit *= 1.0 - 0.30*thin;
+            float3 c = alb*lit + glow*alb*(0.6 + 0.8*saturate(n.y));
+            seen_ship = float4(c, t*scale*rdw.z);
+        }
+    }
+    return seen_ship;
+}
+
+// Where a ship floats and how it lies: its middle at c on the sea, lifted, pitched and rolled by
+// the water under its bow, stern and sides. Returns the height of its middle and, through pr,
+// the cosine and sine of its pitch and of its roll.
+float ride(float2 c, float scale, float small, out float4 pr)
+{
+    float2 f = float2(-0.62, 0.785);
+    float2 sd = float2(0.785, 0.62);
+    float hb = sea_height(c + f*0.75*scale, small);
+    float hs = sea_height(c - f*0.75*scale, small);
+    float h1 = sea_height(c + sd*0.30*scale, small);
+    float h2 = sea_height(c - sd*0.30*scale, small);
+    float hm = sea_height(c, small);
+    float pitch = atan((hb - hs)/(1.5*scale))*0.85;
+    float rolled = atan((h1 - h2)/(0.6*scale))*0.50;
+    pr = float4(cos(pitch), sin(pitch), cos(rolled), sin(rolled));
+    return (hb + hs + 2.0*hm)*0.25 + 0.02*scale;
 }
 
 shader_body
@@ -485,28 +532,33 @@ shader_body
     // Weather greys the far water into the sky.
     sea = lerp(sea, skyat(float2(s.x, hy - 0.004), hy, ar)*0.85, exp(-depth*17.0)*0.88);
 
-    // The other ship, far off, and the ship. Each stands in an upright plane at its own distance:
-    // it is seen wherever the water this pixel shows is farther away than that, so the sea in
-    // front of it covers its keel and, when it is down in a trough, more than that.
-    float zf = 30.0;
-    float4 far_ship = afloat(side*zf, 1.0 - (s.y - hy)*zf/focal, 11.0, zf, 2.3, 0.5, glow, 0.012);
-    float3 behind = lerp(col, sea, water);
-    behind = lerp(behind, lerp(far_ship.xyz, float3(0.13, 0.15, 0.17), 0.55),
-                  far_ship.w*saturate(1.0 - water*step(z, zf)));
+    // The other ship, far off, and the ship. Each is a solid, heading away and to the left into
+    // the swell, seen from astern on its left side. It is seen wherever it is nearer than the
+    // water this pixel shows, so the sea in front of it covers it as far as it really does.
+    col = lerp(col, sea, water);
+    float3 rdw = normalize(float3(side, -(s.y - hy)/focal, 1.0));
+    float zw = lerp(100000.0, z, water);
 
-    float zs = 4.2;
-    float px = side*zs;
-    float py = 1.0 - (s.y - hy)*zs/focal;
-    float infront = water*step(z, zs);
-    float4 the_ship = afloat(px, py, -0.8, zs, 2.3, 0.02, glow, 0.0011);
-    col = lerp(behind, the_ship.xyz, the_ship.w*(1.0 - infront));
+    float4 pr2 = float4(1.0, 0.0, 1.0, 0.0);
+    float2 c2 = float2(-9.0, 30.0);
+    float h2 = ride(c2, 1.15, 0.5, pr2);
+    float4 far_ship = ship_seen(rdw, float3(c2.x, h2, c2.y), 1.15, pr2, glow);
+    col = lerp(col, lerp(far_ship.xyz, float3(0.13, 0.15, 0.17), 0.55), step(0.0, far_ship.w)*step(far_ship.w, zw));
+
+    float4 pr1 = float4(1.0, 0.0, 1.0, 0.0);
+    float2 c1 = float2(0.7, 4.7);
+    float h1 = ride(c1, 1.55, 0.05, pr1);
+    float4 the_ship = ship_seen(rdw, float3(c1.x, h1, c1.y), 1.55, pr1, glow);
+    col = lerp(col, the_ship.xyz, step(0.0, the_ship.w)*step(the_ship.w, zw));
 
     // Spray thrown up at the bow on the beat.
-    float hb = sea_height(float2(-2.0, zs), 0.02);
-    float2 sp = (float2(px, py) - float2(-2.05, hb + 0.20))/6.0;
+    float2 bw = c1 + float2(-0.62, 0.785)*1.50;
+    float hb = sea_height(bw, 0.05);
+    float2 sp = (float2(side*bw.y, 1.0 - (s.y - hy)*bw.y/focal) - float2(bw.x, hb + 0.25))/6.0;
     float puff = exp(-dot(sp*float2(1.0, 1.4), sp*float2(1.0, 1.4))/(0.004 + 0.010*q4))
                *fbm(sp*38.0 + float2(q7*3.0, -q7*5.0));
-    col = lerp(col, float3(0.62, 0.68, 0.70) + glow*0.4, saturate(puff*2.2*q4*(0.25 + 0.75*q2))*(1.0 - infront*0.6));
+    col = lerp(col, float3(0.62, 0.68, 0.70) + glow*0.4,
+               saturate(puff*2.2*q4*(0.25 + 0.75*q2))*(1.0 - 0.6*water*step(z, bw.y)));
 
     // Rain, slanting with the wind, heavier in a high sea.
     float2 p = float2(c.x, -c.y);

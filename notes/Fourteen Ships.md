@@ -26,7 +26,7 @@ named the country. The accounts were written down by others long afterwards, not
 
 | On screen | What it is |
 |---|---|
-| A Norse ship seen from the side, heading left: a planked hull with a high stem at each end, a beast's head on the bow and a curl on the stern, overlapping painted shields along the rail, the crew's heads and shoulders behind them, one square striped sail bellied by the wind, stays and sheets, a steering oar | The ship. It rides the swell it is in: it rises, falls and pitches with the water under it, and the water in front of it hides its hull when it is in a trough. |
+| A Norse ship, a solid, heading away from the viewer and to the left, into the swell, seen from astern on its left side: a planked hull with a high stem at each end, a beast's head on the bow and a curl on the stern, overlapping painted shields along the rail, the crew's heads and shoulders behind them, one square striped sail bellied by the wind, stays and sheets, a steering oar | The ship. It rides the swell it is in: it is lifted, pitched and rolled by the water under its bow, stern and sides, and whatever water is nearer than it hides it. |
 | The sea: a real surface seen in perspective from just above it, with trains of waves travelling across it and its slopes mirroring the storm sky | The crossing. Its size is the music's tempo; see below. |
 | One smaller ship far off | Another of the fleet. Fourteen arrived; the picture does not say which this one is. |
 | A pale coast of ice on the horizon to the left | Greenland, where they are going. Faint, and often hidden by the sea. |
@@ -87,6 +87,23 @@ named the country. The accounts were written down by others long afterwards, not
   and sheets, a steering oar. It is still a flat drawing seen exactly from the side; the
   examples are seen from the bow quarter, which this way of drawing cannot do. The far ship
   is the same drawing, small.
+- **2026-12-27, asked for by the user:** "can you turn it away (clockwise) so that it's
+  pointed into the waves, hull turned away? Also, let's fill the sail, since it's supposed to
+  be moving. You can draw it as a solid, the ship isnt' the dynamic thing (except for the
+  sail)." The flat drawing is replaced by a solid ship (kept in `unfinished/` as "flat ship
+  seen from the side"). It has the same parts as the drawing: hull with strakes, hollow above
+  the deck; swept stems, beast's head, stern curl; shields on both sides; crew two abreast;
+  mast, yard, stays, shrouds, sheets. It heads straight into the long swell, away and to the
+  left, so the viewer is astern on its left side and sees into it. The sail is a curved
+  sheet held along the yard and at its lower corners and filled forward by a wind from
+  astern, most of all low down; its foot still shivers in the gusts (the only moving part of
+  the ship itself). The ship is lifted, pitched and rolled by the sea at five places under it,
+  and is hidden pixel by pixel wherever the water is nearer, where before it stood in a flat
+  upright plane. It stands right of the middle, to be seen at about fifty degrees off its
+  stern; the far ship moved to the left and is the same solid. The steering oar is on the
+  far side and is not modelled. Not physical: a ship cannot sail straight into the swell
+  with the wind dead astern unless wind and swell oppose; it is drawn so because the user
+  asked for both.
 
 ## Open questions
 
@@ -95,8 +112,10 @@ named the country. The accounts were written down by others long afterwards, not
   at 12 and 20 s than at 3 and 34 s, with the hull partly hidden at 20 s. No lightning fell in
   those stills. Close to the horizon a high sea shows a few thin level stripes; haze covers
   most of them.
-- The ship is a flat side view. If the user wants it turned toward the viewer as in their
-  examples, it has to be modelled as a solid, which is a larger piece of work.
+- The solid ship is found by stepping along each line of sight (up to 72 steps, for pixels
+  near either ship only). This costs more than anything else in the folder; the frame rate
+  was not measured. If it drops, the far ship is the first thing to simplify.
+- The crew are simple cloaked shapes; close up they are plainly not people.
 - The sea is costlier to draw than the first one (about ten readings of the surface for each
   pixel). First Light does much the same without trouble, but the frame rate here was not measured.
 - Judged on stills only; motion is the user's to judge, and here motion is most of it: whether
