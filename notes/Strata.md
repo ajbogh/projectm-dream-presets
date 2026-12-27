@@ -47,7 +47,20 @@ The canyon in this dream is only as long as the sound that is still in it.
 
 ## CHANGES
 
-(none yet)
+- **2026-12-27, a note lights its layer at once, the whole length of the canyon** (by Claude,
+  after the user said "The lighting is beautiful but it's hard to visually match to the notes
+  because the light is going away. What do you think?"). Claude agreed: the newest sound was
+  only at the edges of the screen, on the walls beside the viewer where it is most blurred,
+  and by the time it reached the middle of the picture it was seconds old. Now each layer is
+  also lit, for every distance at once, by what is sounding this instant; the light that moves
+  away is what stays behind in the rock afterwards, and is a little dimmer than it was.
+  **Intent:** the dream said "I hear a sound and then I see it as a lit band in the rock". The
+  hearing was missing from the picture; only the receding was there.
+
+- **2026-12-27, the river no longer shows through the walls in front of it** (by Claude; the
+  user saw that "the river bends into the foreground walls, instead of behind them"). A fault:
+  water was drawn wherever the ground under a line of sight was open, without asking whether
+  a bulge of wall stood nearer. No intent beyond putting it right.
 
 ## Open questions
 

@@ -151,8 +151,8 @@ float3 skycol(float3 rd)
     return c;
 }
 
-// What is seen along a ray that does not meet the river: a wall, or the sky.
-float3 seen(float3 ro, float3 rd)
+// How far along a ray the first wall is, or -1 if it reaches the sky.
+float wallat(float3 ro, float3 rd)
 {
     float ta = 0.0;
     float tb = 0.0;
@@ -166,13 +166,19 @@ float3 seen(float3 ro, float3 rd)
             if (o < 0.0) { met = 1.0; tb = tt; } else { ta = tt; }
         }
     }
-    float3 sky = skycol(rd);
-    if (met < 0.5) return sky;
+    if (met < 0.5) return -1.0;
     for (int j = 0; j < 5; j++)
     {
         float tm = 0.5*(ta + tb);
         if (openair(ro + rd*tm) < 0.0) { tb = tm; } else { ta = tm; }
     }
+    return tb;
+}
+
+// What is seen along a ray that does not meet the river: the wall at distance tb, or the sky.
+float3 seen(float3 ro, float3 rd, float tb)
+{
+    if (tb < 0.0) return skycol(rd);
     float3 p = ro + rd*tb;
     float d = p.x - cpath(p.z);
     float sd = d < 0.0 ? -1.0 : 1.0;
@@ -196,6 +202,9 @@ float3 seen(float3 ro, float3 rd)
     float2 onepx = float2(1.5*texsize.z, 0.0);
     float3 heard = (tex2D(sampler_main, rec).xyz*2.0 + tex2D(sampler_main, rec + onepx).xyz
                     + tex2D(sampler_main, rec - onepx).xyz)*0.25;
+    // What is sounding this instant, read for every distance at once.
+    float3 live = tex2D(sampler_main, float2(4.0*texsize.z, rec.y)).xyz;
+    float sn = sd < 0.0 ? live.x : live.y;
     float3 soft = GetBlur1(rec);
     float s = sd < 0.0 ? heard.x : heard.y;
     float sb = sd < 0.0 ? soft.x : soft.y;
@@ -205,7 +214,10 @@ float3 seen(float3 ro, float3 rd)
     // Each layer takes the light in its own measure, and the seams between layers stay dark, so
     // the sound shows as lit layers and not as a glow laid over the rock.
     float takes = (0.35 + 0.95*bh)*(1.0 - 0.65*smoothstep(0.55, 1.0, edge))*(0.75 + 0.25*grainy);
-    col += hue*(pow(s, 1.5)*3.6*takes + sb*0.7)*gone;
+    // A note lights its layer the whole length of the canyon at the moment it sounds; what stays
+    // behind in the rock afterwards is the part that moves away.
+    col += hue*(pow(s, 1.5)*2.2*takes + sb*0.45)*gone;
+    col += hue*pow(sn, 1.8)*3.4*takes*exp(-along*0.02);
 
     // Air.
     float air = 1.0 - exp(-tb*0.022);
@@ -219,7 +231,8 @@ shader_body
     rd.xz = float2(rd.x*q3 + rd.z*q4, rd.z*q3 - rd.x*q4);
     float3 ro = float3(q2, 0.55, q1);
 
-    float3 col = seen(ro, rd);
+    float tw = wallat(ro, rd);
+    float3 col = seen(ro, rd, tw);
 
     // The river. If the ray reaches the water before a wall, show the canyon mirrored in it,
     // broken up by ripples that the bass makes larger.
@@ -227,14 +240,16 @@ shader_body
     {
         float tf = -ro.y/rd.y;
         float3 pf = ro + rd*tf;
-        if (openair(pf + float3(0.0, 0.01, 0.0)) > 0.0)
+        // Only where no wall stands in front of that piece of water.
+        if ((tw < 0.0 || tf < tw) && openair(pf + float3(0.0, 0.01, 0.0)) > 0.0)
         {
             float2 wv = float2(pf.x*3.1, pf.z*1.7 + q7*2.0);
             float amp = 0.025 + 0.11*q5;
             float2 rip = amp*float2(sin(wv.y*2.3 + sin(wv.x*1.3)) + 0.6*sin(wv.x*3.7 - wv.y*1.1),
                                     sin(wv.y*1.4 + wv.x*0.6) + 0.6*sin(wv.y*4.1));
             float3 rr = normalize(float3(rd.x + rip.x, -rd.y + abs(rip.y)*0.5, rd.z));
-            float3 mir = seen(pf + float3(0.0, 0.02, 0.0), rr);
+            float3 mo = pf + float3(0.0, 0.02, 0.0);
+            float3 mir = seen(mo, rr, wallat(mo, rr));
             float fres = 0.35 + 0.65*pow(1.0 - saturate(-rd.y), 3.0);
             float3 water = float3(0.012, 0.022, 0.030) + mir*fres*0.85;
             float air = 1.0 - exp(-tf*0.022);
