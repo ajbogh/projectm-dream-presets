@@ -133,6 +133,12 @@ named the country. The accounts were written down by others long afterwards, not
   ship." The arcs had started at the tip of the stem. They now leave the hull's two sides at
   the water, a quarter of the ship's length back from the bow, where the bow's shoulder meets
   the sea. When they appear is unchanged (still measured at the stem).
+- **2026-12-27, asked for by the user:** "The splash needs to be softer. Keep it in place
+  but extend it forwards just a little so that it doesn't come out of one place." The three
+  arcs on each side had shared one starting point. Each now leaves the hull a little farther
+  forward than the last (the first where it was, the last about a tenth of the ship's length
+  ahead of it). The water is about a third less opaque, its edges fade out instead of
+  ending, and its drops are fainter.
 
 ## Open questions
 

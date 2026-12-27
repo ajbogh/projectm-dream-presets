@@ -589,7 +589,10 @@ shader_body
         float lay = float(a) - ((a < 3) ? 0.0 : 3.0);
         float far_out = 1.0 - 0.15*lay;
         float ahead = 0.20 + 0.16*lay;
-        float3 from = stem + float3(sgn*0.785*0.27, 0.0, sgn*0.62*0.27);
+        // Each arc leaves the hull a little farther forward than the last, where the hull is
+        // narrower, so the water does not all come from one place.
+        float side_out = sgn*(0.27 - 0.045*lay);
+        float3 from = stem + float3(side_out*0.785 - 0.62*0.24*lay, 0.0, side_out*0.62 + 0.785*0.24*lay);
         float2 prev = float2(from.x/from.z, (from.y - 1.0)/from.z);
         float best = 10.0;
         float along = 0.0;
@@ -606,9 +609,9 @@ shader_body
         // Thick and whole where it leaves the stem, torn into drops toward its far end.
         float wide = (0.0070 + 0.0300*crash)*(1.0 - 0.40*along);
         float torn = fbm(pp*260.0 + float2(q7*5.0 + lay*9.0, sgn*3.0));
-        float core = smoothstep(wide, wide*0.10, best)*smoothstep(0.30 + 0.40*along, 0.62 + 0.40*along, torn + 0.50)*(0.75 - 0.12*lay);
-        float drops = exp(-best/(wide*1.6))*smoothstep(0.52, 0.74, fbm(pp*520.0 + float2(sgn*7.0 + lay, q7*8.0)))
-                    *(0.35 + 0.65*along);
+        float core = smoothstep(wide*1.5, 0.0, best)*smoothstep(0.20 + 0.40*along, 0.75 + 0.40*along, torn + 0.50)*(0.50 - 0.06*lay);
+        float drops = exp(-best/(wide*2.2))*smoothstep(0.48, 0.80, fbm(pp*520.0 + float2(sgn*7.0 + lay, q7*8.0)))
+                    *(0.25 + 0.45*along);
         // The arcs on the far side go behind the ship.
         float hidden = (a >= 3) ? step(0.0, the_ship.w)*step(the_ship.w, zw) : 0.0;
         white = max(white, saturate(core + drops)*(1.0 - hidden));
