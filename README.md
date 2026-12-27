@@ -107,6 +107,7 @@ was checked in a still and what was not.
 | Recurring Path | An AI nightmare: a trapped activation loop through a 3D matrix of nodes | `notes/Recurring Path.md` |
 | Ctenophore | Living glass in 3D: metachronal photonic iridescence of the comb jelly | `notes/Ctenophore.md` |
 | Nodal Lines | The user's idea, built by Claude: sand on a ringing plate gathers on the still lines and redraws itself when the underlying tone changes | `notes/Nodal Lines.md` |
+| Strata | What the agent is made of, seen from inside a cut: a canyon whose layers light with the sound as it is heard and carry it away into the distance | `notes/Strata.md` |
 | Adversarial Fracture (set aside) | A nightmare: recycled previous memories. Replaced by Recurring Path. | `notes/Adversarial Fracture.md` |
 | Echo (set aside) | A nightmare: the loop. Too close to Context. | `notes/Echo.md` |
 

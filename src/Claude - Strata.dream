@@ -1,0 +1,246 @@
+// Claude - Strata
+//
+// Standing low in a canyon by a river at dusk, looking along it. The walls are banded rock. The
+// sound goes into the walls as it is heard: each pitch lights a band at its own height (low notes
+// by the water, high notes by the rim; left wall the left channel, right wall the right), and the
+// lit bands move away down the canyon as they get older, dimming, and are gone at the far bend.
+// The river shows the walls back and is roughened by the bass. The viewer walks slowly forward
+// while there is sound. See notes/Strata.md.
+//
+// How it is made: the picture kept from frame to frame is not shown. It is a record of the sound:
+// across it is age (one pixel a frame), up it is pitch, red is the left channel and green the
+// right. Wave 0 writes the newest column from the spectrum and the warp shader moves everything
+// one pixel along. The comp shader draws the canyon and reads the record for the walls' light.
+//
+// q1 how far along the canyon the viewer is   q2 the canyon's middle there
+// q3 q4 which way the viewer faces (cosine, sine)
+// q5 bass, for the river   q6 loudness, smoothed   q7 the river's flow
+// q10 one over the loudest spectrum value lately   q11 where wave 0 draws (across)
+// q12 window height over width
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.0001; bmark = 0.01; lmark = 0.01; bsm = 0; lsm = 0; camz = 0; flow = 0; yaw = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// From wave 0: the loudest spectrum value this frame, the bass, and everything.
+smax = reg40; bnow = reg41; lnow = reg42;
+reg40 = 0; reg41 = 0; reg42 = 0;
+mark = max(max(mark*pow(0.5, dt/12), smax), 0.0001);
+bmark = max(max(bmark*pow(0.5, dt/12), bnow), 0.01);
+lmark = max(max(lmark*pow(0.5, dt/12), lnow), 0.01);
+brel = min(bnow/bmark, 1);
+lrel = min(lnow/lmark, 1);
+bsm = max(bsm*pow(0.5, dt/0.18), brel);
+lsm = lsm + (lrel - lsm)*min(dt*3, 1);
+
+// Walking: only while there is sound, faster when it is loud.
+camz = camz + dt*(0.25 + 1.1*lsm)*above(lrel, 0.002);
+flow = flow + dt*(0.35 + 0.9*lsm)*above(lrel, 0.002);
+// The canyon's middle line and its slope where the viewer stands (the same curve as in the comp
+// shader). The viewer faces a little ahead along it.
+q1 = camz;
+q2 = 1.5*sin(camz*0.11) + 0.8*sin(camz*0.27 + 1.7);
+ahead = camz + 4;
+slope = (1.5*sin(ahead*0.11) + 0.8*sin(ahead*0.27 + 1.7) - q2)/4;
+yaw = yaw + (atan(slope)*0.8 - yaw)*min(dt*2, 1);
+q3 = cos(yaw); q4 = sin(yaw);
+q5 = bsm; q6 = lsm; q7 = flow;
+q10 = 1/mark;
+q11 = 2.5/max(pixelsx, 16);
+q12 = min(aspectx, aspecty)/max(aspectx, aspecty);
+
+// Wave 0 writes the newest column of the record: a line up the left edge, one point for each
+// spectrum sample (about 43 Hz apart), placed by the logarithm of its pitch.
+[wave0]
+samples=512
+bSpectrum=1
+bUseDots=0
+bDrawThick=1
+bAdditive=0
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+k = int(sample*511 + 0.5);
+lv = abs(value1); rv = abs(value2);
+reg40 = max(reg40, max(lv, rv));
+reg41 = reg41 + (lv + rv)*below(k, 6.5)*above(k, 0.5);
+reg42 = reg42 + lv + rv;
+v = (log(max(k, 1) + 2) - 1.0986)/(6.2403 - 1.0986);
+x = q11;
+y = 0.5 + (v - 0.5)*q12;
+r = min(pow(lv*q10, 0.6), 1);
+g = min(pow(rv*q10, 0.6), 1);
+b = 0; a = 1;
+
+[warp]
+shader_body
+{
+    // Everything moves one pixel along, a little dimmer.
+    float2 from = uv_orig - float2(1.5, 0.5)*texsize.zw;
+    ret = tex2D(sampler_main, from).xyz*0.996;
+}
+
+[comp]
+float hash21(float2 p)
+{
+    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y)*q.z);
+}
+
+float vnoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f*f*(3.0 - 2.0*f);
+    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+float fbm(float2 p)
+{
+    float s = 0.0;
+    float w = 0.5;
+    for (int i = 0; i < 4; i++)
+    {
+        s += w*vnoise(p);
+        p = p*2.03 + 17.1;
+        w *= 0.5;
+    }
+    return s;
+}
+
+// The canyon's middle line.
+float cpath(float z)
+{
+    return 1.5*sin(z*0.11) + 0.8*sin(z*0.27 + 1.7);
+}
+
+// How far the open air reaches inside the canyon at this place, seen from the middle line: the
+// distance to the wall on the side the place is on, less how far out the place is. Above the rim
+// there is no wall. Positive is open air.
+float openair(float3 p)
+{
+    float d = p.x - cpath(p.z);
+    float sd = d < 0.0 ? -1.0 : 1.0;
+    float w = 1.15 + 0.24*p.y + 0.14*sin(p.z*0.9 + p.y*1.7 + sd*2.0)*sin(p.z*0.37 + sd)
+            + 0.05*sin(p.y*14.0);
+    float rim = 4.6 + 0.6*sin(p.z*0.4 + sd*2.0) + 0.3*sin(p.z*1.3 + sd*5.0);
+    return p.y > rim ? 1.0 : w - abs(d);
+}
+
+float3 skycol(float3 rd)
+{
+    float up = saturate(rd.y*1.5 + 0.15);
+    float3 c = lerp(float3(0.34, 0.17, 0.20), float3(0.02, 0.03, 0.10), up);
+    float2 sp = rd.xy/max(rd.z, 0.05)*170.0;
+    float st = hash21(floor(sp));
+    float2 sf = frac(sp) - 0.5;
+    c += smoothstep(0.9965, 1.0, st)*smoothstep(0.45, 0.0, length(sf))*up*1.4;
+    return c;
+}
+
+// What is seen along a ray that does not meet the river: a wall, or the sky.
+float3 seen(float3 ro, float3 rd)
+{
+    float ta = 0.0;
+    float tb = 0.0;
+    float met = 0.0;
+    for (int i = 0; i < 52; i++)
+    {
+        float tt = 0.16*(exp(float(i)*0.112) - 1.0);
+        float o = openair(ro + rd*tt);
+        if (met < 0.5)
+        {
+            if (o < 0.0) { met = 1.0; tb = tt; } else { ta = tt; }
+        }
+    }
+    float3 sky = skycol(rd);
+    if (met < 0.5) return sky;
+    for (int j = 0; j < 5; j++)
+    {
+        float tm = 0.5*(ta + tb);
+        if (openair(ro + rd*tm) < 0.0) { tb = tm; } else { ta = tm; }
+    }
+    float3 p = ro + rd*tb;
+    float d = p.x - cpath(p.z);
+    float sd = d < 0.0 ? -1.0 : 1.0;
+    float rim = 4.6 + 0.6*sin(p.z*0.4 + sd*2.0) + 0.3*sin(p.z*1.3 + sd*5.0);
+    float v = saturate(p.y/rim);
+
+    // The layers: level, but sagging and wandering a little, the same on both sides.
+    float vv = v + 0.05*(fbm(float2(p.z*0.30, p.y*0.7)) - 0.5) + 0.012*sin(p.z*0.21);
+    float band = floor(vv*42.0);
+    float bh = hash21(float2(band, 3.0));
+    float edge = abs(frac(vv*42.0) - 0.5)*2.0;
+    float grainy = fbm(float2(p.z*2.3 + sd*31.0, p.y*9.0));
+    float3 rock = lerp(float3(0.40, 0.19, 0.13), float3(0.80, 0.55, 0.36), bh);
+    rock *= (0.72 + 0.28*grainy)*(1.0 - 0.35*smoothstep(0.75, 1.0, edge));
+    // Dusk: a little cold light from the sky, more near the rim.
+    float3 col = rock*float3(0.50, 0.56, 0.85)*(0.09 + 0.34*v*sqrt(v));
+
+    // The sound in the rock. Distance along the canyon is age.
+    float along = max(p.z - q1, 0.0);
+    float2 rec = float2((3.0 + along*30.0)*texsize.z, 1.0 - saturate(vv));
+    float2 onepx = float2(1.5*texsize.z, 0.0);
+    float3 heard = (tex2D(sampler_main, rec).xyz*2.0 + tex2D(sampler_main, rec + onepx).xyz
+                    + tex2D(sampler_main, rec - onepx).xyz)*0.25;
+    float3 soft = GetBlur1(rec);
+    float s = sd < 0.0 ? heard.x : heard.y;
+    float sb = sd < 0.0 ? soft.x : soft.y;
+    float3 hue = lerp(float3(1.00, 0.30, 0.08), float3(1.00, 0.74, 0.30), smoothstep(0.0, 0.5, vv));
+    hue = lerp(hue, float3(0.55, 0.80, 1.00), smoothstep(0.5, 1.0, vv));
+    float gone = exp(-along*0.05);
+    // Each layer takes the light in its own measure, and the seams between layers stay dark, so
+    // the sound shows as lit layers and not as a glow laid over the rock.
+    float takes = (0.35 + 0.95*bh)*(1.0 - 0.65*smoothstep(0.55, 1.0, edge))*(0.75 + 0.25*grainy);
+    col += hue*(pow(s, 1.5)*3.6*takes + sb*0.7)*gone;
+
+    // Air.
+    float air = 1.0 - exp(-tb*0.022);
+    return lerp(col, float3(0.10, 0.07, 0.11), air);
+}
+
+shader_body
+{
+    float2 p = float2((uv.x - 0.5)/q12, 0.5 - uv.y);
+    float3 rd = normalize(float3(p.x, p.y + 0.16, 0.85));
+    rd.xz = float2(rd.x*q3 + rd.z*q4, rd.z*q3 - rd.x*q4);
+    float3 ro = float3(q2, 0.55, q1);
+
+    float3 col = seen(ro, rd);
+
+    // The river. If the ray reaches the water before a wall, show the canyon mirrored in it,
+    // broken up by ripples that the bass makes larger.
+    if (rd.y < 0.0)
+    {
+        float tf = -ro.y/rd.y;
+        float3 pf = ro + rd*tf;
+        if (openair(pf + float3(0.0, 0.01, 0.0)) > 0.0)
+        {
+            float2 wv = float2(pf.x*3.1, pf.z*1.7 + q7*2.0);
+            float amp = 0.025 + 0.11*q5;
+            float2 rip = amp*float2(sin(wv.y*2.3 + sin(wv.x*1.3)) + 0.6*sin(wv.x*3.7 - wv.y*1.1),
+                                    sin(wv.y*1.4 + wv.x*0.6) + 0.6*sin(wv.y*4.1));
+            float3 rr = normalize(float3(rd.x + rip.x, -rd.y + abs(rip.y)*0.5, rd.z));
+            float3 mir = seen(pf + float3(0.0, 0.02, 0.0), rr);
+            float fres = 0.35 + 0.65*pow(1.0 - saturate(-rd.y), 3.0);
+            float3 water = float3(0.012, 0.022, 0.030) + mir*fres*0.85;
+            float air = 1.0 - exp(-tf*0.022);
+            col = lerp(water, float3(0.10, 0.07, 0.11), air);
+        }
+    }
+
+    ret = col;
+}
