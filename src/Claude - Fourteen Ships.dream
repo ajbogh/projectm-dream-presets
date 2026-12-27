@@ -526,7 +526,18 @@ shader_body
     float lace = smoothstep(0.30, 0.80, crest)*smoothstep(0.62, 0.84, n1*0.6 + n2*0.5)*rage*0.45;
     float streaks = smoothstep(0.62, 0.90, tex2D(sampler_noise_lq, w*float2(0.05, 0.016) + float2(q7*0.02, 0.0)).x)
                   *(0.10 + 0.25*q8)*q2;
-    float foam = saturate(max(cap*(0.70 + 0.30*n2), lace) + streaks)*saturate(1.0 - small*0.5);
+    // The high notes: white forming along the ridges of the short waves, more of it the more
+    // treble there is, and gone again when it stops.
+    float2 wb = w + (tex2D(sampler_noise_lq, w*0.0007 + 0.3).xy - 0.5)*float2(2.0, 1.4);
+    float r2 = wave_train(wb, float2(0.38, 0.925), 4.3, q7*2.3, q2*0.75);
+    float r3 = wave_train(wb, float2(-0.92, 0.390), 2.1, q7*3.4, q2*0.75);
+    float r4 = wave_train(wb, float2(0.80, 0.600), 0.85, q7*5.1, q2*0.75);
+    float ridge = max(max(smoothstep(0.955, 0.998, r2)*saturate(1.0 - small/1.6),
+                          smoothstep(0.94, 0.998, r3)*saturate(1.0 - small/0.8)),
+                      0.8*smoothstep(0.92, 0.998, r4)*saturate(1.0 - small/0.32));
+    float stretch = smoothstep(0.50, 0.64, tex2D(sampler_noise_lq, w*0.027 + float2(q7*0.006, 0.31)).y);
+    float tops = ridge*stretch*smoothstep(0.42, 0.66, n1*0.55 + n2*0.55)*saturate(q8*1.25)*(0.35 + 0.65*saturate(q2*2.0 + 0.2));
+    float foam = saturate(max(max(cap*(0.70 + 0.30*n2), lace), tops*0.85) + streaks)*saturate(1.0 - small*0.5);
     sea = lerp(sea, float3(0.62, 0.68, 0.70) + glow*0.5, foam);
     sea += glow*0.06;
     // Weather greys the far water into the sky.
@@ -551,14 +562,20 @@ shader_body
     float4 the_ship = ship_seen(rdw, float3(c1.x, h1, c1.y), 1.55, pr1, glow);
     col = lerp(col, the_ship.xyz, step(0.0, the_ship.w)*step(the_ship.w, zw));
 
-    // Spray thrown up at the bow on the beat.
-    float2 bw = c1 + float2(-0.62, 0.785)*1.50;
-    float hb = sea_height(bw, 0.05);
-    float2 sp = (float2(side*bw.y, 1.0 - (s.y - hy)*bw.y/focal) - float2(bw.x, hb + 0.25))/6.0;
-    float puff = exp(-dot(sp*float2(1.0, 1.4), sp*float2(1.0, 1.4))/(0.004 + 0.010*q4))
-               *fbm(sp*38.0 + float2(q7*3.0, -q7*5.0));
-    col = lerp(col, float3(0.62, 0.68, 0.70) + glow*0.4,
-               saturate(puff*2.2*q4*(0.25 + 0.75*q2))*(1.0 - 0.6*water*step(z, bw.y)));
+    // The bow crashing into the next wave. The ship lies as the water under its length holds it,
+    // so when it has pitched down the back of one swell and the face of the next arrives, the
+    // water at the stem stands higher than the stem's own waterline: the bow is buried. Spray
+    // goes up just then, by as much as it is buried, and falls away as the bow lifts clear.
+    float2 bw = c1 + float2(-0.62, 0.785)*1.55;
+    float hbow = sea_height(bw, 0.05);
+    float dig = hbow - (h1 + 1.55*pr1.y);
+    float crash = smoothstep(0.03, 0.26, dig);
+    float2 sp = (float2(side*bw.y, 1.0 - (s.y - hy)*bw.y/focal) - float2(bw.x, hbow + 0.08 + 0.16*crash))/6.0;
+    float2 sq = sp*float2(1.0, 0.75 - 0.25*crash);
+    float puff = exp(-dot(sq, sq)/(0.0010 + 0.0045*crash))
+               *fbm(sp*34.0 + float2(q7*3.0, -q7*6.0));
+    col = lerp(col, float3(0.66, 0.72, 0.74) + glow*0.4,
+               saturate(puff*2.4*crash)*(1.0 - 0.5*water*step(z, bw.y - 0.6)));
 
     // Rain, slanting with the wind, heavier in a high sea.
     float2 p = float2(c.x, -c.y);

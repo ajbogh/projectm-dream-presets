@@ -32,7 +32,7 @@ named the country. The accounts were written down by others long afterwards, not
 | A pale coast of ice on the horizon to the left | Greenland, where they are going. Faint, and often hidden by the sea. |
 | Heavy cloud, with a paler break low down behind the ship | The weather; the break is there so the ship can be seen against it. |
 | Lightning in the cloud | A heavy hit in the music, when the sea is already high. |
-| Spray at the bow, spume off the crests, rain | The beat landing, the high notes, and the storm's strength. |
+| Spray at the bow, white on the ridges, rain | The bow meeting the next wave, the high notes, and the storm's strength. |
 | The whole view rolling and rising a little | The viewer is afloat too. |
 
 ## How the music drives it
@@ -51,8 +51,14 @@ named the country. The accounts were written down by others long afterwards, not
   and leaves lace on the water behind. There are no white caps in a low sea.
 - Shorter trains of waves cross the swell and run with the wind, faster in gusts.
 - **Loudness** adds to the height a little. **Silence** lets the sea go down to a calm.
-- **A beat** (any register) throws spray at the bow. **A heavy hit in a high sea** lights the cloud.
-- **High notes** drive the gusts: spume off the crests, rain, and the sail's flutter.
+- **The bow crashes into the next wave.** Spray goes up at the stem when the ship has pitched
+  down the back of one swell and the face of the next stands higher at the stem than the
+  stem's own waterline; the more the bow is buried the more spray, and it falls away as the
+  bow lifts clear. The music reaches it only through the swell the bass raises.
+- **A heavy hit in a high sea** lights the cloud.
+- **High notes** form white caps along the ridges of the short waves, in broken stretches,
+  and they go when the high notes stop. They also drive the gusts: streaks of foam, rain,
+  and the sail's flutter.
 
 ## CHANGES
 
@@ -104,6 +110,17 @@ named the country. The accounts were written down by others long afterwards, not
   far side and is not modelled. Not physical: a ship cannot sail straight into the swell
   with the wind dead astern unless wind and swell oppose; it is drawn so because the user
   asked for both.
+- **2026-12-27, asked for by the user:** "The bow has a splash that happens on every high
+  beat. Can we make this splash only happen when the bow dips down and then changes direction
+  to upwards again, as though it's crashing into the next wave? The high pitches can be shown
+  as whitecaps forming on the ridges of the water." (1) The splash no longer listens to the
+  beat. It is worked out from where the ship lies and where the water is: it appears when the
+  water at the stem is above the stem's waterline, which is when the bow is down and the next
+  face arrives. It is not timed from the bow's motion turning upward, because the picture
+  keeps no memory from frame to frame of where the bow was; being buried is the same moment
+  seen another way. (2) High notes whiten the tops of the three shorter wave trains. A first
+  attempt whitened wide bands and made a white net over the sea; it is now thin, broken
+  stretches along the ridges.
 
 ## Open questions
 
@@ -112,6 +129,11 @@ named the country. The accounts were written down by others long afterwards, not
   at 12 and 20 s than at 3 and 34 s, with the hull partly hidden at 20 s. No lightning fell in
   those stills. Close to the horizon a high sea shows a few thin level stripes; haze covers
   most of them.
+- In stills the spray is there at 10 and 12 s (bow down in a trough ahead of a crest) and
+  absent at 11, 20 and 30 s. Whether its moment looks right in motion, and whether it should
+  hang in the air longer than the bow stays buried, could not be judged.
+- The ridge caps follow straight wave fronts, so in stills they can read as a faint net of
+  lines where two trains cross.
 - The solid ship is found by stepping along each line of sight (up to 72 steps, for pixels
   near either ship only). This costs more than anything else in the folder; the frame rate
   was not measured. If it drops, the far ship is the first thing to simplify.
