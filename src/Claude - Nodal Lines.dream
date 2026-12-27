@@ -138,6 +138,12 @@ levs = if(fire, levf, levs); bals = if(fire, balf, bals); calm = if(fire, 0, cal
 // It takes several seconds to get there.
 bent = bent + (round - bent)*min(dt*0.45, 1);
 q24 = bent*bent*(3 - 2*bent);
+
+// Sand on the move. q25: the chance this frame that a grain is kicked up (a few in a hundred on
+// each bass hit, a trickle otherwise while there is sound). q26: how far a grain drifts along its
+// line this frame.
+q25 = min(dt*(0.03*lv + 0.6*pulse*drive), 0.05);
+q26 = dt*0.035*lv;
 q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q10 = 0.5/q11;
 q12 = 3.9 + pitch*3.2;
@@ -230,10 +236,20 @@ kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5)
 push = (1 - damp)*5*mob;
 vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
 vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+// Now and then a grain is kicked up and thrown some way across the plate, most often on a bass
+// hit. A grain lying against the rim is thrown far more often, and back toward the middle.
+rim = min(above(abs(gx), q10*0.96) + above(abs(gy), 0.47), 1);
+hop = below(rand(100000), q25*100000*(1 + 14*rim));
+ha = rand(6283)*0.001;
+hr = sqrt(gx*gx + gy*gy) + 0.001;
+hd = hop*(0.10 + 0.00022*rand(1000))*(1 - damp);
+vx = vx + hd*if(rim, -gx/hr + 0.6*cos(ha), cos(ha));
+vy = vy + hd*if(rim, -gy/hr + 0.6*sin(ha), sin(ha));
 // A grain lying on a line is jostled along it, so a heap spreads out down the line.
 tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
 jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
-along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+// It also drifts steadily along its line, half the grains one way and half the other.
+along = ((rand(2001) - 1000)*0.001*jq + (2*(i%2) - 1)*q26)*mob/sqrt(tx*tx + ty*ty + 0.5);
 gx = gx + vx - ty*along; gy = gy + vy + tx*along;
 // The rim throws sand back.
 vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
@@ -308,10 +324,20 @@ kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5)
 push = (1 - damp)*5*mob;
 vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
 vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+// Now and then a grain is kicked up and thrown some way across the plate, most often on a bass
+// hit. A grain lying against the rim is thrown far more often, and back toward the middle.
+rim = min(above(abs(gx), q10*0.96) + above(abs(gy), 0.47), 1);
+hop = below(rand(100000), q25*100000*(1 + 14*rim));
+ha = rand(6283)*0.001;
+hr = sqrt(gx*gx + gy*gy) + 0.001;
+hd = hop*(0.10 + 0.00022*rand(1000))*(1 - damp);
+vx = vx + hd*if(rim, -gx/hr + 0.6*cos(ha), cos(ha));
+vy = vy + hd*if(rim, -gy/hr + 0.6*sin(ha), sin(ha));
 // A grain lying on a line is jostled along it, so a heap spreads out down the line.
 tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
 jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
-along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+// It also drifts steadily along its line, half the grains one way and half the other.
+along = ((rand(2001) - 1000)*0.001*jq + (2*(i%2) - 1)*q26)*mob/sqrt(tx*tx + ty*ty + 0.5);
 gx = gx + vx - ty*along; gy = gy + vy + tx*along;
 // The rim throws sand back.
 vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
@@ -386,10 +412,20 @@ kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5)
 push = (1 - damp)*5*mob;
 vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
 vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+// Now and then a grain is kicked up and thrown some way across the plate, most often on a bass
+// hit. A grain lying against the rim is thrown far more often, and back toward the middle.
+rim = min(above(abs(gx), q10*0.96) + above(abs(gy), 0.47), 1);
+hop = below(rand(100000), q25*100000*(1 + 14*rim));
+ha = rand(6283)*0.001;
+hr = sqrt(gx*gx + gy*gy) + 0.001;
+hd = hop*(0.10 + 0.00022*rand(1000))*(1 - damp);
+vx = vx + hd*if(rim, -gx/hr + 0.6*cos(ha), cos(ha));
+vy = vy + hd*if(rim, -gy/hr + 0.6*sin(ha), sin(ha));
 // A grain lying on a line is jostled along it, so a heap spreads out down the line.
 tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
 jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
-along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+// It also drifts steadily along its line, half the grains one way and half the other.
+along = ((rand(2001) - 1000)*0.001*jq + (2*(i%2) - 1)*q26)*mob/sqrt(tx*tx + ty*ty + 0.5);
 gx = gx + vx - ty*along; gy = gy + vy + tx*along;
 // The rim throws sand back.
 vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
@@ -464,10 +500,20 @@ kick = ((1 - b)*q6*(abs(f)*2.5 + 0.5) + b*shake2*(abs(f2)*(2.5 + 7*q9*hv) + 0.5)
 push = (1 - damp)*5*mob;
 vx = vx*damp - ((1 - b)*f*fx/gq*q5 + b*f2*fx2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
 vy = vy*damp - ((1 - b)*f*fy/gq*q5 + b*f2*fy2/gq2*draw2)*push + (rand(2001) - 1000)*kick;
+// Now and then a grain is kicked up and thrown some way across the plate, most often on a bass
+// hit. A grain lying against the rim is thrown far more often, and back toward the middle.
+rim = min(above(abs(gx), q10*0.96) + above(abs(gy), 0.47), 1);
+hop = below(rand(100000), q25*100000*(1 + 14*rim));
+ha = rand(6283)*0.001;
+hr = sqrt(gx*gx + gy*gy) + 0.001;
+hd = hop*(0.10 + 0.00022*rand(1000))*(1 - damp);
+vx = vx + hd*if(rim, -gx/hr + 0.6*cos(ha), cos(ha));
+vy = vy + hd*if(rim, -gy/hr + 0.6*sin(ha), sin(ha));
 // A grain lying on a line is jostled along it, so a heap spreads out down the line.
 tx = fx2*dom + fx*(1 - dom); ty = fy2*dom + fy*(1 - dom);
 jq = dom*(q17*hv + q20*(1 - hv)) + (1 - dom)*q19;
-along = (rand(2001) - 1000)*0.001*jq*mob/sqrt(tx*tx + ty*ty + 0.5);
+// It also drifts steadily along its line, half the grains one way and half the other.
+along = ((rand(2001) - 1000)*0.001*jq + (2*(i%2) - 1)*q26)*mob/sqrt(tx*tx + ty*ty + 0.5);
 gx = gx + vx - ty*along; gy = gy + vy + tx*along;
 // The rim throws sand back.
 vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);

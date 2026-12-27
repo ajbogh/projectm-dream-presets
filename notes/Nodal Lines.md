@@ -289,6 +289,24 @@ but not the true frequencies.
   lower range had been asked for to explain specks that never moved, and those turned out to
   be the fault described in the entry above this one.
 
+- **2026-12-27, sand migrates** (by Claude, asked by the user: "we need to add a little sand
+  migration so that sand doesn't get suck on the edge and always moves along the lines... the
+  corners can be a bit barren after a while of playing. Normally sand would be kicked up by the
+  platform being pushed by the bass, but in this case we don't have that happening"). The state
+  before this is commit 03525ce. Three things:
+  - Kicked up: on each bass hit a few grains in a hundred are thrown a tenth to a third of the
+    plate's height in a random direction, and fly there over a fraction of a second; a trickle
+    are thrown the rest of the time while there is sound. Where they land they are pulled to
+    the nearest line, so sand spreads back into places that had emptied.
+  - Off the rim: a grain lying against the edge is thrown about fifteen times as often, and
+    back toward the middle.
+  - Along the lines: each grain drifts steadily along its line while there is sound (about
+    a fiftieth of the plate's height a second at middling loudness), half the grains one way
+    and half the other.
+  Not judged: motion, which is all of this; and whether the corners fill again over minutes,
+  which a forty-second test clip cannot show. Stills still show clear lines, so the kicking
+  does not scatter the figure.
+
 ## Open questions
 
 - Judged on stills only. The grains travelling, the change from one figure to the next, and
