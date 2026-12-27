@@ -345,6 +345,23 @@ but not the true frequencies.
   measures are unchanged, so true silence still stops the sand.
   Not judged: real fade-outs; whether very quiet noise between tracks now moves the sand.
 
+- **2026-12-27, the line for silence lowered to 1 % (a trial)** (by Claude, after the user asked
+  "What happens if we lower it down to 1%?"). Was 2.5 %; the state before is commit 51bc4da.
+  Not judged: anything; this is for the user to try on real music.
+
+- **2026-12-27, the line for silence lowered to 0.1 %** (by Claude, asked by the user: "1% is
+  nice, but the fadeout of Walking on Sunshine goes to the very end. What if we set it to
+  something super small like 0.1%?"). Found while doing it: a second gate stopped the pull on
+  the sand whenever a register's strength was under 2 %, and since strength is loudness times
+  how far above the line it is, that gate, not the line, was what stopped the sand at about
+  6 % of the recent loudest. That gate is now at 0.002 %, so the line is the real limit.
+  Not judged: anything; whether noise in pauses and between tracks now keeps the sand moving
+  is for the user to say.
+  Judged by the user, watching it: "this works fine. At the end as the sound fades it almost
+  breathes, like it's alive. It finally settles when the music all but fades, and stops
+  completely at digital silence", and it is "super responsive to sound starting, it doesn't
+  lag or not move on quieter notes".
+
 ## Open questions
 
 - Judged on stills only. The grains travelling, the change from one figure to the next, and

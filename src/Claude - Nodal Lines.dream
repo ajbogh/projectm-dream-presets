@@ -57,7 +57,7 @@ bend = la - 2*lb + lc;
 cen = best + if(below(bend, -0.0001), min(max(0.5*(la - lc)/bend, -0.5), 0.5), 0);
 bmark = max(max(bmark*pow(0.5, dt/12), be), 0.02);
 brel = min(be/bmark, 1);
-sounding = min(max((brel - 0.025)*6, 0), 1);
+sounding = min(max((brel - 0.001)*6, 0), 1);
 
 // The note. Measured: a pure tone of 41 Hz peaks near sample 2.0 and one of 233 Hz near 5.8.
 // It follows within about a tenth of a second while the bass sounds and holds when it stops.
@@ -83,7 +83,7 @@ reg72 = 0; reg73 = 0; reg74 = 0; reg75 = 0;
 mmark = max(max(mmark*pow(0.5, dt/12), me), 0.02);
 hmark = max(max(hmark*pow(0.5, dt/12), he), 0.008);
 mr = min(me/mmark, 1); hr = min(he/hmark, 1);
-mon = min(max((mr - 0.025)*6, 0), 1); hon = min(max((hr - 0.025)*6, 0), 1);
+mon = min(max((mr - 0.001)*6, 0), 1); hon = min(max((hr - 0.001)*6, 0), 1);
 // Each register's note is its strongest single place (samples 6 to 30 for the middle, 24 to 116
 // for the high), as the bass's is, and each is fitted to the range heard in about the last twenty
 // seconds. So the specks' figures move as much as the bass's does, and settle when the note holds.
@@ -104,9 +104,9 @@ hp = hp + (ht - hp)*min(dt*6, 1)*hon;
 ml = ml + (mr*mon - ml)*min(dt*8, 1);
 hl = hl + (hr*hon - hl)*min(dt*8, 1);
 q3 = 2.0 + 2.5*mp; q4 = 5.0 + 3.0*mp; q6 = ml;
-q5 = min(dt*(1.5 + 9*ml)*above(ml, 0.02), 0.5)*0.20;
+q5 = min(dt*(1.5 + 9*ml)*above(ml, 0.00002), 0.5)*0.20;
 q7 = 3.0 + 3.0*hp; q13 = 7.0 + 4.0*hp; q16 = hl;
-q15 = min(dt*(1.5 + 9*hl)*above(hl, 0.02), 0.5)*0.20;
+q15 = min(dt*(1.5 + 9*hl)*above(hl, 0.00002), 0.5)*0.20;
 
 // The widest figure is tighter than it was (it started at 1 and 4), and the tightest tighter.
 q1 = 1.5 + 3.3*pitch;
@@ -143,7 +143,7 @@ q24 = bent*bent*(3 - 2*bent);
 q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q10 = 0.5/q11;
 q12 = 3.9 + pitch*3.2;
-q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.02), 0.5)*0.20;
+q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.00002), 0.5)*0.20;
 
 // Wave 0 is not used.
 [wave0]

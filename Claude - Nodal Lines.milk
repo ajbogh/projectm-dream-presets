@@ -380,7 +380,7 @@ per_frame_10=bend = la - 2*lb + lc;
 per_frame_11=cen = best + if(below(bend, -0.0001), min(max(0.5*(la - lc)/bend, -0.5), 0.5), 0);
 per_frame_12=bmark = max(max(bmark*pow(0.5, dt/12), be), 0.02);
 per_frame_13=brel = min(be/bmark, 1);
-per_frame_14=sounding = min(max((brel - 0.025)*6, 0), 1);
+per_frame_14=sounding = min(max((brel - 0.001)*6, 0), 1);
 per_frame_15=lo = if(sounding, min(lo + (cen - lo)*min(dt/20, 1), cen), lo);
 per_frame_16=hi = if(sounding, max(hi + (cen - hi)*min(dt/20, 1), cen), hi);
 per_frame_17=span = max(hi - lo, 0.6);
@@ -395,7 +395,7 @@ per_frame_25=reg72 = 0; reg73 = 0; reg74 = 0; reg75 = 0;
 per_frame_26=mmark = max(max(mmark*pow(0.5, dt/12), me), 0.02);
 per_frame_27=hmark = max(max(hmark*pow(0.5, dt/12), he), 0.008);
 per_frame_28=mr = min(me/mmark, 1); hr = min(he/hmark, 1);
-per_frame_29=mon = min(max((mr - 0.025)*6, 0), 1); hon = min(max((hr - 0.025)*6, 0), 1);
+per_frame_29=mon = min(max((mr - 0.001)*6, 0), 1); hon = min(max((hr - 0.001)*6, 0), 1);
 per_frame_30=mbest = 6; k = 6;
 per_frame_31=loop(25, mbest = if(above(gmegabuf(300 + k), gmegabuf(300 + mbest)), k, mbest); k = k + 1);
 per_frame_32=mk = log(mbest);
@@ -413,9 +413,9 @@ per_frame_43=hp = hp + (ht - hp)*min(dt*6, 1)*hon;
 per_frame_44=ml = ml + (mr*mon - ml)*min(dt*8, 1);
 per_frame_45=hl = hl + (hr*hon - hl)*min(dt*8, 1);
 per_frame_46=q3 = 2.0 + 2.5*mp; q4 = 5.0 + 3.0*mp; q6 = ml;
-per_frame_47=q5 = min(dt*(1.5 + 9*ml)*above(ml, 0.02), 0.5)*0.20;
+per_frame_47=q5 = min(dt*(1.5 + 9*ml)*above(ml, 0.00002), 0.5)*0.20;
 per_frame_48=q7 = 3.0 + 3.0*hp; q13 = 7.0 + 4.0*hp; q16 = hl;
-per_frame_49=q15 = min(dt*(1.5 + 9*hl)*above(hl, 0.02), 0.5)*0.20;
+per_frame_49=q15 = min(dt*(1.5 + 9*hl)*above(hl, 0.00002), 0.5)*0.20;
 per_frame_50=q1 = 1.5 + 3.3*pitch;
 per_frame_51=q2 = 4.5 + 2.7*pitch;
 per_frame_52=q8 = drive; q9 = pulse;
@@ -440,7 +440,7 @@ per_frame_70=q24 = bent*bent*(3 - 2*bent);
 per_frame_71=q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
 per_frame_72=q10 = 0.5/q11;
 per_frame_73=q12 = 3.9 + pitch*3.2;
-per_frame_74=q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.02), 0.5)*0.20;
+per_frame_74=q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.00002), 0.5)*0.20;
 warp_1=`shader_body
 warp_2=`{
 warp_3=`    // Nothing is kept: the sand is drawn afresh every frame from where each pinch is.
