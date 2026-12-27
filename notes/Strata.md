@@ -62,6 +62,10 @@ The canyon in this dream is only as long as the sound that is still in it.
   water was drawn wherever the ground under a line of sight was open, without asking whether
   a bulge of wall stood nearer. No intent beyond putting it right.
 
+- **2026-12-27, judged by the user, watching it** after the two changes above: "Very nice. I
+  like this a lot. Well done." Their screenshot shows the river lying behind the near walls
+  and whole layers lit along the canyon, far brighter than the offline stills had shown.
+
 ## Open questions
 
 - Judged on stills only (the test clip at 8, 14, 20 and 34 s, and one frame at 2576 by 1326):
