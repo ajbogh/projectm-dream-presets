@@ -596,20 +596,55 @@ comp_435=`    float2 bw = c1 + float2(-0.62, 0.785)*1.55;
 comp_436=`    float hbow = sea_height(bw, 0.05);
 comp_437=`    float dig = hbow - (h1 + 1.55*pr1.y);
 comp_438=`    float crash = smoothstep(0.03, 0.26, dig);
-comp_439=`    float2 sp = (float2(side*bw.y, 1.0 - (s.y - hy)*bw.y/focal) - float2(bw.x, hbow + 0.08 + 0.16*crash))/6.0;
-comp_440=`    float2 sq = sp*float2(1.0, 0.75 - 0.25*crash);
-comp_441=`    float puff = exp(-dot(sq, sq)/(0.0010 + 0.0045*crash))
-comp_442=`               *fbm(sp*34.0 + float2(q7*3.0, -q7*6.0));
-comp_443=`    col = lerp(col, float3(0.66, 0.72, 0.74) + glow*0.4,
-comp_444=`               saturate(puff*2.4*crash)*(1.0 - 0.5*water*step(z, bw.y - 0.6)));
-comp_445=`
-comp_446=`    // Rain, slanting with the wind, heavier in a high sea.
-comp_447=`    float2 p = float2(c.x, -c.y);
-comp_448=`    float2 rp = float2((p.x + p.y*0.42)*130.0, p.y*5.0 + q7*7.0);
-comp_449=`    float rain = smoothstep(0.78, 1.0, vnoise(rp))*vnoise(float2(p.x*3.0 - q7, p.y*2.0));
-comp_450=`    col += float3(0.30, 0.34, 0.38)*rain*(0.05 + 0.20*q2 + 0.10*q8)*(1.0 + 2.0*q5);
-comp_451=`
-comp_452=`    // The edges of the view fall off into the dark.
-comp_453=`    float2 vg = float2(p.x*q9, p.y)*1.7;
-comp_454=`    ret = col*(1.0 - 0.45*dot(vg, vg));
-comp_455=`}
+comp_439=`    // It is thrown as arcs of white water to each side of the stem: out and a little
+comp_440=`    // ahead, up, over and down to the sea again. The harder the bow is buried the farther and
+comp_441=`    // higher they go. Each arc is followed through the air and drawn where the viewer sees it.
+comp_442=`    float2 pp = float2(side, -(s.y - hy)/focal);
+comp_443=`    float3 stem = float3(bw.x, hbow + 0.04, bw.y);
+comp_444=`    float reach = 0.30 + 1.00*crash;
+comp_445=`    float rise = 0.12 + 0.60*crash;
+comp_446=`    float white = 0.0;
+comp_447=`    for (int a = 0; a < 6; a++)
+comp_448=`    {
+comp_449=`        // Three arcs a side, the outer one longest and highest, so that together they make a
+comp_450=`        // sheet that fans away from the stem.
+comp_451=`        float sgn = (a < 3) ? -1.0 : 1.0;
+comp_452=`        float lay = float(a) - ((a < 3) ? 0.0 : 3.0);
+comp_453=`        float far_out = 1.0 - 0.15*lay;
+comp_454=`        float ahead = 0.20 + 0.16*lay;
+comp_455=`        float2 prev = float2(stem.x/stem.z, (stem.y - 1.0)/stem.z);
+comp_456=`        float best = 10.0;
+comp_457=`        float along = 0.0;
+comp_458=`        for (int k = 1; k <= 7; k++)
+comp_459=`        {
+comp_460=`            float u = float(k)/7.0;
+comp_461=`            float2 out_xz = (sgn*float2(0.785, 0.62) + ahead*float2(-0.62, 0.785))*reach*far_out*u;
+comp_462=`            float3 pt = stem + float3(out_xz.x, rise*far_out*4.0*u*(1.0 - u) - 0.10*u, out_xz.y);
+comp_463=`            float2 here = float2(pt.x/pt.z, (pt.y - 1.0)/pt.z);
+comp_464=`            float d = seg_dist(pp, prev, here);
+comp_465=`            if (d < best) { best = d; along = u; }
+comp_466=`            prev = here;
+comp_467=`        }
+comp_468=`        // Thick and whole where it leaves the stem, torn into drops toward its far end.
+comp_469=`        float wide = (0.0070 + 0.0300*crash)*(1.0 - 0.40*along);
+comp_470=`        float torn = fbm(pp*260.0 + float2(q7*5.0 + lay*9.0, sgn*3.0));
+comp_471=`        float core = smoothstep(wide, wide*0.10, best)*smoothstep(0.30 + 0.40*along, 0.62 + 0.40*along, torn + 0.50)*(0.75 - 0.12*lay);
+comp_472=`        float drops = exp(-best/(wide*1.6))*smoothstep(0.52, 0.74, fbm(pp*520.0 + float2(sgn*7.0 + lay, q7*8.0)))
+comp_473=`                    *(0.35 + 0.65*along);
+comp_474=`        // The arcs on the far side go behind the ship.
+comp_475=`        float hidden = (a >= 3) ? step(0.0, the_ship.w)*step(the_ship.w, zw) : 0.0;
+comp_476=`        white = max(white, saturate(core + drops)*(1.0 - hidden));
+comp_477=`    }
+comp_478=`    col = lerp(col, float3(0.70, 0.76, 0.78) + glow*0.4,
+comp_479=`               white*smoothstep(0.0, 0.25, crash)*(1.0 - 0.5*water*step(z, bw.y - 0.6)));
+comp_480=`
+comp_481=`    // Rain, slanting with the wind, heavier in a high sea.
+comp_482=`    float2 p = float2(c.x, -c.y);
+comp_483=`    float2 rp = float2((p.x + p.y*0.42)*130.0, p.y*5.0 + q7*7.0);
+comp_484=`    float rain = smoothstep(0.78, 1.0, vnoise(rp))*vnoise(float2(p.x*3.0 - q7, p.y*2.0));
+comp_485=`    col += float3(0.30, 0.34, 0.38)*rain*(0.05 + 0.20*q2 + 0.10*q8)*(1.0 + 2.0*q5);
+comp_486=`
+comp_487=`    // The edges of the view fall off into the dark.
+comp_488=`    float2 vg = float2(p.x*q9, p.y)*1.7;
+comp_489=`    ret = col*(1.0 - 0.45*dot(vg, vg));
+comp_490=`}

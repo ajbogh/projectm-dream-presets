@@ -570,12 +570,47 @@ shader_body
     float hbow = sea_height(bw, 0.05);
     float dig = hbow - (h1 + 1.55*pr1.y);
     float crash = smoothstep(0.03, 0.26, dig);
-    float2 sp = (float2(side*bw.y, 1.0 - (s.y - hy)*bw.y/focal) - float2(bw.x, hbow + 0.08 + 0.16*crash))/6.0;
-    float2 sq = sp*float2(1.0, 0.75 - 0.25*crash);
-    float puff = exp(-dot(sq, sq)/(0.0010 + 0.0045*crash))
-               *fbm(sp*34.0 + float2(q7*3.0, -q7*6.0));
-    col = lerp(col, float3(0.66, 0.72, 0.74) + glow*0.4,
-               saturate(puff*2.4*crash)*(1.0 - 0.5*water*step(z, bw.y - 0.6)));
+    // It is thrown as arcs of white water to each side of the stem: out and a little
+    // ahead, up, over and down to the sea again. The harder the bow is buried the farther and
+    // higher they go. Each arc is followed through the air and drawn where the viewer sees it.
+    float2 pp = float2(side, -(s.y - hy)/focal);
+    float3 stem = float3(bw.x, hbow + 0.04, bw.y);
+    float reach = 0.30 + 1.00*crash;
+    float rise = 0.12 + 0.60*crash;
+    float white = 0.0;
+    for (int a = 0; a < 6; a++)
+    {
+        // Three arcs a side, the outer one longest and highest, so that together they make a
+        // sheet that fans away from the stem.
+        float sgn = (a < 3) ? -1.0 : 1.0;
+        float lay = float(a) - ((a < 3) ? 0.0 : 3.0);
+        float far_out = 1.0 - 0.15*lay;
+        float ahead = 0.20 + 0.16*lay;
+        float2 prev = float2(stem.x/stem.z, (stem.y - 1.0)/stem.z);
+        float best = 10.0;
+        float along = 0.0;
+        for (int k = 1; k <= 7; k++)
+        {
+            float u = float(k)/7.0;
+            float2 out_xz = (sgn*float2(0.785, 0.62) + ahead*float2(-0.62, 0.785))*reach*far_out*u;
+            float3 pt = stem + float3(out_xz.x, rise*far_out*4.0*u*(1.0 - u) - 0.10*u, out_xz.y);
+            float2 here = float2(pt.x/pt.z, (pt.y - 1.0)/pt.z);
+            float d = seg_dist(pp, prev, here);
+            if (d < best) { best = d; along = u; }
+            prev = here;
+        }
+        // Thick and whole where it leaves the stem, torn into drops toward its far end.
+        float wide = (0.0070 + 0.0300*crash)*(1.0 - 0.40*along);
+        float torn = fbm(pp*260.0 + float2(q7*5.0 + lay*9.0, sgn*3.0));
+        float core = smoothstep(wide, wide*0.10, best)*smoothstep(0.30 + 0.40*along, 0.62 + 0.40*along, torn + 0.50)*(0.75 - 0.12*lay);
+        float drops = exp(-best/(wide*1.6))*smoothstep(0.52, 0.74, fbm(pp*520.0 + float2(sgn*7.0 + lay, q7*8.0)))
+                    *(0.35 + 0.65*along);
+        // The arcs on the far side go behind the ship.
+        float hidden = (a >= 3) ? step(0.0, the_ship.w)*step(the_ship.w, zw) : 0.0;
+        white = max(white, saturate(core + drops)*(1.0 - hidden));
+    }
+    col = lerp(col, float3(0.70, 0.76, 0.78) + glow*0.4,
+               white*smoothstep(0.0, 0.25, crash)*(1.0 - 0.5*water*step(z, bw.y - 0.6)));
 
     // Rain, slanting with the wind, heavier in a high sea.
     float2 p = float2(c.x, -c.y);

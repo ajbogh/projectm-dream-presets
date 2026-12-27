@@ -51,10 +51,11 @@ named the country. The accounts were written down by others long afterwards, not
   and leaves lace on the water behind. There are no white caps in a low sea.
 - Shorter trains of waves cross the swell and run with the wind, faster in gusts.
 - **Loudness** adds to the height a little. **Silence** lets the sea go down to a calm.
-- **The bow crashes into the next wave.** Spray goes up at the stem when the ship has pitched
+- **The bow crashes into the next wave.** Arcs of white water are thrown out to each side of
+  the stem when the ship has pitched
   down the back of one swell and the face of the next stands higher at the stem than the
-  stem's own waterline; the more the bow is buried the more spray, and it falls away as the
-  bow lifts clear. The music reaches it only through the swell the bass raises.
+  stem's own waterline; the more the bow is buried the farther and higher the arcs go, and they
+  shrink back as the bow lifts clear. The music reaches it only through the swell the bass raises.
 - **A heavy hit in a high sea** lights the cloud.
 - **High notes** form white caps along the ridges of the short waves, in broken stretches,
   and they go when the high notes stop. They also drive the gusts: streaks of foam, rain,
@@ -121,6 +122,13 @@ named the country. The accounts were written down by others long afterwards, not
   seen another way. (2) High notes whiten the tops of the three shorter wave trains. A first
   attempt whitened wide bands and made a white net over the sea; it is now thin, broken
   stretches along the ridges.
+- **2026-12-27, asked for by the user:** "Make the bow splash into an arc of white that
+  splashes away from the bow, not like fog that shoots upwards." The puff of mist above the
+  stem is replaced by three arcs of water to each side of it, close together so that they
+  read as one sheet: out from the stem and a little ahead, up, over and down to the sea,
+  whole where they leave the stem and torn into drops toward the far end. The arcs on the
+  far side pass behind the ship. A first attempt drew one thin line, then three separate
+  hoops; both looked like a fountain.
 
 ## Open questions
 
@@ -129,9 +137,12 @@ named the country. The accounts were written down by others long afterwards, not
   at 12 and 20 s than at 3 and 34 s, with the hull partly hidden at 20 s. No lightning fell in
   those stills. Close to the horizon a high sea shows a few thin level stripes; haze covers
   most of them.
-- In stills the spray is there at 10 and 12 s (bow down in a trough ahead of a crest) and
-  absent at 11, 20 and 30 s. Whether its moment looks right in motion, and whether it should
-  hang in the air longer than the bow stays buried, could not be judged.
+- The arcs' shape was judged with the crash forced on in a test copy, because the offline
+  renderer does not give the same moment twice for the same time, so a real crash could not
+  be caught again once seen. In real stills an arc was there in some frames with the bow
+  down and absent in others. The arcs grow and shrink with how deep the bow is; water does
+  not fly off and fall on its own after the bow has lifted. Whether that looks like a
+  splash in motion could not be judged.
 - In the final stills the ridge caps are scattered short patches of white, not lines. How
   they form and go with the high notes in motion could not be judged.
 - The solid ship is found by stepping along each line of sight (up to 72 steps, for pixels
