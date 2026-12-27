@@ -132,8 +132,8 @@ named the country. The accounts were written down by others long afterwards, not
 - In stills the spray is there at 10 and 12 s (bow down in a trough ahead of a crest) and
   absent at 11, 20 and 30 s. Whether its moment looks right in motion, and whether it should
   hang in the air longer than the bow stays buried, could not be judged.
-- The ridge caps follow straight wave fronts, so in stills they can read as a faint net of
-  lines where two trains cross.
+- In the final stills the ridge caps are scattered short patches of white, not lines. How
+  they form and go with the high notes in motion could not be judged.
 - The solid ship is found by stepping along each line of sight (up to 72 steps, for pixels
   near either ship only). This costs more than anything else in the folder; the frame rate
   was not measured. If it drops, the far ship is the first thing to simplify.
