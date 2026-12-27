@@ -4,9 +4,10 @@
 // the tempo of the music. A Norse ship with one square sail, seen from the side in a storm, on the
 // way to Greenland. See notes/Fourteen Ships.md.
 //
-// The sea is drawn in seven ranks from the horizon to the foreground. The ship sits in the fourth
-// and is hidden by the nearer ranks when it is down in a trough. The preset keeps count of the
-// beat: the tempo sets how high the sea runs, and one crest passes under the ship every two beats.
+// The sea is a real surface seen in perspective, made the way First Light's is: trains of waves
+// travelling across it, its slopes mirroring the sky. The ship stands on it and is hidden by the
+// water in front of it when it is down in a trough. The preset keeps count of the beat: the tempo
+// sets how high the sea runs, and one crest of the long swell passes any place every two beats.
 //
 // q1 the swell's clock (it gains 1 every beat)   q2 how high the sea is running (0 calm, 1 highest)
 // q3 loudness   q4 a beat, fading   q5 lightning, fading   q6 where in the sky it is
@@ -146,18 +147,52 @@ float seg_dist(float2 p, float2 a, float2 b)
     return length(pa - ba*saturate(dot(pa, ba)/dot(ba, ba)));
 }
 
-// The water's height in one rank of the sea, at x. f runs from 0 (the horizon) to 1 (the
-// foreground). Crests are sharp and troughs broad. The long swell keeps the beat's time; a
-// shorter chop rides on it with the wind.
-float surf(float x, float f)
+// One train of waves: rounded when the sea is calm, narrow crests and wide troughs when it is
+// high. (The sea is made the way First Light's is.)
+float wave_train(float2 w, float2 dir, float len, float ph, float sharp)
 {
-    float k = lerp(8.5, 3.0, f);
-    float amp = (0.006 + 0.105*q2*(0.75 + 0.25*q3))*(0.16 + 0.84*pow(f, 1.15));
-    float u = x*k + f*17.0 + q1*3.14159265;
-    float c = 2.0*pow(0.5 + 0.5*sin(u), 1.7) - 1.0;
-    float chop = 0.30*sin(x*k*2.7 - f*9.0 + q7*2.1 + q1*1.3) + 0.16*sin(x*k*5.3 + f*5.0 + q7*3.7);
-    float base = lerp(0.030, -0.400, pow(f, 1.25));
-    return base + amp*(c + chop*(0.45 + 0.55*q2));
+    float k = 6.2832/len;
+    return 2.0*pow(0.5 + 0.5*cos(dot(w, dir)*k + ph), 1.0 + 2.2*sharp) - 1.0;
+}
+
+// Height of the sea at a place, in units of the viewer's height above the water. w is how far
+// to the right and how far away. "small" is the size of a pixel there: trains finer than that are
+// left out. The long swell comes from the left and toward the viewer and keeps the beat's time;
+// the shorter trains cross it and run with the wind.
+float sea_height(float2 w, float small)
+{
+    float rough = q2;
+    float sharp = rough*0.75;
+    w += (tex2D(sampler_noise_lq, w*0.0007 + 0.3).xy - 0.5)*float2(2.0, 1.4);
+    float h = wave_train(w, float2(-0.62, 0.785), 9.5, q1*3.14159265, sharp)*(0.035 + 0.430*rough*(0.8 + 0.2*q3));
+    h += wave_train(w, float2(0.38, 0.925), 4.3, q7*2.3, sharp)*(0.015 + 0.150*rough)*saturate(1.0 - small/1.6);
+    h += wave_train(w, float2(-0.92, 0.390), 2.1, q7*3.4 + q1*1.5708, sharp)*0.070*(0.25 + 0.75*rough)*saturate(1.0 - small/0.8);
+    h += wave_train(w, float2(0.80, 0.600), 0.85, q7*5.1, sharp)*0.018*(0.25 + rough + q8)*saturate(1.0 - small/0.32);
+    h += wave_train(w, float2(-0.30, 0.954), 0.37, q7*7.7, sharp)*0.008*(0.15 + 0.5*rough + 1.2*q8)*saturate(1.0 - small/0.14);
+    return h;
+}
+
+// The sky at a place on the screen (as a fraction of it; hy is the horizon). Also used for what
+// the water mirrors.
+float3 skyat(float2 s, float hy, float ar)
+{
+    float2 p = float2((s.x - 0.5)*ar, hy - s.y);
+    float2 cp = float2(p.x*1.5 + q7*0.16, p.y*3.2);
+    float cloud = fbm(cp + 0.6*float2(fbm(cp*1.7 + 3.0), fbm(cp*1.3 - 5.0)));
+    float3 sky = lerp(float3(0.170, 0.195, 0.220), float3(0.050, 0.060, 0.075), smoothstep(0.35, 0.75, cloud));
+    sky = lerp(sky, float3(0.030, 0.038, 0.050), smoothstep(0.10, 0.50, p.y)*0.6);
+    // A paler break low down, behind the ship.
+    float gap = exp(-pow((p.x + 0.20)/0.60, 2.0))*exp(-pow((p.y - 0.035)/0.10, 2.0));
+    sky += float3(0.40, 0.42, 0.42)*gap*(0.55 + 0.45*(1.0 - cloud));
+    // Lightning inside the cloud.
+    float bolt = q5*exp(-pow((p.x - q6)/0.38, 2.0))*smoothstep(-0.05, 0.30, p.y);
+    sky += float3(0.62, 0.70, 0.92)*bolt*(0.35 + 1.3*cloud*cloud);
+    // Greenland: a pale coast of ice far off to the left.
+    float ridge = 0.012 + 0.050*fbm(float2(p.x*3.1 + 4.0, 1.0))*smoothstep(-0.25, -0.75, p.x)
+                + 0.012*fbm(float2(p.x*17.0, 2.0));
+    float coast = smoothstep(ridge + 0.003, ridge - 0.003, p.y)*smoothstep(-0.20, -0.55, p.x);
+    float3 ice = lerp(float3(0.20, 0.23, 0.26), float3(0.36, 0.40, 0.44), fbm(float2(p.x*40.0, p.y*90.0)));
+    return lerp(sky, ice + float3(0.11, 0.12, 0.16)*q5, coast*0.55);
 }
 
 // The ship, in its own measure: it is 0.38 long, the waterline is y = 0 and the mast is at x = 0.
@@ -222,96 +257,113 @@ float4 ship(float2 l, float e, float3 glow)
     return float4(col, cover);
 }
 
-// A ship placed on the water of rank f at x0, at a given size. Returns colour and cover.
-float4 afloat(float2 p, float x0, float f, float size, float3 glow)
+// A ship standing on the sea at a place (xs to the right, zs away), seen broadside. size is its
+// length in the viewer's heights. The pixel's place in the upright plane through the ship is
+// (px, py). Returns colour and cover.
+float4 afloat(float px, float py, float xs, float zs, float size, float small, float3 glow, float e)
 {
-    float h = surf(x0, f);
-    float hl = surf(x0 - 0.10*size, f);
-    float hr = surf(x0 + 0.10*size, f);
-    float tip = atan((hr - hl)/(0.20*size))*0.85;
+    float reach = size*0.30;
+    float h = sea_height(float2(xs, zs), small);
+    float hl = sea_height(float2(xs - reach, zs), small);
+    float hr = sea_height(float2(xs + reach, zs), small);
+    float tip = atan((hr - hl)/(2.0*reach))*0.85;
     float cs = cos(tip);
     float sn = sin(tip);
-    float2 d = p - float2(x0, (h + hl + hr)/3.0 + 0.004*size);
-    float2 l = float2(d.x*cs + d.y*sn, d.y*cs - d.x*sn)/size;
-    return ship(l, 0.0011/size, glow);
+    float2 d = float2(px - xs, py - (h + hl + hr)/3.0);
+    float2 l = float2(d.x*cs + d.y*sn, d.y*cs - d.x*sn)*(0.38/size);
+    return ship(l, e, glow);
 }
 
 shader_body
 {
-    float2 p = float2((uv.x - 0.5)/q9, 0.5 - uv.y);
+    float ar = 1.0/q9;
+    float focal = 0.60;
     // The viewer is afloat too: the view rolls and lifts with the swell.
-    float roll = 0.045*q2*sin(q1*1.5708 + 1.0);
-    p = float2(p.x*cos(roll) + p.y*sin(roll), p.y*cos(roll) - p.x*sin(roll));
-    p.y += 0.022*q2*sin(q1*1.5708 + 2.3);
-
-    // Sky: heavy cloud driven from the right, with a paler break low down behind the ship.
-    float2 cp = float2(p.x*1.5 + q7*0.16, p.y*3.2);
-    float cloud = fbm(cp + 0.6*float2(fbm(cp*1.7 + 3.0), fbm(cp*1.3 - 5.0)));
-    float3 sky = lerp(float3(0.070, 0.085, 0.105), float3(0.020, 0.026, 0.036), smoothstep(0.35, 0.75, cloud));
-    sky = lerp(sky, float3(0.012, 0.016, 0.024), smoothstep(0.10, 0.50, p.y)*0.7);
-    float gap = exp(-pow((p.x + 0.16)/0.55, 2.0))*exp(-pow((p.y - 0.05)/0.11, 2.0));
-    sky += float3(0.34, 0.36, 0.36)*gap*(0.55 + 0.45*(1.0 - cloud));
-    // Lightning inside the cloud.
-    float bolt = q5*exp(-pow((p.x - q6)/0.38, 2.0))*smoothstep(-0.05, 0.30, p.y);
-    sky += float3(0.62, 0.70, 0.92)*bolt*(0.35 + 1.3*cloud*cloud);
+    float roll = 0.040*q2*sin(q1*1.5708 + 1.0);
+    float2 c = (uv - 0.5)*float2(ar, 1.0);
+    c = float2(c.x*cos(roll) + c.y*sin(roll), c.y*cos(roll) - c.x*sin(roll));
+    float2 s = c/float2(ar, 1.0) + 0.5;
+    float hy = 0.43 + 0.020*q2*sin(q1*1.5708 + 2.3);
     float3 glow = float3(0.55, 0.62, 0.80)*q5;
 
-    // Greenland: a pale coast of ice far off to the left.
-    float ridge = 0.040 + 0.050*fbm(float2(p.x*3.1 + 4.0, 1.0))*smoothstep(-0.25, -0.75, p.x)
-                + 0.012*fbm(float2(p.x*17.0, 2.0));
-    float coast = smoothstep(ridge + 0.003, ridge - 0.003, p.y)*smoothstep(-0.20, -0.55, p.x);
-    float3 ice = lerp(float3(0.20, 0.23, 0.26), float3(0.36, 0.40, 0.44), fbm(float2(p.x*40.0, p.y*90.0)));
-    sky = lerp(sky, ice + glow*0.2, coast*0.55);
-
-    float3 col = sky;
-
-    // The sea, rank by rank from the horizon forward. The other ship is in the second rank and
-    // the ship in the fourth: each is drawn before its own rank's water, so the water covers its
-    // keel, and the nearer ranks cover the rest of it when it is in a trough.
+    // The sea. The viewer stands one unit above the water and looks at the horizon. Find the
+    // point of the surface this pixel sees: start on the flat sea, then correct the distance for
+    // the height of the water found there, a few times over.
+    float water = step(hy, s.y);
+    float depth = max(s.y - hy, 0.0015);
+    float side = (s.x - 0.5)*ar/focal;
+    float z = focal/depth;
+    float small = z*z/(focal*texsize.y)*3.0;
+    float sh = 0.0;
     for (int i = 0; i < 7; i++)
     {
-        float f = float(i)/6.0;
-        if (i == 1)
-        {
-            float4 far_ship = afloat(p, 0.52, f, 0.27, glow);
-            col = lerp(col, lerp(far_ship.xyz, float3(0.13, 0.15, 0.17), 0.55), far_ship.w);
-        }
-        if (i == 3)
-        {
-            float4 the_ship = afloat(p, -0.14, f, 1.0, glow);
-            col = lerp(col, the_ship.xyz, the_ship.w);
-            // Spray thrown up at the bow on the beat.
-            float hb = surf(-0.33, f);
-            float2 sp = p - float2(-0.34, hb + 0.035);
-            float puff = exp(-dot(sp*float2(1.0, 1.4), sp*float2(1.0, 1.4))/(0.004 + 0.010*q4))
-                       *fbm(sp*38.0 + float2(q7*3.0, -q7*5.0));
-            col = lerp(col, float3(0.62, 0.68, 0.70) + glow*0.4, saturate(puff*2.2*q4*(0.25 + 0.75*q2)));
-        }
-        float h = surf(p.x, f);
-        float d = h - p.y;
-        float inside = smoothstep(-0.0012, 0.0012, d);
-        // Deep water darkens toward the foreground; far water is greyed by the weather.
-        float3 water = lerp(float3(0.150, 0.180, 0.195), float3(0.012, 0.038, 0.044), pow(f, 0.8));
-        water *= 1.0 - 0.55*saturate(d*(5.0 - 2.5*f));
-        // Light through the thin top of a crest.
-        water += float3(0.05, 0.13, 0.12)*exp(-d*(70.0 - 40.0*f))*(0.5 + 0.5*f)*(0.4 + 0.6*q2);
-        // Foam: on the crests and streaked down the faces, more in a high sea and in gusts.
-        float lift = (h - lerp(0.030, -0.400, pow(f, 1.25)))/(0.006 + 0.105*(0.16 + 0.84*pow(f, 1.15)));
-        float streak = fbm(float2(p.x*(34.0 - 19.0*f) + q7*1.6 + d*30.0, d*(210.0 - 120.0*f) - q7*0.8 + f*31.0));
-        float foam = smoothstep(0.58, 0.86, streak + 0.34*lift*q2 + 0.10*q8)
-                   *exp(-d*(26.0 - 14.0*f))*(0.20 + 0.80*q2);
-        foam += smoothstep(0.0045, 0.0, d)*smoothstep(0.15, 0.7, lift*q2)*0.8;
-        // Spume blown off the crest, to the left with the wind.
-        float spume = fbm(float2(p.x*30.0 + q7*4.0 + f*7.0, (p.y - h)*60.0 - q7*1.5));
-        float blown = smoothstep(0.55, 0.9, spume)*exp(-max(-d, 0.0)*(60.0 - 25.0*f))*step(d, 0.0)
-                    *smoothstep(0.2, 0.9, lift*q2)*(0.3 + 0.7*q8)*0.5;
-        col = lerp(col, float3(0.55, 0.60, 0.62) + glow*0.3, blown);
-        water = lerp(water, float3(0.66, 0.71, 0.72), saturate(foam));
-        water += glow*(0.10 + 0.5*exp(-d*30.0))*(0.3 + 0.7*f);
-        col = lerp(col, water, inside);
+        sh = sea_height(float2(side*z, z), small);
+        z = lerp(z, focal*(1.0 - sh)/depth, 0.55);
     }
+    float2 w = float2(side*z, z);
+    sh = sea_height(w, small);
+
+    // Slope of the surface there, plus a fine ripple so calm water is not a perfect mirror.
+    float e = 0.012 + small*0.5;
+    float sx = (sea_height(w + float2(e, 0.0), small) - sh)/e;
+    float sz = (sea_height(w + float2(0.0, e), small) - sh)/e;
+    float2 rip = tex2D(sampler_noise_lq, w*0.035 + float2(q7*0.004, q7*0.011)).xy - 0.5;
+    float ripamt = (0.06 + 0.12*q2 + 0.20*q8)*saturate(1.0 - small*1.5);
+    sx += rip.x*ripamt;
+    sz += rip.y*ripamt;
+    float3 nrm = normalize(float3(-sx, 1.0, -sz));
+
+    // Look along the line of sight, bounce off the surface, and see which part of the sky that hits.
+    float3 view = normalize(float3(w.x, sh - 1.0, w.y));
+    float3 refl = view - 2.0*dot(view, nrm)*nrm;
+    float rz = max(refl.z, 0.08);
+    float2 skypos = float2(0.5 + focal*(refl.x/rz)/ar, hy - clamp(focal*refl.y/rz, 0.002, hy));
+    float facing = saturate(dot(-view, nrm));
+
+    float3 col = skyat(lerp(s, skypos, water), hy, ar);
+
+    // Water mirrors the sky where it is seen at a shallow angle. Slopes that face the viewer show
+    // the dark water itself, which is what gives the waves their shape.
+    float mirror = 0.08 + 0.92*pow(1.0 - facing, 3.0);
+    float3 deep = float3(0.008, 0.034, 0.042) + float3(0.02, 0.09, 0.085)*saturate(sh*1.4)*q2;
+    float3 sea = lerp(deep, col*float3(0.70, 0.80, 0.86), mirror);
+    // Foam on the crests once the sea is high, and streaks of it in the gusts.
+    float crest = sh/(0.46*q2 + 0.05);
+    float fnoise = tex2D(sampler_noise_lq, w*0.11 + q7*0.01).z;
+    float foam = smoothstep(0.50, 1.10, crest + 0.25*(fnoise - 0.5))*saturate(q2*1.7 - 0.30)
+               *(0.50 + 0.50*fnoise)*saturate(1.0 - small*0.6);
+    foam += smoothstep(0.62, 0.90, tex2D(sampler_noise_lq, w*float2(0.05, 0.016) + float2(q7*0.02, 0.0)).x)
+          *(0.10 + 0.25*q8)*q2*saturate(1.0 - small*0.8);
+    sea += foam*(float3(0.34, 0.38, 0.40) + glow*0.6);
+    sea += glow*0.06;
+    // Weather greys the far water into the sky.
+    sea = lerp(sea, skyat(float2(s.x, hy - 0.004), hy, ar)*0.85, exp(-depth*17.0)*0.88);
+
+    // The other ship, far off, and the ship. Each stands in an upright plane at its own distance:
+    // it is seen wherever the water this pixel shows is farther away than that, so the sea in
+    // front of it covers its keel and, when it is down in a trough, more than that.
+    float zf = 30.0;
+    float4 far_ship = afloat(side*zf, 1.0 - (s.y - hy)*zf/focal, 11.0, zf, 2.3, 0.5, glow, 0.012);
+    float3 behind = lerp(col, sea, water);
+    behind = lerp(behind, lerp(far_ship.xyz, float3(0.13, 0.15, 0.17), 0.55),
+                  far_ship.w*saturate(1.0 - water*step(z, zf)));
+
+    float zs = 4.2;
+    float px = side*zs;
+    float py = 1.0 - (s.y - hy)*zs/focal;
+    float infront = water*step(z, zs);
+    float4 the_ship = afloat(px, py, -0.8, zs, 2.3, 0.02, glow, 0.0011);
+    col = lerp(behind, the_ship.xyz, the_ship.w*(1.0 - infront));
+
+    // Spray thrown up at the bow on the beat.
+    float hb = sea_height(float2(-2.0, zs), 0.02);
+    float2 sp = (float2(px, py) - float2(-2.05, hb + 0.20))/6.0;
+    float puff = exp(-dot(sp*float2(1.0, 1.4), sp*float2(1.0, 1.4))/(0.004 + 0.010*q4))
+               *fbm(sp*38.0 + float2(q7*3.0, -q7*5.0));
+    col = lerp(col, float3(0.62, 0.68, 0.70) + glow*0.4, saturate(puff*2.2*q4*(0.25 + 0.75*q2))*(1.0 - infront*0.6));
 
     // Rain, slanting with the wind, heavier in a high sea.
+    float2 p = float2(c.x, -c.y);
     float2 rp = float2((p.x + p.y*0.42)*130.0, p.y*5.0 + q7*7.0);
     float rain = smoothstep(0.78, 1.0, vnoise(rp))*vnoise(float2(p.x*3.0 - q7, p.y*2.0));
     col += float3(0.30, 0.34, 0.38)*rain*(0.05 + 0.20*q2 + 0.10*q8)*(1.0 + 2.0*q5);
