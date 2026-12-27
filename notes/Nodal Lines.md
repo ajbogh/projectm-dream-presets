@@ -170,6 +170,25 @@ but not the true frequencies.
   grains now run from about 2 to about 8 pixels across; they ran from 1 to 5. Nothing else
   changed. Not judged: motion.
 
+- **2026-12-27, grains leave streaks along their lines, and the lighter grains' figures move
+  more** (by Claude; the streaks are the user's idea: "stretching the sand out and aligning it
+  to the frequency 'hole' so it looks like there are more particles when there really aren't".
+  The user also said the dots version "kind of gets stuck with a diamond or 4-point star with a
+  circle in the middle while the last one was a little more reactive"). The state before this is
+  commit c316867.
+  Streaks: the picture is now kept from frame to frame and fades (a tenth each frame), so each
+  grain leaves a short trail where it has just been. Grains on a line are jostled along it, a
+  little harder than before, so the trails lie along the line. A grain itself is still a solid
+  dot; its trail is shown as fine dust.
+  Stuck figure: the cause was that half the grains followed the middle and high registers,
+  whose notes were read as an average over a fixed wide range and so hardly moved. Now the
+  middle register's note is its strongest single place, and both registers are fitted to the
+  range heard in the last twenty seconds and followed twice as fast, as the bass already was.
+  More of the grains are heavy (the weights lean toward the bass).
+  Not judged: motion. In stills the lines are several times fuller, and stills four seconds
+  apart show different figures, though a ring in the middle with crossings beside it recurs
+  in most of them.
+
 ## Open questions
 
 - Judged on stills only. The grains travelling, the change from one figure to the next, and

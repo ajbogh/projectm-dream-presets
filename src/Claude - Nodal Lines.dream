@@ -27,7 +27,7 @@ rot=0.000
 warp=0.000
 
 [per_frame_init]
-bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8;
+bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8; mlo = 2.6; mhi = 3.0; hlo = 4.3; hhi = 4.6;
 mmark = 0.02; hmark = 0.02; mp = 0.4; hp = 0.4; mv = 0; hv = 0; ml = 0; hl = 0;
 // Sand scattered evenly and at rest.
 i = 0;
@@ -82,10 +82,21 @@ mmark = max(max(mmark*pow(0.5, dt/30), me), 0.02);
 hmark = max(max(hmark*pow(0.5, dt/30), he), 0.02);
 mr = min(me/mmark, 1); hr = min(he/hmark, 1);
 mon = min(max((mr - 0.08)*4, 0), 1); hon = min(max((hr - 0.08)*4, 0), 1);
-mt = min(max(log(max(mc, 6)/6)/log(46/6), 0), 1);
-ht = min(max(log(max(hc, 47)/47)/log(186/47), 0), 1);
-mp = mp + (mt - mp)*min(dt*3, 1)*mon;
-hp = hp + (ht - hp)*min(dt*3, 1)*hon;
+// The middle register's note is its strongest single place (samples 6 to 46), as the bass's is;
+// the high register's is where its weight lies. Each is fitted to the range heard in about the
+// last twenty seconds, so the lighter grains' figures move as much as the bass's does.
+mbest = 6; k = 6;
+loop(41, mbest = if(above(gmegabuf(300 + k), gmegabuf(300 + mbest)), k, mbest); k = k + 1);
+mk = log(mbest);
+mlo = if(mon, min(mlo + (mk - mlo)*min(dt/20, 1), mk), mlo);
+mhi = if(mon, max(mhi + (mk - mhi)*min(dt/20, 1), mk), mhi);
+mt = min(max((mk - (mlo + mhi)*0.5)/max(mhi - mlo, 0.25) + 0.5, 0), 1);
+hk = log(max(hc, 47));
+hlo = if(hon, min(hlo + (hk - hlo)*min(dt/20, 1), hk), hlo);
+hhi = if(hon, max(hhi + (hk - hhi)*min(dt/20, 1), hk), hhi);
+ht = min(max((hk - (hlo + hhi)*0.5)/max(hhi - hlo, 0.15) + 0.5, 0), 1);
+mp = mp + (mt - mp)*min(dt*6, 1)*mon;
+hp = hp + (ht - hp)*min(dt*6, 1)*hon;
 ml = ml + (mr*mon - ml)*min(dt*8, 1);
 hl = hl + (hr*hon - hl)*min(dt*8, 1);
 q3 = 2.0 + 2.5*mp; q4 = 5.0 + 3.0*mp; q6 = ml;
@@ -97,10 +108,10 @@ q15 = min(dt*(1.5 + 9*hl)*above(hl, 0.02), 0.5)*0.20;
 q1 = 1.5 + 3.3*pitch;
 q2 = 4.5 + 2.7*pitch;
 q8 = drive; q9 = pulse;
-q17 = drive*(0.008 + 0.040*pulse);
+q17 = drive*(0.012 + 0.040*pulse);
 // One pixel, in the units a dot's size is given in.
 q18 = 1/if(above(pixelsy, 16), pixelsy, 1326);
-q19 = ml*0.010; q20 = hl*0.010;
+q19 = ml*0.014; q20 = hl*0.014;
 q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q10 = 0.5/q11;
 q12 = 3.9 + pitch*3.2;
@@ -128,7 +139,7 @@ k = int(sample*511 + 0.5);
 pw = value1*value1*below(k, 17.5);
 reg70 = reg70 + pw*k;
 reg71 = reg71 + pw;
-gmegabuf(300 + min(k, 18)) = if(below(k, 18.5), abs(value1), gmegabuf(318));
+gmegabuf(300 + k) = abs(value1);
 pm2 = value1*value1*above(k, 5.5)*below(k, 46.5);
 reg72 = reg72 + pm2*k; reg73 = reg73 + pm2;
 ph2 = value1*value1*above(k, 46.5)*below(k, 186.5);
@@ -147,7 +158,7 @@ num_inst=1024
 // register's, and those between are pulled by two figures at once. Heavy grains are slow to start
 // and slow to stop; light ones are quick and are thrown further.
 i = instance + 0;
-w = i*0.6180339; w = w - int(w);
+w = i*0.6180339; w = sqrt(w - int(w));
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
 hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
@@ -207,7 +218,7 @@ num_inst=1024
 // register's, and those between are pulled by two figures at once. Heavy grains are slow to start
 // and slow to stop; light ones are quick and are thrown further.
 i = instance + 1024;
-w = i*0.6180339; w = w - int(w);
+w = i*0.6180339; w = sqrt(w - int(w));
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
 hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
@@ -267,7 +278,7 @@ num_inst=1024
 // register's, and those between are pulled by two figures at once. Heavy grains are slow to start
 // and slow to stop; light ones are quick and are thrown further.
 i = instance + 2048;
-w = i*0.6180339; w = w - int(w);
+w = i*0.6180339; w = sqrt(w - int(w));
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
 hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
@@ -327,7 +338,7 @@ num_inst=1024
 // register's, and those between are pulled by two figures at once. Heavy grains are slow to start
 // and slow to stop; light ones are quick and are thrown further.
 i = instance + 3072;
-w = i*0.6180339; w = w - int(w);
+w = i*0.6180339; w = sqrt(w - int(w));
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
 hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
@@ -378,8 +389,10 @@ border_a = 0;
 [warp]
 shader_body
 {
-    // Nothing is kept: the sand is drawn afresh every frame from where each pinch is.
-    ret = float3(0.0, 0.0, 0.0);
+    // Each grain leaves a fading streak where it has just been. Grains on a line are jostled along
+    // it, so their streaks lie along the line and fill it in.
+    float3 kept = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz;
+    ret = max(kept*0.90 - 0.006, 0.0);
 }
 
 [comp]
@@ -418,7 +431,12 @@ shader_body
     plate += tint*swing*q8*(0.05 + 0.16*q9)*(0.6 + 0.6*lamp);
 
     // The sand: the grains as they were drawn, one dot each.
-    float grain = saturate(tex2D(sampler_main, uv).x);
+    // A grain itself is solid. Its streak is shown as fine dust: each small cell shows a speck or
+    // does not, by lot, more often where the streak is fresh.
+    float heap = saturate(tex2D(sampler_main, uv).x);
+    float2 cell = floor(uv*texsize.xy/1.6);
+    float dust = step(hash21(cell), heap*0.9)*(0.45 + 0.35*hash21(cell + 3.3));
+    float grain = max(smoothstep(0.38, 0.44, heap)*heap, dust);
     float3 sand = float3(0.95, 0.88, 0.72)*(0.55 + 0.60*lamp) + tint*0.06;
     float3 col = plate;
     col = lerp(col, sand, grain);

@@ -103,7 +103,7 @@ wave_1_per_point1=k = int(sample*511 + 0.5);
 wave_1_per_point2=pw = value1*value1*below(k, 17.5);
 wave_1_per_point3=reg70 = reg70 + pw*k;
 wave_1_per_point4=reg71 = reg71 + pw;
-wave_1_per_point5=gmegabuf(300 + min(k, 18)) = if(below(k, 18.5), abs(value1), gmegabuf(318));
+wave_1_per_point5=gmegabuf(300 + k) = abs(value1);
 wave_1_per_point6=pm2 = value1*value1*above(k, 5.5)*below(k, 46.5);
 wave_1_per_point7=reg72 = reg72 + pm2*k; reg73 = reg73 + pm2;
 wave_1_per_point8=ph2 = value1*value1*above(k, 46.5)*below(k, 186.5);
@@ -134,7 +134,7 @@ shapecode_0_border_g=1.000
 shapecode_0_border_b=1.000
 shapecode_0_border_a=0.000
 shape_0_per_frame1=i = instance + 0;
-shape_0_per_frame2=w = i*0.6180339; w = w - int(w);
+shape_0_per_frame2=w = i*0.6180339; w = sqrt(w - int(w));
 shape_0_per_frame3=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 shape_0_per_frame4=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
 shape_0_per_frame5=hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
@@ -202,7 +202,7 @@ shapecode_1_border_g=1.000
 shapecode_1_border_b=1.000
 shapecode_1_border_a=0.000
 shape_1_per_frame1=i = instance + 1024;
-shape_1_per_frame2=w = i*0.6180339; w = w - int(w);
+shape_1_per_frame2=w = i*0.6180339; w = sqrt(w - int(w));
 shape_1_per_frame3=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 shape_1_per_frame4=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
 shape_1_per_frame5=hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
@@ -270,7 +270,7 @@ shapecode_2_border_g=1.000
 shapecode_2_border_b=1.000
 shapecode_2_border_a=0.000
 shape_2_per_frame1=i = instance + 2048;
-shape_2_per_frame2=w = i*0.6180339; w = w - int(w);
+shape_2_per_frame2=w = i*0.6180339; w = sqrt(w - int(w));
 shape_2_per_frame3=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 shape_2_per_frame4=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
 shape_2_per_frame5=hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
@@ -338,7 +338,7 @@ shapecode_3_border_g=1.000
 shapecode_3_border_b=1.000
 shapecode_3_border_a=0.000
 shape_3_per_frame1=i = instance + 3072;
-shape_3_per_frame2=w = i*0.6180339; w = w - int(w);
+shape_3_per_frame2=w = i*0.6180339; w = sqrt(w - int(w));
 shape_3_per_frame3=gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 shape_3_per_frame4=vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
 shape_3_per_frame5=hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
@@ -381,7 +381,7 @@ shape_3_per_frame41=lum = 0.72 + 0.28*sin(i*12.9898);
 shape_3_per_frame42=r = lum; g = lum; b = lum; a = 1;
 shape_3_per_frame43=r2 = lum; g2 = lum; b2 = lum; a2 = 1;
 shape_3_per_frame44=border_a = 0;
-per_frame_init_1=bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8;
+per_frame_init_1=bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8; mlo = 2.6; mhi = 3.0; hlo = 4.3; hhi = 4.6;
 per_frame_init_2=mmark = 0.02; hmark = 0.02; mp = 0.4; hp = 0.4; mv = 0; hv = 0; ml = 0; hl = 0;
 per_frame_init_3=i = 0;
 per_frame_init_4=loop(4096, gmegabuf(10000 + i) = (rand(20001) - 10000)*0.000097; gmegabuf(20000 + i) = (rand(20001) - 10000)*0.000049; gmegabuf(30000 + i) = 0; gmegabuf(40000 + i) = 0; i = i + 1);
@@ -414,31 +414,41 @@ per_frame_26=mmark = max(max(mmark*pow(0.5, dt/30), me), 0.02);
 per_frame_27=hmark = max(max(hmark*pow(0.5, dt/30), he), 0.02);
 per_frame_28=mr = min(me/mmark, 1); hr = min(he/hmark, 1);
 per_frame_29=mon = min(max((mr - 0.08)*4, 0), 1); hon = min(max((hr - 0.08)*4, 0), 1);
-per_frame_30=mt = min(max(log(max(mc, 6)/6)/log(46/6), 0), 1);
-per_frame_31=ht = min(max(log(max(hc, 47)/47)/log(186/47), 0), 1);
-per_frame_32=mp = mp + (mt - mp)*min(dt*3, 1)*mon;
-per_frame_33=hp = hp + (ht - hp)*min(dt*3, 1)*hon;
-per_frame_34=ml = ml + (mr*mon - ml)*min(dt*8, 1);
-per_frame_35=hl = hl + (hr*hon - hl)*min(dt*8, 1);
-per_frame_36=q3 = 2.0 + 2.5*mp; q4 = 5.0 + 3.0*mp; q6 = ml;
-per_frame_37=q5 = min(dt*(1.5 + 9*ml)*above(ml, 0.02), 0.5)*0.20;
-per_frame_38=q7 = 3.0 + 3.0*hp; q13 = 7.0 + 4.0*hp; q16 = hl;
-per_frame_39=q15 = min(dt*(1.5 + 9*hl)*above(hl, 0.02), 0.5)*0.20;
-per_frame_40=q1 = 1.5 + 3.3*pitch;
-per_frame_41=q2 = 4.5 + 2.7*pitch;
-per_frame_42=q8 = drive; q9 = pulse;
-per_frame_43=q17 = drive*(0.008 + 0.040*pulse);
-per_frame_44=q18 = 1/if(above(pixelsy, 16), pixelsy, 1326);
-per_frame_45=q19 = ml*0.010; q20 = hl*0.010;
-per_frame_46=q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
-per_frame_47=q10 = 0.5/q11;
-per_frame_48=q12 = 3.9 + pitch*3.2;
-per_frame_49=q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.02), 0.5)*0.20;
+per_frame_30=mbest = 6; k = 6;
+per_frame_31=loop(41, mbest = if(above(gmegabuf(300 + k), gmegabuf(300 + mbest)), k, mbest); k = k + 1);
+per_frame_32=mk = log(mbest);
+per_frame_33=mlo = if(mon, min(mlo + (mk - mlo)*min(dt/20, 1), mk), mlo);
+per_frame_34=mhi = if(mon, max(mhi + (mk - mhi)*min(dt/20, 1), mk), mhi);
+per_frame_35=mt = min(max((mk - (mlo + mhi)*0.5)/max(mhi - mlo, 0.25) + 0.5, 0), 1);
+per_frame_36=hk = log(max(hc, 47));
+per_frame_37=hlo = if(hon, min(hlo + (hk - hlo)*min(dt/20, 1), hk), hlo);
+per_frame_38=hhi = if(hon, max(hhi + (hk - hhi)*min(dt/20, 1), hk), hhi);
+per_frame_39=ht = min(max((hk - (hlo + hhi)*0.5)/max(hhi - hlo, 0.15) + 0.5, 0), 1);
+per_frame_40=mp = mp + (mt - mp)*min(dt*6, 1)*mon;
+per_frame_41=hp = hp + (ht - hp)*min(dt*6, 1)*hon;
+per_frame_42=ml = ml + (mr*mon - ml)*min(dt*8, 1);
+per_frame_43=hl = hl + (hr*hon - hl)*min(dt*8, 1);
+per_frame_44=q3 = 2.0 + 2.5*mp; q4 = 5.0 + 3.0*mp; q6 = ml;
+per_frame_45=q5 = min(dt*(1.5 + 9*ml)*above(ml, 0.02), 0.5)*0.20;
+per_frame_46=q7 = 3.0 + 3.0*hp; q13 = 7.0 + 4.0*hp; q16 = hl;
+per_frame_47=q15 = min(dt*(1.5 + 9*hl)*above(hl, 0.02), 0.5)*0.20;
+per_frame_48=q1 = 1.5 + 3.3*pitch;
+per_frame_49=q2 = 4.5 + 2.7*pitch;
+per_frame_50=q8 = drive; q9 = pulse;
+per_frame_51=q17 = drive*(0.012 + 0.040*pulse);
+per_frame_52=q18 = 1/if(above(pixelsy, 16), pixelsy, 1326);
+per_frame_53=q19 = ml*0.014; q20 = hl*0.014;
+per_frame_54=q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
+per_frame_55=q10 = 0.5/q11;
+per_frame_56=q12 = 3.9 + pitch*3.2;
+per_frame_57=q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.02), 0.5)*0.20;
 warp_1=`shader_body
 warp_2=`{
-warp_3=`    // Nothing is kept: the sand is drawn afresh every frame from where each pinch is.
-warp_4=`    ret = float3(0.0, 0.0, 0.0);
-warp_5=`}
+warp_3=`    // Each grain leaves a fading streak where it has just been. Grains on a line are jostled along
+warp_4=`    // it, so their streaks lie along the line and fill it in.
+warp_5=`    float3 kept = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz;
+warp_6=`    ret = max(kept*0.90 - 0.006, 0.0);
+warp_7=`}
 comp_1=`float hash21(float2 p)
 comp_2=`{
 comp_3=`    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
@@ -474,12 +484,17 @@ comp_32=`    float3 plate = (float3(0.030, 0.034, 0.042) + tint*0.035)*(0.55 + 0
 comp_33=`    plate += tint*swing*q8*(0.05 + 0.16*q9)*(0.6 + 0.6*lamp);
 comp_34=`
 comp_35=`    // The sand: the grains as they were drawn, one dot each.
-comp_36=`    float grain = saturate(tex2D(sampler_main, uv).x);
-comp_37=`    float3 sand = float3(0.95, 0.88, 0.72)*(0.55 + 0.60*lamp) + tint*0.06;
-comp_38=`    float3 col = plate;
-comp_39=`    col = lerp(col, sand, grain);
-comp_40=`
-comp_41=`    // The plate's edge.
-comp_42=`    float edge = smoothstep(0.500, 0.488, abs(p.y))*smoothstep(q10, q10 - 0.012, abs(p.x));
-comp_43=`    ret = col*(0.35 + 0.65*edge);
-comp_44=`}
+comp_36=`    // A grain itself is solid. Its streak is shown as fine dust: each small cell shows a speck or
+comp_37=`    // does not, by lot, more often where the streak is fresh.
+comp_38=`    float heap = saturate(tex2D(sampler_main, uv).x);
+comp_39=`    float2 cell = floor(uv*texsize.xy/1.6);
+comp_40=`    float dust = step(hash21(cell), heap*0.9)*(0.45 + 0.35*hash21(cell + 3.3));
+comp_41=`    float grain = max(smoothstep(0.38, 0.44, heap)*heap, dust);
+comp_42=`    float3 sand = float3(0.95, 0.88, 0.72)*(0.55 + 0.60*lamp) + tint*0.06;
+comp_43=`    float3 col = plate;
+comp_44=`    col = lerp(col, sand, grain);
+comp_45=`
+comp_46=`    // The plate's edge.
+comp_47=`    float edge = smoothstep(0.500, 0.488, abs(p.y))*smoothstep(q10, q10 - 0.012, abs(p.x));
+comp_48=`    ret = col*(0.35 + 0.65*edge);
+comp_49=`}
