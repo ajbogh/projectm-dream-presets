@@ -27,7 +27,7 @@ rot=0.000
 warp=0.000
 
 [per_frame_init]
-bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8; mlo = 2.6; mhi = 3.0; hlo = 4.3; hhi = 4.6;
+spin = 0; bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8; mlo = 2.6; mhi = 3.0; hlo = 4.3; hhi = 4.6;
 mmark = 0.02; hmark = 0.02; mp = 0.4; hp = 0.4; mv = 0; hv = 0; ml = 0; hl = 0;
 // Sand scattered evenly and at rest.
 i = 0;
@@ -112,6 +112,11 @@ q17 = drive*(0.012 + 0.040*pulse);
 // One pixel, in the units a dot's size is given in.
 q18 = 1/if(above(pixelsy, 16), pixelsy, 1326);
 q19 = ml*0.014; q20 = hl*0.014;
+// The figures turn slowly, and only while there is sound: about one turn in three minutes at a
+// middling loudness.
+lv = max(drive, max(ml, hl));
+spin = spin + dt*(0.012 + 0.045*lv)*above(lv, 0.03);
+q22 = cos(spin); q23 = sin(spin);
 q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q10 = 0.5/q11;
 q12 = 3.9 + pitch*3.2;
@@ -161,22 +166,26 @@ i = instance + 0;
 w = i*0.6180339; w = sqrt(w - int(w));
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+// The figures are turned about the middle of the plate; the grain's place is read in their frame.
+rx = gx*q22 + gy*q23; ry = gy*q22 - gx*q23;
 hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
 // The middle register's figure.
 pn = q3*3.14159265; pm = q4*3.14159265;
-cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+cnx = cos(pn*rx); snx = sin(pn*rx); cmx = cos(pm*rx); smx = sin(pm*rx);
+cny = cos(pn*ry); sny = sin(pn*ry); cmy = cos(pm*ry); smy = sin(pm*ry);
 f = cnx*cmy + cmx*cny;
 fx = -pn*snx*cmy - pm*smx*cny;
 fy = -pm*cnx*smy - pn*cmx*sny;
+tq = fx*q22 - fy*q23; fy = fx*q23 + fy*q22; fx = tq;
 gq = fx*fx + fy*fy + 1.5;
 // The other figure: the bass's for the heavy half, the high register's for the light half.
 pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
-cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+cnx = cos(pn*rx); snx = sin(pn*rx); cmx = cos(pm*rx); smx = sin(pm*rx);
+cny = cos(pn*ry); sny = sin(pn*ry); cmy = cos(pm*ry); smy = sin(pm*ry);
 f2 = cnx*cmy + cmx*cny;
 fx2 = -pn*snx*cmy - pm*smx*cny;
 fy2 = -pm*cnx*smy - pn*cmx*sny;
+tq = fx2*q22 - fy2*q23; fy2 = fx2*q23 + fy2*q22; fx2 = tq;
 gq2 = fx2*fx2 + fy2*fy2 + 1.5;
 shake2 = q8*hv + q16*(1 - hv);
 draw2 = q14*hv + q15*(1 - hv);
@@ -221,22 +230,26 @@ i = instance + 1024;
 w = i*0.6180339; w = sqrt(w - int(w));
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+// The figures are turned about the middle of the plate; the grain's place is read in their frame.
+rx = gx*q22 + gy*q23; ry = gy*q22 - gx*q23;
 hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
 // The middle register's figure.
 pn = q3*3.14159265; pm = q4*3.14159265;
-cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+cnx = cos(pn*rx); snx = sin(pn*rx); cmx = cos(pm*rx); smx = sin(pm*rx);
+cny = cos(pn*ry); sny = sin(pn*ry); cmy = cos(pm*ry); smy = sin(pm*ry);
 f = cnx*cmy + cmx*cny;
 fx = -pn*snx*cmy - pm*smx*cny;
 fy = -pm*cnx*smy - pn*cmx*sny;
+tq = fx*q22 - fy*q23; fy = fx*q23 + fy*q22; fx = tq;
 gq = fx*fx + fy*fy + 1.5;
 // The other figure: the bass's for the heavy half, the high register's for the light half.
 pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
-cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+cnx = cos(pn*rx); snx = sin(pn*rx); cmx = cos(pm*rx); smx = sin(pm*rx);
+cny = cos(pn*ry); sny = sin(pn*ry); cmy = cos(pm*ry); smy = sin(pm*ry);
 f2 = cnx*cmy + cmx*cny;
 fx2 = -pn*snx*cmy - pm*smx*cny;
 fy2 = -pm*cnx*smy - pn*cmx*sny;
+tq = fx2*q22 - fy2*q23; fy2 = fx2*q23 + fy2*q22; fx2 = tq;
 gq2 = fx2*fx2 + fy2*fy2 + 1.5;
 shake2 = q8*hv + q16*(1 - hv);
 draw2 = q14*hv + q15*(1 - hv);
@@ -281,22 +294,26 @@ i = instance + 2048;
 w = i*0.6180339; w = sqrt(w - int(w));
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+// The figures are turned about the middle of the plate; the grain's place is read in their frame.
+rx = gx*q22 + gy*q23; ry = gy*q22 - gx*q23;
 hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
 // The middle register's figure.
 pn = q3*3.14159265; pm = q4*3.14159265;
-cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+cnx = cos(pn*rx); snx = sin(pn*rx); cmx = cos(pm*rx); smx = sin(pm*rx);
+cny = cos(pn*ry); sny = sin(pn*ry); cmy = cos(pm*ry); smy = sin(pm*ry);
 f = cnx*cmy + cmx*cny;
 fx = -pn*snx*cmy - pm*smx*cny;
 fy = -pm*cnx*smy - pn*cmx*sny;
+tq = fx*q22 - fy*q23; fy = fx*q23 + fy*q22; fx = tq;
 gq = fx*fx + fy*fy + 1.5;
 // The other figure: the bass's for the heavy half, the high register's for the light half.
 pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
-cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+cnx = cos(pn*rx); snx = sin(pn*rx); cmx = cos(pm*rx); smx = sin(pm*rx);
+cny = cos(pn*ry); sny = sin(pn*ry); cmy = cos(pm*ry); smy = sin(pm*ry);
 f2 = cnx*cmy + cmx*cny;
 fx2 = -pn*snx*cmy - pm*smx*cny;
 fy2 = -pm*cnx*smy - pn*cmx*sny;
+tq = fx2*q22 - fy2*q23; fy2 = fx2*q23 + fy2*q22; fx2 = tq;
 gq2 = fx2*fx2 + fy2*fy2 + 1.5;
 shake2 = q8*hv + q16*(1 - hv);
 draw2 = q14*hv + q15*(1 - hv);
@@ -341,22 +358,26 @@ i = instance + 3072;
 w = i*0.6180339; w = sqrt(w - int(w));
 gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
 vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+// The figures are turned about the middle of the plate; the grain's place is read in their frame.
+rx = gx*q22 + gy*q23; ry = gy*q22 - gx*q23;
 hv = above(w, 0.5); b = abs(2*w - 1); dom = above(b, 0.5);
 // The middle register's figure.
 pn = q3*3.14159265; pm = q4*3.14159265;
-cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+cnx = cos(pn*rx); snx = sin(pn*rx); cmx = cos(pm*rx); smx = sin(pm*rx);
+cny = cos(pn*ry); sny = sin(pn*ry); cmy = cos(pm*ry); smy = sin(pm*ry);
 f = cnx*cmy + cmx*cny;
 fx = -pn*snx*cmy - pm*smx*cny;
 fy = -pm*cnx*smy - pn*cmx*sny;
+tq = fx*q22 - fy*q23; fy = fx*q23 + fy*q22; fx = tq;
 gq = fx*fx + fy*fy + 1.5;
 // The other figure: the bass's for the heavy half, the high register's for the light half.
 pn = (q1*hv + q7*(1 - hv))*3.14159265; pm = (q2*hv + q13*(1 - hv))*3.14159265;
-cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
-cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+cnx = cos(pn*rx); snx = sin(pn*rx); cmx = cos(pm*rx); smx = sin(pm*rx);
+cny = cos(pn*ry); sny = sin(pn*ry); cmy = cos(pm*ry); smy = sin(pm*ry);
 f2 = cnx*cmy + cmx*cny;
 fx2 = -pn*snx*cmy - pm*smx*cny;
 fy2 = -pm*cnx*smy - pn*cmx*sny;
+tq = fx2*q22 - fy2*q23; fy2 = fx2*q23 + fy2*q22; fx2 = tq;
 gq2 = fx2*fx2 + fy2*fy2 + 1.5;
 shake2 = q8*hv + q16*(1 - hv);
 draw2 = q14*hv + q15*(1 - hv);
@@ -419,7 +440,8 @@ shader_body
     // How far the plate moves at this place.
     float pn = q1*3.14159265;
     float pm = q2*3.14159265;
-    float swing = cos(pn*p.x)*cos(pm*p.y) + cos(pm*p.x)*cos(pn*p.y);
+    float2 rp = float2(p.x*q22 + p.y*q23, p.y*q22 - p.x*q23);
+    float swing = cos(pn*rp.x)*cos(pm*rp.y) + cos(pm*rp.x)*cos(pn*rp.y);
     swing = swing*swing*0.25;
 
     // The plate: dark metal, lit from above the middle, with a faint brushed grain. Its colour is
