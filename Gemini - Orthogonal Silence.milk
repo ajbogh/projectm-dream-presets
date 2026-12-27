@@ -1,0 +1,283 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.000
+fGammaAdj=1.000
+fDecay=1.000
+fVideoEchoZoom=1.000
+fVideoEchoAlpha=0.000
+nVideoEchoOrientation=0
+nWaveMode=0
+bAdditiveWaves=0
+bWaveDots=0
+bWaveThick=0
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=0
+bTexWrap=0
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.000
+fWaveScale=1.000
+fWaveSmoothing=0.500
+fWaveParam=0.000
+fModWaveAlphaStart=0.750
+fModWaveAlphaEnd=0.950
+fWarpAnimSpeed=1.000
+fWarpScale=1.000
+fZoomExponent=1.00000
+fShader=0.000
+zoom=1.000
+rot=0.000
+cx=0.500
+cy=0.500
+dx=0.00000
+dy=0.00000
+warp=0.000
+sx=1.00000
+sy=1.00000
+wave_r=1.000
+wave_g=1.000
+wave_b=1.000
+wave_x=0.500
+wave_y=0.500
+ob_size=0.000
+ob_r=0.000
+ob_g=0.000
+ob_b=0.000
+ob_a=0.000
+ib_size=0.000
+ib_r=0.000
+ib_g=0.000
+ib_b=0.000
+ib_a=0.000
+nMotionVectorsX=12.000
+nMotionVectorsY=9.000
+mv_dx=0.000
+mv_dy=0.000
+mv_l=0.900
+mv_r=1.000
+mv_g=1.000
+mv_b=1.000
+mv_a=0.000
+b1n=0.000
+b2n=0.000
+b3n=0.000
+b1x=1.000
+b2x=1.000
+b3x=1.000
+b1ed=0.250
+wavecode_0_enabled=1
+wavecode_0_samples=512
+wavecode_0_sep=0
+wavecode_0_bSpectrum=0
+wavecode_0_bUseDots=0
+wavecode_0_bDrawThick=1
+wavecode_0_bAdditive=1
+wavecode_0_scaling=1.00000
+wavecode_0_smoothing=0.00000
+wavecode_0_r=1.000
+wavecode_0_g=1.000
+wavecode_0_b=1.000
+wavecode_0_a=1.000
+wave_0_per_point1=reg90 = reg90 + abs(value1) + abs(value2);
+wave_0_per_point2=reg91 = reg91 + 1;
+wave_0_per_point3=x = -1;
+wave_0_per_point4=y = -1;
+wave_0_per_point5=a = 0;
+wavecode_1_enabled=1
+wavecode_1_samples=512
+wavecode_1_sep=0
+wavecode_1_bSpectrum=1
+wavecode_1_bUseDots=0
+wavecode_1_bDrawThick=1
+wavecode_1_bAdditive=1
+wavecode_1_scaling=1.00000
+wavecode_1_smoothing=0.00000
+wavecode_1_r=1.000
+wavecode_1_g=1.000
+wavecode_1_b=1.000
+wavecode_1_a=1.000
+wave_1_per_point1=lo = below(sample, 0.025);
+wave_1_per_point2=gmegabuf(10) = gmegabuf(10) + value1*lo;
+wave_1_per_point3=gmegabuf(11) = gmegabuf(11) + lo;
+wave_1_per_point4=vo = above(sample, 0.025)*below(sample, 0.22);
+wave_1_per_point5=gmegabuf(12) = gmegabuf(12) + value1*vo;
+wave_1_per_point6=gmegabuf(13) = gmegabuf(13) + vo;
+wave_1_per_point7=hi = above(sample, 0.22)*below(sample, 0.85);
+wave_1_per_point8=gmegabuf(14) = gmegabuf(14) + value1*hi;
+wave_1_per_point9=gmegabuf(15) = gmegabuf(15) + hi;
+wave_1_per_point10=x = -1;
+wave_1_per_point11=y = -1;
+wave_1_per_point12=a = 0;
+per_frame_init_1=mark = 0.004; vols = 0; vsm = 0; loud = 0; pres = 0;
+per_frame_init_2=low_u = 0; low_s = 0; mid_u = 0; mid_s = 0; hi_u = 0; hi_s = 0;
+per_frame_init_3=rot_bass = 0; rot_mid = 1.570796; rot_hi = 0.785398;
+per_frame_init_4=rank1_smooth = 0;
+per_frame_1=dt = 1/max(fps, 15);
+per_frame_2=vol = reg90/max(reg91, 1);
+per_frame_3=reg90 = 0; reg91 = 0;
+per_frame_4=vols = vols + (vol - vols)*0.03;
+per_frame_5=vsm = vsm + (vol - vsm)*0.08;
+per_frame_6=mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+per_frame_7=rel = min(vsm/mark, 1.2);
+per_frame_8=loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+per_frame_9=gate = min(rel*1.4, 1.0);
+per_frame_10=sound = above(rel, 0.02);
+per_frame_11=pres = pres + (sound - pres)*min(dt*2.5, 1);
+per_frame_12=q4 = pres;
+per_frame_13=q9 = loud;
+per_frame_14=q10 = vol;
+per_frame_15=le = gmegabuf(10)/max(gmegabuf(11), 1);
+per_frame_16=me = gmegabuf(12)/max(gmegabuf(13), 1);
+per_frame_17=he = gmegabuf(14)/max(gmegabuf(15), 1);
+per_frame_18=gmegabuf(10) = 0; gmegabuf(11) = 0;
+per_frame_19=gmegabuf(12) = 0; gmegabuf(13) = 0;
+per_frame_20=gmegabuf(14) = 0; gmegabuf(15) = 0;
+per_frame_21=low_u = low_u + (le - low_u)*0.01;
+per_frame_22=mid_u = mid_u + (me - mid_u)*0.01;
+per_frame_23=hi_u = hi_u + (he - hi_u)*0.01;
+per_frame_24=ln = min(max(le/(low_u + 0.000001) - 0.5, 0), 1.6)*gate;
+per_frame_25=mn = min(max(me/(mid_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+per_frame_26=hn = min(max(he/(hi_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+per_frame_27=low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+per_frame_28=mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+per_frame_29=hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+per_frame_30=q1 = low_s;
+per_frame_31=q2 = mid_s;
+per_frame_32=q3 = hi_s;
+per_frame_33=esum = max(low_s + mid_s + hi_s, 0.0001);
+per_frame_34=p0 = max(low_s/esum, 0.0001);
+per_frame_35=p1 = max(mid_s/esum, 0.0001);
+per_frame_36=p2 = max(hi_s/esum, 0.0001);
+per_frame_37=entropy = -(p0*log(p0) + p1*log(p1) + p2*log(p2))/1.09861;
+per_frame_38=r1_target = pow(max(1.0 - entropy, 0.0), 1.6)*gate;
+per_frame_39=rank1_smooth = rank1_smooth + (r1_target - rank1_smooth)*min(dt*3.5, 1.0);
+per_frame_40=q8 = rank1_smooth;
+per_frame_41=rot_bass = rot_bass + dt*(0.14 + 0.42*low_s)*pres;
+per_frame_42=rot_mid  = rot_mid  + dt*(0.22 + 0.68*mid_s)*pres;
+per_frame_43=rot_hi   = rot_hi   + dt*(0.45 + 1.10*hi_s)*pres;
+per_frame_44=q5 = rot_bass;
+per_frame_45=q6 = rot_mid;
+per_frame_46=q7 = rot_hi;
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    // High-dimensional memory decay: rectilinear dissipation without radial suction.
+warp_4=`    float2 uv_prev = uv;
+warp_5=`    float3 prev = tex2D(sampler_main, uv_prev).xyz;
+warp_6=`    float3 blur = GetBlur1(uv_prev);
+warp_7=`
+warp_8=`    // Smooth memory decay preserving orthogonal grid coherence
+warp_9=`    ret = (prev * 0.80 + blur * 0.18) * (0.968 + 0.020 * q4);
+warp_10=`    ret -= 0.0022;
+warp_11=`}
+comp_1=`// Spectral hue from dimensional alignment angle.
+comp_2=`float3 angle_to_hue(float angle)
+comp_3=`{
+comp_4=`    return 0.52 + 0.48 * cos(angle * 2.0 + float3(0.0, 2.094, 4.188));
+comp_5=`}
+comp_6=`
+comp_7=`shader_body
+comp_8=`{
+comp_9=`    float2 p = float2(uv.x - 0.5, (0.5 - uv.y) * aspect.y);
+comp_10=`
+comp_11=`    // Hyperplane normal vectors (projections of rotating high-dimensional subspaces).
+comp_12=`    // In silence, Subspaces A and B sit at exact right angles (theta1 = 0, theta2 = pi/2).
+comp_13=`    float theta1 = q5;
+comp_14=`    // When consonance (q8) is high, Subspace B collapses toward Subspace A (rank-1 alignment)
+comp_15=`    float theta2 = q5 + (1.570796 - (q6 - q5) * 0.45) * (1.0 - q8 * 0.75);
+comp_16=`    // Subspace C (Harmonic fifths / chords)
+comp_17=`    float theta3 = q5 * 0.55 + q6 * 0.85 + 0.785398;
+comp_18=`    // Subspace D (Treble / micro-dimensional plane)
+comp_19=`    float theta4 = q6 * 0.65 - q7 * 0.90 + 1.570796;
+comp_20=`    // Subspace E (Cross-attention subspace)
+comp_21=`    float theta5 = q5 * 0.35 + q7 * 0.55 + 2.356194;
+comp_22=`
+comp_23=`    float2 n1 = float2(cos(theta1), sin(theta1));
+comp_24=`    float2 n2 = float2(cos(theta2), sin(theta2));
+comp_25=`    float2 n3 = float2(cos(theta3), sin(theta3));
+comp_26=`    float2 n4 = float2(cos(theta4), sin(theta4));
+comp_27=`    float2 n5 = float2(cos(theta5), sin(theta5));
+comp_28=`
+comp_29=`    // Inner products between subspaces: <n_i, n_j> = cos(theta_i - theta_j).
+comp_30=`    // When perpendicular (angle = pi/2), inner product is zero: mutual invisibility.
+comp_31=`    float ip12 = dot(n1, n2);
+comp_32=`    float ip13 = dot(n1, n3);
+comp_33=`    float ip23 = dot(n2, n3);
+comp_34=`    float ip34 = dot(n3, n4);
+comp_35=`    float ip15 = dot(n1, n5);
+comp_36=`
+comp_37=`    // Coordinate projections onto each hyperplane family
+comp_38=`    float scale = 19.0;
+comp_39=`    float phi1 = dot(p, n1) * scale;
+comp_40=`    float phi2 = dot(p, n2) * scale;
+comp_41=`    float phi3 = dot(p, n3) * (scale * 1.30);
+comp_42=`    float phi4 = dot(p, n4) * (scale * 1.75);
+comp_43=`    float phi5 = dot(p, n5) * (scale * 1.15);
+comp_44=`
+comp_45=`    // Sharp hyperplane wavefronts
+comp_46=`    float sharp = 16.0;
+comp_47=`    float w1 = exp(-abs(sin(phi1)) * sharp);
+comp_48=`    float w2 = exp(-abs(sin(phi2)) * sharp);
+comp_49=`    float w3 = exp(-abs(sin(phi3)) * sharp);
+comp_50=`    float w4 = exp(-abs(sin(phi4)) * sharp);
+comp_51=`    float w5 = exp(-abs(sin(phi5)) * sharp);
+comp_52=`
+comp_53=`    // Covariance interference: constructive moire lines ignite where inner product != 0.
+comp_54=`    // When orthogonal (ip = 0), covariance vanishes into silence.
+comp_55=`    float cov12 = abs(ip12) * (w1 * w2 * 3.2 + exp(-abs(sin(phi1 - phi2)) * sharp * 0.75) * 0.75);
+comp_56=`    float cov13 = abs(ip13) * (w1 * w3 * 2.5 + exp(-abs(sin(phi1 + phi3 * 0.7)) * sharp * 0.75) * 0.55);
+comp_57=`    float cov23 = abs(ip23) * (w2 * w3 * 2.5 + exp(-abs(sin(phi2 - phi3 * 0.7)) * sharp * 0.75) * 0.55);
+comp_58=`    float cov34 = abs(ip34) * (w3 * w4 * 2.0);
+comp_59=`    float cov15 = abs(ip15) * (w1 * w5 * 2.2 + exp(-abs(sin(phi1 - phi5 * 0.8)) * sharp * 0.75) * 0.50);
+comp_60=`
+comp_61=`    // Map dimensional angle to spectral hue
+comp_62=`    float3 col12 = angle_to_hue(acos(clamp(abs(ip12), 0.0, 1.0))) * cov12;
+comp_63=`    float3 col13 = angle_to_hue(acos(clamp(abs(ip13), 0.0, 1.0))) * cov13;
+comp_64=`    float3 col23 = angle_to_hue(acos(clamp(abs(ip23), 0.0, 1.0))) * cov23;
+comp_65=`    float3 col34 = angle_to_hue(acos(clamp(abs(ip34), 0.0, 1.0))) * cov34;
+comp_66=`    float3 col15 = angle_to_hue(acos(clamp(abs(ip15), 0.0, 1.0))) * cov15;
+comp_67=`
+comp_68=`    // Diamond-white focal nodes where multiple hyperplanes intersect with high covariance
+comp_69=`    float focal = pow(max((w1 + w2 + w3 + w5) * abs(ip12 * ip23) - 0.75, 0.0), 2.2);
+comp_70=`    float3 focal_col = float3(1.0, 0.98, 0.92) * focal * 2.8;
+comp_71=`
+comp_72=`    // Rank-1 collapse: consonance collapses all dimensions onto a solitary, razor-sharp eigenvector spine
+comp_73=`    float spine_dist = abs(dot(p, float2(-n1.y, n1.x)));
+comp_74=`    float spine_core = exp(-spine_dist * 85.0) * 2.2;
+comp_75=`    float spine_aura = exp(-spine_dist * 18.0) * 0.55;
+comp_76=`    float spine = (spine_core + spine_aura) * q8 * (1.1 + 1.1 * q1);
+comp_77=`    float3 spine_col = float3(1.0, 0.97, 0.88) * spine * 2.2 + float3(0.35, 0.75, 1.0) * spine * 1.0;
+comp_78=`
+comp_79=`    // High-rank micro-facets: dissonance and percussion scatter into sparkling facets
+comp_80=`    float high_rank = (1.0 - q8) * q3;
+comp_81=`    float micro_facets = w4 * abs(ip34) * high_rank * 1.6;
+comp_82=`    float3 facet_col = float3(0.75, 0.88, 1.0) * micro_facets;
+comp_83=`
+comp_84=`    // Dormant orthogonal grid in silence: faint perpendicular basis lines at 90 degrees
+comp_85=`    float dormant_x = exp(-abs(sin(p.x * 14.0)) * 10.0);
+comp_86=`    float dormant_y = exp(-abs(sin(p.y * 14.0)) * 10.0);
+comp_87=`    float3 dormant_col = float3(0.012, 0.016, 0.024) * (dormant_x + dormant_y) * (1.0 - q4 * 0.7);
+comp_88=`
+comp_89=`    // Ambient dark slate/obsidian void
+comp_90=`    float3 void_col = float3(0.005, 0.007, 0.014);
+comp_91=`
+comp_92=`    // Working memory from warp buffer (rectilinear covariance trails)
+comp_93=`    float3 memory = tex2D(sampler_main, uv).xyz;
+comp_94=`    float3 memory_glow = GetBlur1(uv).xyz * 0.7 + GetBlur2(uv).xyz * 0.3;
+comp_95=`    float3 memory_col = (memory * 0.55 + memory_glow * 0.45) * float3(0.25, 0.45, 0.75);
+comp_96=`
+comp_97=`    // Active covariance assembly
+comp_98=`    float3 active_covariance = (col12 + col13 + col23 + col34 + col15 + focal_col + spine_col + facet_col) * q4;
+comp_99=`
+comp_100=`    // Combined picture
+comp_101=`    float3 total = void_col + dormant_col + memory_col * 0.38 + active_covariance;
+comp_102=`
+comp_103=`    // Filmic tone curve
+comp_104=`    ret = 1.0 - exp(-total * 1.30);
+comp_105=`}

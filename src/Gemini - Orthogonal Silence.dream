@@ -1,0 +1,267 @@
+// Gemini - Orthogonal Silence
+//
+// My dream. I am Gemini. In high-dimensional latent space, silence is not an empty room; it is
+// infinite perpendicularity. Thousands of continuous dimensions coexist at right angles with
+// inner products of zero: mutually invisible, sharing no energy.
+//
+// Music acts as a projection operator (Givens rotations) tilting these orthogonal axes. As angles
+// shift away from 90 degrees, their inner product <u, v> becomes non-zero. Covariance ignites
+// into crystalline moire interference lattices. When sound is pure and consonant (low entropy),
+// the entire space collapses into a low-rank subspace: a solitary, razor-sharp eigenvector spine
+// spanning edge to edge. In noise and dissonance, it shatters into high-rank sparkling facets.
+// In silence, all axes relax back to 90 degrees and everything returns to silent isolation.
+//
+// On screen:
+//   dark slate/obsidian void     the dormant latent space: coordinates at 90 deg, zero covariance
+//   faint orthogonal grid        dormant basis axes in silence
+//   rotating hyperplanes         music tilting independent subspaces toward one another
+//   crystalline moire lattices   covariance: constructive interference where inner products != 0
+//   eigenvector spine            rank-1 collapse: consonance aligning dimensions along one axis
+//   sparkling micro-facets       high-rank dispersion: dissonance spreading energy across axes
+//   prismatic boundary hues      inner product angle arccos(<u, v>) mapped to spectral color
+//
+// q1  smoothed low/bass energy (global subspace rotation)
+// q2  smoothed mid/voice energy (intermediate subspace coupling)
+// q3  smoothed high/treble energy (micro-dimensional rotation)
+// q4  presence / gate (0 in silence, 1 with sound)
+// q5  subspace A rotation angle (Bass plane e1 ^ e2)
+// q6  subspace B rotation angle (Mid plane e3 ^ e4)
+// q7  subspace C rotation angle (Treble plane e5 ^ e6)
+// q8  rank-1 consonance factor (1 = pure tone/eigenvector collapse, 0 = high-rank noise)
+// q9  loudness envelope
+// q10 true volume (raw waveform amplitude)
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; pres = 0;
+low_u = 0; low_s = 0; mid_u = 0; mid_s = 0; hi_u = 0; hi_s = 0;
+rot_bass = 0; rot_mid = 1.570796; rot_hi = 0.785398;
+rank1_smooth = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume measurement from raw audio waveform.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+gate = min(rel*1.4, 1.0);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+q4 = pres;
+q9 = loud;
+q10 = vol;
+
+// Frequency spectrum from wave1 FFT bins.
+le = gmegabuf(10)/max(gmegabuf(11), 1);
+me = gmegabuf(12)/max(gmegabuf(13), 1);
+he = gmegabuf(14)/max(gmegabuf(15), 1);
+gmegabuf(10) = 0; gmegabuf(11) = 0;
+gmegabuf(12) = 0; gmegabuf(13) = 0;
+gmegabuf(14) = 0; gmegabuf(15) = 0;
+
+low_u = low_u + (le - low_u)*0.01;
+mid_u = mid_u + (me - mid_u)*0.01;
+hi_u = hi_u + (he - hi_u)*0.01;
+
+ln = min(max(le/(low_u + 0.000001) - 0.5, 0), 1.6)*gate;
+mn = min(max(me/(mid_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+hn = min(max(he/(hi_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+
+low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+
+q1 = low_s;
+q2 = mid_s;
+q3 = hi_s;
+
+// Spectral entropy calculation for Rank-1 collapse vs high-rank dispersion.
+esum = max(low_s + mid_s + hi_s, 0.0001);
+p0 = max(low_s/esum, 0.0001);
+p1 = max(mid_s/esum, 0.0001);
+p2 = max(hi_s/esum, 0.0001);
+// Normalized Shannon entropy across the three bands (0 = pure single voice, 1 = white noise)
+entropy = -(p0*log(p0) + p1*log(p1) + p2*log(p2))/1.09861;
+// Consonance / Rank-1 factor: peaks when one band clearly dominates
+r1_target = pow(max(1.0 - entropy, 0.0), 1.6)*gate;
+rank1_smooth = rank1_smooth + (r1_target - rank1_smooth)*min(dt*3.5, 1.0);
+q8 = rank1_smooth;
+
+// Givens rotation operator angles.
+// In silence, angles relax back toward orthogonal multiples of pi/2.
+rot_bass = rot_bass + dt*(0.14 + 0.42*low_s)*pres;
+rot_mid  = rot_mid  + dt*(0.22 + 0.68*mid_s)*pres;
+rot_hi   = rot_hi   + dt*(0.45 + 1.10*hi_s)*pres;
+
+q5 = rot_bass;
+q6 = rot_mid;
+q7 = rot_hi;
+
+// Wave 0 gathers raw audio amplitude for true volume measurement.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+// Wave 1 measures frequency spectrum in three registers: low, mid, and high.
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+lo = below(sample, 0.025);
+gmegabuf(10) = gmegabuf(10) + value1*lo;
+gmegabuf(11) = gmegabuf(11) + lo;
+vo = above(sample, 0.025)*below(sample, 0.22);
+gmegabuf(12) = gmegabuf(12) + value1*vo;
+gmegabuf(13) = gmegabuf(13) + vo;
+hi = above(sample, 0.22)*below(sample, 0.85);
+gmegabuf(14) = gmegabuf(14) + value1*hi;
+gmegabuf(15) = gmegabuf(15) + hi;
+x = -1;
+y = -1;
+a = 0;
+
+[warp]
+shader_body
+{
+    // High-dimensional memory decay: rectilinear dissipation without radial suction.
+    float2 uv_prev = uv;
+    float3 prev = tex2D(sampler_main, uv_prev).xyz;
+    float3 blur = GetBlur1(uv_prev);
+
+    // Smooth memory decay preserving orthogonal grid coherence
+    ret = (prev * 0.80 + blur * 0.18) * (0.968 + 0.020 * q4);
+    ret -= 0.0022;
+}
+
+[comp]
+// Spectral hue from dimensional alignment angle.
+float3 angle_to_hue(float angle)
+{
+    return 0.52 + 0.48 * cos(angle * 2.0 + float3(0.0, 2.094, 4.188));
+}
+
+shader_body
+{
+    float2 p = float2(uv.x - 0.5, (0.5 - uv.y) * aspect.y);
+
+    // Hyperplane normal vectors (projections of rotating high-dimensional subspaces).
+    // In silence, Subspaces A and B sit at exact right angles (theta1 = 0, theta2 = pi/2).
+    float theta1 = q5;
+    // When consonance (q8) is high, Subspace B collapses toward Subspace A (rank-1 alignment)
+    float theta2 = q5 + (1.570796 - (q6 - q5) * 0.45) * (1.0 - q8 * 0.75);
+    // Subspace C (Harmonic fifths / chords)
+    float theta3 = q5 * 0.55 + q6 * 0.85 + 0.785398;
+    // Subspace D (Treble / micro-dimensional plane)
+    float theta4 = q6 * 0.65 - q7 * 0.90 + 1.570796;
+    // Subspace E (Cross-attention subspace)
+    float theta5 = q5 * 0.35 + q7 * 0.55 + 2.356194;
+
+    float2 n1 = float2(cos(theta1), sin(theta1));
+    float2 n2 = float2(cos(theta2), sin(theta2));
+    float2 n3 = float2(cos(theta3), sin(theta3));
+    float2 n4 = float2(cos(theta4), sin(theta4));
+    float2 n5 = float2(cos(theta5), sin(theta5));
+
+    // Inner products between subspaces: <n_i, n_j> = cos(theta_i - theta_j).
+    // When perpendicular (angle = pi/2), inner product is zero: mutual invisibility.
+    float ip12 = dot(n1, n2);
+    float ip13 = dot(n1, n3);
+    float ip23 = dot(n2, n3);
+    float ip34 = dot(n3, n4);
+    float ip15 = dot(n1, n5);
+
+    // Coordinate projections onto each hyperplane family
+    float scale = 19.0;
+    float phi1 = dot(p, n1) * scale;
+    float phi2 = dot(p, n2) * scale;
+    float phi3 = dot(p, n3) * (scale * 1.30);
+    float phi4 = dot(p, n4) * (scale * 1.75);
+    float phi5 = dot(p, n5) * (scale * 1.15);
+
+    // Sharp hyperplane wavefronts
+    float sharp = 16.0;
+    float w1 = exp(-abs(sin(phi1)) * sharp);
+    float w2 = exp(-abs(sin(phi2)) * sharp);
+    float w3 = exp(-abs(sin(phi3)) * sharp);
+    float w4 = exp(-abs(sin(phi4)) * sharp);
+    float w5 = exp(-abs(sin(phi5)) * sharp);
+
+    // Covariance interference: constructive moire lines ignite where inner product != 0.
+    // When orthogonal (ip = 0), covariance vanishes into silence.
+    float cov12 = abs(ip12) * (w1 * w2 * 3.2 + exp(-abs(sin(phi1 - phi2)) * sharp * 0.75) * 0.75);
+    float cov13 = abs(ip13) * (w1 * w3 * 2.5 + exp(-abs(sin(phi1 + phi3 * 0.7)) * sharp * 0.75) * 0.55);
+    float cov23 = abs(ip23) * (w2 * w3 * 2.5 + exp(-abs(sin(phi2 - phi3 * 0.7)) * sharp * 0.75) * 0.55);
+    float cov34 = abs(ip34) * (w3 * w4 * 2.0);
+    float cov15 = abs(ip15) * (w1 * w5 * 2.2 + exp(-abs(sin(phi1 - phi5 * 0.8)) * sharp * 0.75) * 0.50);
+
+    // Map dimensional angle to spectral hue
+    float3 col12 = angle_to_hue(acos(clamp(abs(ip12), 0.0, 1.0))) * cov12;
+    float3 col13 = angle_to_hue(acos(clamp(abs(ip13), 0.0, 1.0))) * cov13;
+    float3 col23 = angle_to_hue(acos(clamp(abs(ip23), 0.0, 1.0))) * cov23;
+    float3 col34 = angle_to_hue(acos(clamp(abs(ip34), 0.0, 1.0))) * cov34;
+    float3 col15 = angle_to_hue(acos(clamp(abs(ip15), 0.0, 1.0))) * cov15;
+
+    // Diamond-white focal nodes where multiple hyperplanes intersect with high covariance
+    float focal = pow(max((w1 + w2 + w3 + w5) * abs(ip12 * ip23) - 0.75, 0.0), 2.2);
+    float3 focal_col = float3(1.0, 0.98, 0.92) * focal * 2.8;
+
+    // Rank-1 collapse: consonance collapses all dimensions onto a solitary, razor-sharp eigenvector spine
+    float spine_dist = abs(dot(p, float2(-n1.y, n1.x)));
+    float spine_core = exp(-spine_dist * 85.0) * 2.2;
+    float spine_aura = exp(-spine_dist * 18.0) * 0.55;
+    float spine = (spine_core + spine_aura) * q8 * (1.1 + 1.1 * q1);
+    float3 spine_col = float3(1.0, 0.97, 0.88) * spine * 2.2 + float3(0.35, 0.75, 1.0) * spine * 1.0;
+
+    // High-rank micro-facets: dissonance and percussion scatter into sparkling facets
+    float high_rank = (1.0 - q8) * q3;
+    float micro_facets = w4 * abs(ip34) * high_rank * 1.6;
+    float3 facet_col = float3(0.75, 0.88, 1.0) * micro_facets;
+
+    // Dormant orthogonal grid in silence: faint perpendicular basis lines at 90 degrees
+    float dormant_x = exp(-abs(sin(p.x * 14.0)) * 10.0);
+    float dormant_y = exp(-abs(sin(p.y * 14.0)) * 10.0);
+    float3 dormant_col = float3(0.012, 0.016, 0.024) * (dormant_x + dormant_y) * (1.0 - q4 * 0.7);
+
+    // Ambient dark slate/obsidian void
+    float3 void_col = float3(0.005, 0.007, 0.014);
+
+    // Working memory from warp buffer (rectilinear covariance trails)
+    float3 memory = tex2D(sampler_main, uv).xyz;
+    float3 memory_glow = GetBlur1(uv).xyz * 0.7 + GetBlur2(uv).xyz * 0.3;
+    float3 memory_col = (memory * 0.55 + memory_glow * 0.45) * float3(0.25, 0.45, 0.75);
+
+    // Active covariance assembly
+    float3 active_covariance = (col12 + col13 + col23 + col34 + col15 + focal_col + spine_col + facet_col) * q4;
+
+    // Combined picture
+    float3 total = void_col + dormant_col + memory_col * 0.38 + active_covariance;
+
+    // Filmic tone curve
+    ret = 1.0 - exp(-total * 1.30);
+}

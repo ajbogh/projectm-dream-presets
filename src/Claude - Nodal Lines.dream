@@ -1,0 +1,343 @@
+// Claude - Nodal Lines
+//
+// The idea is the user's: sand on a plate with a speaker under it (a Chladni plate). The plate rings
+// in a shape set by the note. Sand is thrown off the parts that move and gathers on the lines that
+// stay still, so the sand draws the shape of the note. See notes/Nodal Lines.md.
+//
+// This version follows the bass as it is played. The note is the pitch of the lowest part of the
+// sound (about 40 to 690 Hz: sub, bass guitar and a little of the lower middle), read every frame. The plate's shape slides
+// continuously with it; there are no separate figures and nothing is faded in or out. All the sand
+// on screen is 4096 simulated pinches of it (3072 of bass sand and 1024 small specks), each with a place and a speed. When the still lines
+// move, the sand has to travel to them.
+//
+// q1 q2  the plate's shape now (two wave counts, not whole numbers)
+// q8  how hard the plate is shaken (bass loudness)   q9  a bass hit, fading
+// q10 half the plate's width in plate heights   q11 window height over width
+// q12 colour of the note   q14 how far a pinch is pulled toward its line this frame
+// A quarter of the pinches are small loose specks that do not follow the bass. Half of them follow
+// the middle register (about 250 Hz to 2 kHz) and half the high register (about 2 to 8 kHz):
+// q3 q4  the shape for the middle register   q5 how far its specks are pulled   q6 how hard shaken
+// q7 q13 the shape for the high register     q15 how far its specks are pulled  q16 how hard shaken
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+bmark = 0.02; drive = 0; pulse = 0; pitch = 0.3; was = 0; lo = 3.2; hi = 3.8;
+mmark = 0.02; hmark = 0.02; mp = 0.4; hp = 0.4; mv = 0; hv = 0; ml = 0; hl = 0;
+// Sand scattered evenly and at rest.
+i = 0;
+loop(4096, gmegabuf(10000 + i) = (rand(20001) - 10000)*0.000097; gmegabuf(20000 + i) = (rand(20001) - 10000)*0.000049; gmegabuf(30000 + i) = 0; gmegabuf(40000 + i) = 0; i = i + 1);
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// The bass, from wave 1: how strong it is and where its weight lies in pitch.
+be = sqrt(reg71);
+reg70 = 0; reg71 = 0;
+// The note is the strongest single place in the bass, found to a fraction of a sample from its
+// two neighbours. (It used to be the average of everything low, and an average of kick drum and
+// bass together hardly moves, so the plate kept returning to one shape.)
+best = 1; k = 1;
+// The search reaches up into the lower middle (to about 690 Hz). Above about 340 Hz a place has to
+// be clearly stronger to win, so the bass still leads and the lower middle only takes over when
+// it carries the tune.
+bestv = 0;
+loop(16, kv = gmegabuf(300 + k)*(1 - 0.05*max(k - 8, 0)); best = if(above(kv, bestv), k, best); bestv = max(kv, bestv); k = k + 1);
+la = log(max(gmegabuf(299 + best), 0.0000001));
+lb = log(max(gmegabuf(300 + best), 0.0000001));
+lc = log(max(gmegabuf(301 + best), 0.0000001));
+bend = la - 2*lb + lc;
+cen = best + if(below(bend, -0.0001), min(max(0.5*(la - lc)/bend, -0.5), 0.5), 0);
+bmark = max(max(bmark*pow(0.5, dt/30), be), 0.02);
+brel = min(be/bmark, 1);
+sounding = min(max((brel - 0.08)*4, 0), 1);
+
+// The note. Measured: a pure tone of 41 Hz peaks near sample 2.0 and one of 233 Hz near 5.8.
+// It follows within about a tenth of a second while the bass sounds and holds when it stops.
+// The plate's whole range of shapes is fitted to the range of notes this music has used lately:
+// the lowest and highest heard, each forgotten over about twenty seconds. So a bass line that only
+// moves a little still moves the plate a lot.
+lo = if(sounding, min(lo + (cen - lo)*min(dt/20, 1), cen), lo);
+hi = if(sounding, max(hi + (cen - hi)*min(dt/20, 1), cen), hi);
+span = max(hi - lo, 0.6);
+target = min(max((cen - (lo + hi)*0.5)/span + 0.5, 0), 1);
+pitch = pitch + (target - pitch)*min(dt*9, 1)*sounding;
+
+// How hard the plate shakes: up at once with the bass, down over a fifth of a second.
+drive = max(drive*pow(0.5, dt/0.20), brel*sounding);
+rise = max(brel - was, 0); was = was + (brel - was)*min(dt*12, 1);
+pulse = max(pulse*pow(0.5, dt/0.10), min(rise*3, 1)*sounding);
+
+// The other registers, read the same way but followed more slowly (a third of a second), for the
+// small specks.
+me = sqrt(reg73); mc = reg72/max(reg73, 0.0000001);
+he = sqrt(reg75); hc = reg74/max(reg75, 0.0000001);
+reg72 = 0; reg73 = 0; reg74 = 0; reg75 = 0;
+mmark = max(max(mmark*pow(0.5, dt/30), me), 0.02);
+hmark = max(max(hmark*pow(0.5, dt/30), he), 0.02);
+mr = min(me/mmark, 1); hr = min(he/hmark, 1);
+mon = min(max((mr - 0.08)*4, 0), 1); hon = min(max((hr - 0.08)*4, 0), 1);
+mt = min(max(log(max(mc, 6)/6)/log(46/6), 0), 1);
+ht = min(max(log(max(hc, 47)/47)/log(186/47), 0), 1);
+mp = mp + (mt - mp)*min(dt*3, 1)*mon;
+hp = hp + (ht - hp)*min(dt*3, 1)*hon;
+ml = ml + (mr*mon - ml)*min(dt*8, 1);
+hl = hl + (hr*hon - hl)*min(dt*8, 1);
+q3 = 2.0 + 2.5*mp; q4 = 5.0 + 3.0*mp; q6 = ml;
+q5 = min(dt*(1.5 + 9*ml)*above(ml, 0.02), 0.5)*0.20;
+q7 = 3.0 + 3.0*hp; q13 = 7.0 + 4.0*hp; q16 = hl;
+q15 = min(dt*(1.5 + 9*hl)*above(hl, 0.02), 0.5)*0.20;
+
+// The widest figure is tighter than it was (it started at 1 and 4), and the tightest tighter.
+q1 = 1.5 + 3.3*pitch;
+q2 = 4.5 + 2.7*pitch;
+q8 = drive; q9 = pulse;
+q17 = drive*(0.008 + 0.040*pulse);
+q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
+q10 = 0.5/q11;
+q12 = 3.9 + pitch*3.2;
+q14 = min(dt*(1.5 + 9*drive)*above(drive, 0.02), 0.5)*0.20;
+
+// Wave 0 is not used.
+[wave0]
+samples=8
+bSpectrum=0
+bAdditive=1
+
+[wave0_per_point]
+x = -1; y = -1; a = 0;
+
+// Wave 1 only listens to the lowest part of the spectrum (one sample is about 43 Hz).
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+k = int(sample*511 + 0.5);
+pw = value1*value1*below(k, 17.5);
+reg70 = reg70 + pw*k;
+reg71 = reg71 + pw;
+gmegabuf(300 + min(k, 18)) = if(below(k, 18.5), abs(value1), gmegabuf(318));
+pm2 = value1*value1*above(k, 5.5)*below(k, 46.5);
+reg72 = reg72 + pm2*k; reg73 = reg73 + pm2;
+ph2 = value1*value1*above(k, 46.5)*below(k, 186.5);
+reg74 = reg74 + ph2*k; reg75 = reg75 + ph2;
+x = -1; y = -1; a = 0;
+
+[shape0]
+sides=10
+additive=1
+num_inst=1024
+
+[shape0_per_frame]
+// One pinch of sand. It has a place and a speed. Where the plate moves it is thrown about; it is
+// carried toward the nearest still line and stays there, until the line itself moves on.
+i = instance + 0;
+gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+pn = q1*3.14159265; pm = q2*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f = cnx*cmy + cmx*cny;
+fx = -pn*snx*cmy - pm*smx*cny;
+fy = -pm*cnx*smy - pn*cmx*sny;
+gq = fx*fx + fy*fy + 1.5;
+kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
+vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
+vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
+// Sand lying on a line is jostled along it, most on a hit, so a heap spreads out down the line.
+along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
+gx = gx + vx - fy*along; gy = gy + vy + fx*along;
+// The rim throws sand back.
+vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
+vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
+gx = min(max(gx, -q10*0.99), q10*0.99);
+gy = min(max(gy, -0.49), 0.49);
+gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
+x = 0.5 + gx*q11; y = 0.5 + gy;
+rad = 0.0105 + 0.0035*sin(i*3.7);
+ang = 0;
+r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
+r2 = 1; g2 = 1; b2 = 1; a2 = 0;
+border_a = 0;
+
+[shape1]
+sides=10
+additive=1
+num_inst=1024
+
+[shape1_per_frame]
+// One pinch of sand. It has a place and a speed. Where the plate moves it is thrown about; it is
+// carried toward the nearest still line and stays there, until the line itself moves on.
+i = instance + 1024;
+gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+pn = q1*3.14159265; pm = q2*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f = cnx*cmy + cmx*cny;
+fx = -pn*snx*cmy - pm*smx*cny;
+fy = -pm*cnx*smy - pn*cmx*sny;
+gq = fx*fx + fy*fy + 1.5;
+kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
+vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
+vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
+// Sand lying on a line is jostled along it, most on a hit, so a heap spreads out down the line.
+along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
+gx = gx + vx - fy*along; gy = gy + vy + fx*along;
+// The rim throws sand back.
+vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
+vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
+gx = min(max(gx, -q10*0.99), q10*0.99);
+gy = min(max(gy, -0.49), 0.49);
+gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
+x = 0.5 + gx*q11; y = 0.5 + gy;
+rad = 0.0105 + 0.0035*sin(i*3.7);
+ang = 0;
+r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
+r2 = 1; g2 = 1; b2 = 1; a2 = 0;
+border_a = 0;
+
+[shape2]
+sides=10
+additive=1
+num_inst=1024
+
+[shape2_per_frame]
+// One pinch of sand. It has a place and a speed. Where the plate moves it is thrown about; it is
+// carried toward the nearest still line and stays there, until the line itself moves on.
+i = instance + 2048;
+gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+pn = q1*3.14159265; pm = q2*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f = cnx*cmy + cmx*cny;
+fx = -pn*snx*cmy - pm*smx*cny;
+fy = -pm*cnx*smy - pn*cmx*sny;
+gq = fx*fx + fy*fy + 1.5;
+kick = q8*(abs(f)*(2.5 + 7*q9) + 0.5)*0.0000012;
+vx = vx*0.80 - f*fx/gq*q14 + (rand(2001) - 1000)*kick;
+vy = vy*0.80 - f*fy/gq*q14 + (rand(2001) - 1000)*kick;
+// Sand lying on a line is jostled along it, most on a hit, so a heap spreads out down the line.
+along = (rand(2001) - 1000)*0.001*q17/sqrt(fx*fx + fy*fy + 0.5);
+gx = gx + vx - fy*along; gy = gy + vy + fx*along;
+// The rim throws sand back.
+vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
+vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
+gx = min(max(gx, -q10*0.99), q10*0.99);
+gy = min(max(gy, -0.49), 0.49);
+gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
+x = 0.5 + gx*q11; y = 0.5 + gy;
+rad = 0.0105 + 0.0035*sin(i*3.7);
+ang = 0;
+r = 1; g = 1; b = 1; a = 0.42 + 0.14*sin(i*12.9898);
+r2 = 1; g2 = 1; b2 = 1; a2 = 0;
+border_a = 0;
+
+[shape3]
+sides=8
+additive=1
+num_inst=1024
+
+[shape3_per_frame]
+// A small loose speck. The first half of them answer the middle register and the rest the high
+// register: each is shaken by its own register and gathers on the still lines of that register's
+// shape, the same way the bass sand does on its own.
+i = instance + 3072;
+sel = below(instance, 511.5);
+gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+vx = gmegabuf(30000 + i); vy = gmegabuf(40000 + i);
+pn = (q3*sel + q7*(1 - sel))*3.14159265; pm = (q4*sel + q13*(1 - sel))*3.14159265;
+shake = q6*sel + q16*(1 - sel);
+draw = q5*sel + q15*(1 - sel);
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f = cnx*cmy + cmx*cny;
+fx = -pn*snx*cmy - pm*smx*cny;
+fy = -pm*cnx*smy - pn*cmx*sny;
+gq = fx*fx + fy*fy + 6;
+kick = shake*(abs(f)*2.5 + 0.9)*0.0000012;
+vx = vx*0.80 - f*fx/gq*draw + (rand(2001) - 1000)*kick;
+vy = vy*0.80 - f*fy/gq*draw + (rand(2001) - 1000)*kick;
+gx = gx + vx; gy = gy + vy;
+vx = if(above(abs(gx), q10*0.99), -vx*0.5, vx);
+vy = if(above(abs(gy), 0.49), -vy*0.5, vy);
+gx = min(max(gx, -q10*0.99), q10*0.99);
+gy = min(max(gy, -0.49), 0.49);
+gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+gmegabuf(30000 + i) = vx; gmegabuf(40000 + i) = vy;
+x = 0.5 + gx*q11; y = 0.5 + gy;
+rad = 0.0030 + 0.0010*sin(i*3.7);
+ang = 0;
+r = 1; g = 1; b = 1; a = 0.75;
+r2 = 1; g2 = 1; b2 = 1; a2 = 0.15;
+border_a = 0;
+
+[warp]
+shader_body
+{
+    // Nothing is kept: the sand is drawn afresh every frame from where each pinch is.
+    ret = float3(0.0, 0.0, 0.0);
+}
+
+[comp]
+float hash21(float2 p)
+{
+    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y)*q.z);
+}
+
+float vnoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f*f*(3.0 - 2.0*f);
+    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+shader_body
+{
+    float2 p = float2((uv.x - 0.5)/q11, 0.5 - uv.y);
+
+    // How far the plate moves at this place.
+    float pn = q1*3.14159265;
+    float pm = q2*3.14159265;
+    float swing = cos(pn*p.x)*cos(pm*p.y) + cos(pm*p.x)*cos(pn*p.y);
+    swing = swing*swing*0.25;
+
+    // The plate: dark metal, lit from above the middle, with a faint brushed grain. Its colour is
+    // the note's. The parts that are moving glow with the bass.
+    float3 tint = 0.5 + 0.5*cos(q12 + float3(0.0, 2.094, 4.188));
+    float brushed = vnoise(float2(p.x*6.0, p.y*240.0))*0.5 + vnoise(float2(p.x*17.0, p.y*610.0))*0.5;
+    float lamp = exp(-dot(p, p)*1.1);
+    float3 plate = (float3(0.030, 0.034, 0.042) + tint*0.035)*(0.55 + 0.75*lamp)*(0.80 + 0.40*brushed);
+    plate += tint*swing*q8*(0.05 + 0.16*q9)*(0.6 + 0.6*lamp);
+
+    // The sand. The picture holds how much sand lies at each place; each pixel-sized cell shows a
+    // grain or does not, by lot, so a thick heap is solid and a thin scatter is separate grains.
+    float heap = tex2D(sampler_main, uv).x;
+    float2 cell = floor(uv*texsize.xy/1.6);
+    float grain = step(hash21(cell), heap*(0.35 + heap)*1.5)*(0.62 + 0.38*hash21(cell + 3.3));
+    float3 sand = float3(0.95, 0.88, 0.72)*(0.55 + 0.60*lamp) + tint*0.06;
+    float3 col = plate;
+    col = lerp(col, sand, grain);
+
+    // The plate's edge.
+    float edge = smoothstep(0.500, 0.488, abs(p.y))*smoothstep(q10, q10 - 0.012, abs(p.x));
+    ret = col*(0.35 + 0.65*edge);
+}

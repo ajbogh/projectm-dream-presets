@@ -1,0 +1,426 @@
+Active Sleep
+
+A nightmare seen from the outside, on the skin of a sleeping octopus. See notes/Active Sleep.md
+for why.
+
+The whole screen is skin, close up. It is covered in pigment sacs (chromatophores) in three
+layers: small yellow ones, middling red-brown ones and large near-black ones, the colours of the
+real pigment. Each sac is a disc that is pulled open or let shrink to a pinprick.
+
+The music is the dream, and the pattern on the skin is made of the sound and nothing else. The
+feedback buffer is not a picture: it is how strongly each place on the skin is being told to
+show, one colour channel for each pigment layer (red for the dark sacs, green for the red-brown,
+blue for the yellow). Two things are written into it every frame.
+
+The first is a flock. Four soft patches of activity circle a centre that wanders over the skin,
+the way the flock does in Murmuration. One carries the bass into the dark layer, one the middle
+into the red-brown, one the treble into the yellow, and the fourth a mix, and each is written
+only as strongly as its part of the sound is sounding at that moment. Loud music pulls them
+into a tight, fast knot; quiet music lets them spread and slow. Treble lifts the centre and
+bass lowers it.
+
+The second is seven sections. The skin is divided into seven sections side by side, one for
+each of seven bands of the sound, the lowest on the left. When a band stands out from its own
+usual level, colour is written at the edge of its section and carried across the skin as a
+wave: dark for the low bands, red-brown for the middle, yellow for the high. Neighbouring
+sections are fed from opposite edges, so their waves run opposite ways.
+
+Everything written is then stirred by a slow field, so it stretches into ribbons and folds over
+itself, spreading and fading within a second or two, the way activity spreads through tissue.
+Nothing on the skin has a fixed place or a fixed shape. How strongly anything is written is
+measured against how loud the music has lately been, so when the music dims the skin drains to
+pale, which is quiet sleep. In quiet sleep, any small sound that stands out from the hush starts one soft ring.
+
+Each beat also starts a ring from somewhere on the skin.
+
+The arrival. When the music arrives, at the start of a song or when a quiet passage breaks
+back into a loud one, three dark rings burst from one point in quick succession and the
+breathing races for a few seconds. The first ring is there, at full strength, on the frame the
+sound arrives: nothing is blanked first and nothing fades in. (Earlier builds had a "startle"
+here that closed every sac and flashed the skin pale before the rings. It cut into the music,
+and its rings came a third of a second after the hit, so it read as a reset. It was removed.)
+
+How loud the music is comes from the sound itself: an invisible custom wave adds up the raw
+waveform each frame and hands the total over in reg60 and reg61.
+
+Places on the skin are measured from the middle of the screen in units of the window's width.
+
+q1   how deep the dream is, 0 to 1
+q2   breathing, -1 to 1
+q3   how loud, 0 to 1
+q4 q5 q6   how far the yellow, red-brown and dark layers open
+q7   where the patches are on their circuits, radians
+q8   how strongly the patches are written
+q10  how far the patches circle from their centre
+q11  how far a section carries its waves each frame
+q9 q25 q30 q31   the seven bands' levels, two to a variable
+q12 q13 q14   first ring: where it started (x, y) and its age in seconds (-1: none)
+q15 q16 q17   second ring
+q18 q19 q20   third ring
+q21  age of the arrival burst in seconds (-1: none)
+q22 q23   the centre the patches circle, in screen coordinates (0 to 1, y downwards)
+q27 q28 q29   how strongly the bass, the middle and the treble are sounding just now
+q26  a clock for the stirring and the sheen
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; act = 0; since = 1;
+dei = -1; qt = 5; pvol = 0;
+w0a = -1; w1a = -1; w2a = -1; slot = 0; idle = 0; ilim = 9;
+ty = 0; tr = 0; td = 0; bph = 0; skc = 0;
+fx = 0.5; fy = 0.5; fph = 0; tilt = 0; pb = 0; pm = 0; pt = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume, measured against the loudest the music has been lately.
+vol = reg60/max(reg61, 1);
+reg60 = 0; reg61 = 0;
+vols = vols + (vol - vols)*0.03;
+// The mark follows a smoothed level, so that one spiky frame cannot set it.
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+
+// A beat is a hit in the bass, the middle, the treble or the whole sound.
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+since = if(beat, 0, since);
+
+// How deep the dream is follows the loudness, gradually both ways.
+target = min(max((loud - 0.22)/0.45, 0), 1);
+act = act + (target - act)*0.012;
+
+// The arrival: the sound comes in loud after at least a second and a half of quiet (or at the
+// very start). It is judged on this frame's raw level, with the frame before as a check against
+// a single stray spike, so the rings start within a frame of the sound.
+qt = if(below(rel, 0.30), qt + dt, qt);
+trig = above(min(vol, pvol), mark*0.40)*above(qt, 1.5)*below(dei, -0.5);
+pvol = vol;
+qt = if(trig, 0, qt);
+// Only lasting loudness ends a quiet spell; one loud frame must not, or the arrival is missed.
+qt = if(above(loud, 0.4), 0, qt);
+dei = if(trig, 0, if(above(dei, -0.5), dei + dt, -1));
+dei = if(above(dei, 6), -1, dei);
+tx = if(trig, rand(1000)/1000 - 0.5, tx);
+tyy = if(trig, rand(1000)/1900 - 0.26, tyy);
+
+// A ring starts on each beat. In quiet sleep one starts on any small sound that stands out from
+// the hush, at most one every 1.2 s.
+idle = idle + dt;
+flash = below(act, 0.1)*above(idle, 1.2)*above(vol, vols*2.5 + 0.00003);
+idle = if(flash, 0, idle);
+spawn = max(beat*above(act, 0.1), flash)*(1 - above(dei, -0.5)*below(dei, 0.6));
+ns = slot + 1;
+ns = if(above(ns, 2.5), 0, ns);
+slot = if(spawn, ns, slot);
+s0 = spawn*equal(slot, 0); s1 = spawn*equal(slot, 1); s2 = spawn*equal(slot, 2);
+w0a = if(s0, 0, if(above(w0a, -0.5), w0a + dt, -1)); w0a = if(above(w0a, 5), -1, w0a); w0a = if(trig, 0, w0a);
+w1a = if(s1, 0, if(above(w1a, -0.5), w1a + dt, -1)); w1a = if(above(w1a, 5), -1, w1a); w1a = if(trig, -0.16, w1a);
+w2a = if(s2, 0, if(above(w2a, -0.5), w2a + dt, -1)); w2a = if(above(w2a, 5), -1, w2a); w2a = if(trig, -0.32, w2a);
+w0x = if(s0, rand(1000)/1000 - 0.5, w0x); w0y = if(s0, rand(1000)/1900 - 0.26, w0y);
+w0x = if(trig, tx, w0x); w0y = if(trig, tyy, w0y);
+w1x = if(s1, rand(1000)/1000 - 0.5, w1x); w1y = if(s1, rand(1000)/1900 - 0.26, w1y);
+w1x = if(trig, tx, w1x); w1y = if(trig, tyy, w1y);
+w2x = if(s2, rand(1000)/1000 - 0.5, w2x); w2y = if(s2, rand(1000)/1900 - 0.26, w2y);
+w2x = if(trig, tx, w2x); w2y = if(trig, tyy, w2y);
+
+// Which layers open: treble the yellow, the middle the red-brown, bass the dark.
+ty = ty + (min(treb, 1.6)/1.6 - ty)*0.15;
+tr = tr + (min(mid, 1.6)/1.6 - tr)*0.15;
+td = td + (min(bass, 1.6)/1.6 - td)*0.15;
+
+// Breathing races after an arrival and slows again.
+bph = bph + dt*(0.85 + 1.5*act + if(above(dei, -0.5), 6*exp(-dei/1.6), 0));
+skc = skc + dt*(0.3 + act);
+
+writes = 1;
+
+q1 = act;
+q2 = sin(bph);
+q3 = loud;
+q4 = 0.60 + 0.60*ty;
+q5 = 0.55 + 0.70*tr;
+q6 = 0.45 + 0.85*td;
+// The flock of activity. Its centre wanders by itself, lifted by treble and lowered by bass.
+tilt = tilt*0.98 + 0.02*min(max(treb_att - bass_att, -1), 1);
+cx0 = 0.5 + 0.24*sin(time*0.13) + 0.10*sin(time*0.31 + 1.0);
+cy0 = 0.5 + 0.17*sin(time*0.17 + 2.0) - 0.14*tilt;
+fx = fx + (cx0 - fx)*0.02;
+fy = fy + (cy0 - fy)*0.02;
+fph = fph + dt*(0.35 + 1.1*loud);
+// How strongly each part of the sound is sounding just now: up at once on a hit, down slowly.
+npb = min(max(bass - 0.55, 0)*1.1, 1.3);
+pb = pb + (npb - pb)*if(above(npb, pb), 0.35, 0.05);
+npm = min(max(mid - 0.55, 0)*1.1, 1.3);
+pm = pm + (npm - pm)*if(above(npm, pm), 0.35, 0.05);
+npt = min(max(treb - 0.55, 0)*1.1, 1.3);
+pt = pt + (npt - pt)*if(above(npt, pt), 0.35, 0.05);
+q7 = fph;
+q8 = WAVEGAIN*min(rel*1.3, 1)*writes;
+q22 = fx; q23 = fy;
+q27 = pb; q28 = pm; q29 = pt;
+// Seven bands of the spectrum, low to high, each measured against its own usual level, so a
+// band counts when it stands out and not merely because it is always loud.
+e0 = gmegabuf(10)/max(gmegabuf(20), 1); gmegabuf(10) = 0; gmegabuf(20) = 0;
+u0 = u0 + (e0 - u0)*0.01;
+e1 = gmegabuf(11)/max(gmegabuf(21), 1); gmegabuf(11) = 0; gmegabuf(21) = 0;
+u1 = u1 + (e1 - u1)*0.01;
+e2 = gmegabuf(12)/max(gmegabuf(22), 1); gmegabuf(12) = 0; gmegabuf(22) = 0;
+u2 = u2 + (e2 - u2)*0.01;
+e3 = gmegabuf(13)/max(gmegabuf(23), 1); gmegabuf(13) = 0; gmegabuf(23) = 0;
+u3 = u3 + (e3 - u3)*0.01;
+e4 = gmegabuf(14)/max(gmegabuf(24), 1); gmegabuf(14) = 0; gmegabuf(24) = 0;
+u4 = u4 + (e4 - u4)*0.01;
+e5 = gmegabuf(15)/max(gmegabuf(25), 1); gmegabuf(15) = 0; gmegabuf(25) = 0;
+u5 = u5 + (e5 - u5)*0.01;
+e6 = gmegabuf(16)/max(gmegabuf(26), 1); gmegabuf(16) = 0; gmegabuf(26) = 0;
+u6 = u6 + (e6 - u6)*0.01;
+ubar = (u0 + u1 + u2 + u3 + u4 + u5 + u6)/7;
+gate = SECGAIN*min(rel*1.3, 1)*writes;
+n0 = min(max(e0/(u0 + 0.25*ubar + 0.000001) - 0.45, 0)*1.1, 1.2);
+l0 = l0 + (n0 - l0)*if(above(n0, l0), 0.5, 0.10);
+g0 = min(l0*gate, 1.25);
+n1 = min(max(e1/(u1 + 0.25*ubar + 0.000001) - 0.45, 0)*1.1, 1.2);
+l1 = l1 + (n1 - l1)*if(above(n1, l1), 0.5, 0.10);
+g1 = min(l1*gate, 1.25);
+n2 = min(max(e2/(u2 + 0.25*ubar + 0.000001) - 0.45, 0)*1.1, 1.2);
+l2 = l2 + (n2 - l2)*if(above(n2, l2), 0.5, 0.10);
+g2 = min(l2*gate, 1.25);
+n3 = min(max(e3/(u3 + 0.25*ubar + 0.000001) - 0.45, 0)*1.1, 1.2);
+l3 = l3 + (n3 - l3)*if(above(n3, l3), 0.5, 0.10);
+g3 = min(l3*gate, 1.25);
+n4 = min(max(e4/(u4 + 0.25*ubar + 0.000001) - 0.45, 0)*1.1, 1.2);
+l4 = l4 + (n4 - l4)*if(above(n4, l4), 0.5, 0.10);
+g4 = min(l4*gate, 1.25);
+n5 = min(max(e5/(u5 + 0.25*ubar + 0.000001) - 0.45, 0)*1.1, 1.2);
+l5 = l5 + (n5 - l5)*if(above(n5, l5), 0.5, 0.10);
+g5 = min(l5*gate, 1.25);
+n6 = min(max(e6/(u6 + 0.25*ubar + 0.000001) - 0.45, 0)*1.1, 1.2);
+l6 = l6 + (n6 - l6)*if(above(n6, l6), 0.5, 0.10);
+g6 = min(l6*gate, 1.25);
+q10 = 0.20 - 0.09*loud;
+q11 = 0.0028 + 0.0028*loud;
+// The seven levels go to the shader two to a variable: a whole number of fiftieths, plus a fraction.
+q9 = int(g0*50) + g1/1.3*0.9;
+q25 = int(g2*50) + g3/1.3*0.9;
+q30 = int(g4*50) + g5/1.3*0.9;
+q31 = int(g6*50);
+
+q12 = w0x; q13 = w0y; q14 = w0a;
+q15 = w1x; q16 = w1y; q17 = w1a;
+q18 = w2x; q19 = w2y; q20 = w2a;
+q21 = dei;
+q26 = skc;
+
+zoom = 1; rot = 0; warp = 0; dx = 0; dy = 0;
+
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg60 = reg60 + abs(value1) + abs(value2);
+reg61 = reg61 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+[shape0]
+sides=24
+additive=1
+[shape0_per_frame]
+// The bass, into the dark layer.
+an = q7*0.90;
+x = q22 + q10*1.5*cos(an);
+y = 1 - (q23 + q10*0.75*sin(an*1.3));
+rad = 0.085 + 0.090*(1 - q3);
+r = 1; g = 0.15; b = 0; a = q8*q27;
+r2 = 1; g2 = 0.15; b2 = 0; a2 = 0;
+border_a = 0;
+
+[shape1]
+sides=24
+additive=1
+[shape1_per_frame]
+// The middle, into the red-brown layer.
+an = q7*1.15 + 1.7;
+x = q22 + q10*1.3*cos(an);
+y = 1 - (q23 + q10*0.80*sin(an*0.8 + 1.0));
+rad = 0.075 + 0.085*(1 - q3);
+r = 0; g = 1; b = 0.2; a = q8*q28;
+r2 = 0; g2 = 1; b2 = 0.2; a2 = 0;
+border_a = 0;
+
+[shape2]
+sides=24
+additive=1
+[shape2_per_frame]
+// The treble, into the yellow layer.
+an = -q7*0.75 + 3.4;
+x = q22 + q10*1.9*cos(an);
+y = 1 - (q23 + q10*0.65*sin(an*1.6 + 2.0));
+rad = 0.070 + 0.076*(1 - q3);
+r = 0; g = 0.1; b = 1; a = q8*q29;
+r2 = 0; g2 = 0.1; b2 = 1; a2 = 0;
+border_a = 0;
+
+[shape3]
+sides=24
+additive=1
+[shape3_per_frame]
+// A mix of all three.
+an = q7*1.40 + 5.1;
+x = q22 + q10*0.8*cos(an);
+y = 1 - (q23 + q10*0.55*sin(an*1.1 + 3.0));
+rad = 0.090 + 0.095*(1 - q3);
+r = q27; g = q28; b = q29; a = q8*0.7;
+r2 = q27; g2 = q28; b2 = q29; a2 = 0;
+border_a = 0;
+
+[wave1]
+samples=512
+bSpectrum=1
+bDrawThick=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.30000
+
+[wave1_per_point]
+// This wave draws nothing. It sorts the spectrum into seven bands for the per-frame code.
+bk = int(sqrt(sample)*6.999);
+gmegabuf(10 + bk) = gmegabuf(10 + bk) + value1;
+gmegabuf(20 + bk) = gmegabuf(20 + bk) + 1;
+x = -1;
+y = -1;
+a = 0;
+
+[warp]
+shader_body
+{
+    // What was written is stirred by a slow field, so it stretches into ribbons and folds over
+    // itself, spreading and fading.
+    float2 stir = tex2D(sampler_noise_lq, uv_orig*0.045 + float2(q26*0.011, -q26*0.007)).xy
+                - tex2D(sampler_noise_lq, uv_orig*0.045 + float2(0.37 - q26*0.008, 0.61 + q26*0.009)).xy;
+    // Each section carries what is written at its edge across the skin, and neighbouring
+    // sections run opposite ways.
+    float section = min(floor(uv_orig.x*7.0), 6.0);
+    float way = 1.0 - 4.0*frac(section*0.5);
+    float2 from_uv = uv_orig + stir*(0.010 + 0.010*q3) - float2(0.0, way*q11);
+    float2 inside = step(0.0, from_uv)*step(from_uv, 1.0);
+    ret = (tex2D(sampler_main, from_uv).xyz*0.80 + GetBlur1(from_uv)*0.20)*0.990*inside.x*inside.y;
+    ret -= 0.0015;
+
+    // Each section's band is written in a strip along the edge it is fed from: dark for the
+    // low bands, red-brown for the middle, yellow for the high.
+    float level = floor(q9)/50.0;
+    if (section > 0.5) level = frac(q9)/0.9*1.3;
+    if (section > 1.5) level = floor(q25)/50.0;
+    if (section > 2.5) level = frac(q25)/0.9*1.3;
+    if (section > 3.5) level = floor(q30)/50.0;
+    if (section > 4.5) level = frac(q30)/0.9*1.3;
+    if (section > 5.5) level = floor(q31)/50.0;
+    float fed = lerp(1.0 - smoothstep(0.0, 0.045, uv_orig.y), smoothstep(0.955, 1.0, uv_orig.y), step(way, 0.0));
+    float dark = max(1.0 - section/2.5, 0.0);
+    float yellow = max((section - 3.5)/2.5, 0.0);
+    ret += float3(dark, 1.0 - dark - yellow, yellow)*level*fed*0.10;
+}
+
+[comp]
+float hash1(float2 c, float seed)
+{
+    return frac(sin(dot(c, float2(12.9898, 78.233)) + seed)*43758.5453);
+}
+
+float2 turn(float2 v, float a)
+{
+    float c = cos(a);
+    float s = sin(a);
+    return float2(c*v.x - s*v.y, s*v.x + c*v.y);
+}
+
+// One wave: a ring spreading from where it started, sharp at the front and fading behind.
+float ripple(float2 c, float2 from, float age)
+{
+    // It starts already a little open, so it can be seen on the frame it begins.
+    float behind = age*0.42 + 0.03 - length(c - from);
+    return step(0.0, age)*step(0.0, behind)*exp(-behind/0.10)*exp(-age/1.5);
+}
+
+// How much each layer at "c" is asked to show (yellow, red-brown, dark): what the sound has
+// written there, and the rings crossing it.
+float3 shown(float2 c)
+{
+    float2 at = float2(c.x + 0.5, 0.5 - c.y/aspect.y);
+    float3 told = tex2D(sampler_main, at).xyz*0.45 + GetBlur1(at)*1.25;
+    // Yellow opens wherever anything shows; red-brown under the dark; dark only for the bass.
+    told *= float3(1.6, 1.8, 1.8);
+    float3 dream = float3(told.z + 0.7*told.y + 0.55*told.x, told.y + 0.6*told.x, told.x);
+
+    float rings = ripple(c, float2(q12, q13), q14) + ripple(c, float2(q15, q16), q17)
+                + ripple(c, float2(q18, q19), q20);
+
+    // The rings of an arrival are stronger than a beat's.
+    rings *= 0.75 + 1.05*step(0.0, q21)*exp(-max(q21, 0.0)/2.0);
+    return dream + saturate(float3(rings*1.5, rings*1.5 - 0.30, rings*1.7 - 0.75));
+}
+
+// One layer of sacs. Returns how much of this pixel a sac covers, and how far open that sac is.
+float2 sacs(float2 p, float cells, float lean, float seed, float3 pick, float drive)
+{
+    float2 g = turn(p, lean)*cells;
+    float2 home = floor(g);
+    float edge = max(0.05, 1.6*cells*texsize.z);
+    float2 best = float2(0.0, 0.0);
+    for (int j = -1; j <= 1; j++)
+    {
+        for (int i = -1; i <= 1; i++)
+        {
+            float2 cell = home + float2(i, j);
+            float h = hash1(cell, seed);
+            float2 at = cell + 0.5 + (float2(hash1(cell, seed + 3.1), hash1(cell, seed + 7.7)) - 0.5)*0.55;
+            float2 where = turn(at/cells, -lean);
+            float a = saturate(dot(shown(where), pick)*drive);
+            float2 d = g - at;
+            float wobble = 1.0 + 0.07*sin(atan2(d.y, d.x)*3.0 + h*20.0);
+            float r = (0.065 + 0.50*a)*(0.85 + 0.30*h);
+            float cover = 1.0 - smoothstep(r - edge, r, length(d)*wobble);
+            if (cover > best.x) best = float2(cover, a);
+        }
+    }
+    return best;
+}
+
+shader_body
+{
+    // Measured from the middle in units of the window's width, and breathing.
+    float2 p = float2(uv.x - 0.5, (0.5 - uv.y)*aspect.y)*(1.0 - 0.011*q2);
+
+    // The pale skin under the pigment, with a faint sheen that shifts.
+    float3 grain = tex2D(sampler_noise_lq, p*1.9).xyz;
+    float3 sheen_at = tex2D(sampler_noise_lq, p*0.028 + float2(q26*0.0015, -q26*0.0011)).xyz;
+    float3 sheen = 0.5 + 0.5*cos(6.28318*(sheen_at.x*0.55 + float3(0.0, 0.33, 0.67)));
+    float3 col = float3(0.71, 0.69, 0.66)*(0.95 + 0.07*grain.x) + (sheen - 0.5)*0.040;
+    col *= 1.0 + 0.02*q2;
+    col *= 1.0 - 1.15*dot(p, p);
+
+    // Yellow underneath, red-brown over it, dark on top. A sac is dense and dark when shut,
+    // and thinner and lighter when pulled open.
+    float2 y = sacs(p, 92.0, 0.31, 11.0, float3(1.0, 0.0, 0.0), q4);
+    col = lerp(col, lerp(float3(0.52, 0.34, 0.07), float3(0.84, 0.62, 0.17), y.y), y.x*lerp(0.90, 0.72, y.y));
+    float2 r = sacs(p, 64.0, -0.47, 23.0, float3(0.0, 1.0, 0.0), q5);
+    col = lerp(col, lerp(float3(0.34, 0.09, 0.05), float3(0.60, 0.20, 0.11), r.y), r.x*lerp(0.92, 0.82, r.y));
+    float2 k = sacs(p, 46.0, 0.12, 37.0, float3(0.0, 0.0, 1.0), q6);
+    col = lerp(col, lerp(float3(0.07, 0.035, 0.03), float3(0.20, 0.11, 0.08), k.y), k.x*lerp(0.94, 0.92, k.y));
+
+    ret = col;
+}

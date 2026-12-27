@@ -1,0 +1,210 @@
+// Hollow
+//
+// This one is not my dream. It is the user's recurring nightmare, as they told it to me on
+// 2026-12-23, and my part is only how to show it. See notes/Hollow.md.
+//
+// The dream: pitch black. A hole in the ground, its edge no different from the ground around it:
+// the same roots and rotten wood, turned over the lip and going down. The dreamer is compelled
+// to go in, and pushes deeper and deeper into a passage that is tight, dark and has no end.
+// (There was a tree here in the first builds. The user does not remember one. It was removed.)
+//
+// What the music does:
+//   The music is the dream. While it sounds, the dream runs; when it stops, the dreamer wakes
+//   and the picture goes out. When it comes back, the dream starts again at the mouth of the
+//   hole, as a recurring dream does.
+//   Each beat is one push forward. Pushes alternate sides, as shoulders do in a crawl.
+//   Bass tightens the passage. The middle of the sound is how much can be seen of the walls.
+//   Treble lights the foxfire: the faint green glow of fungus in rotten wood, the only light.
+//
+// The passage is drawn so that its far end is always black and always the same distance away.
+//
+// q1  how far the dreamer has crawled        q2  how tight the passage is
+// q3  how far in (0 at the mouth, 1 inside)   q4  how far awake (1: picture out)
+// q5  how much of the walls can be seen      q6  twist of the passage
+// q7 q8  where the passage leads, on screen  q9  foxfire
+// q10 loudness
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; since = 1;
+inn = 0; wake = 1; trav = 0; push = 0; side = 1; sway = 0; sqz = 0; see = 0; fox = 0; stay = 0; qt = 5;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume, measured against the loudest the music has been lately.
+vol = reg70/max(reg71, 1);
+reg70 = 0; reg71 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+since = if(beat, 0, since);
+
+// The end: a second and a half without music and the light goes over two seconds.
+// It comes back quickly when the music does.
+quiet = below(loud, 0.12)*below(rel, 0.2);
+qt = if(quiet, qt + dt, 0);
+wake = if(above(qt, 1.5), min(wake + dt/2, 1), max(wake - dt/0.4, 0));
+
+// Once fully awake, the next dream starts again at the mouth of the hole.
+out = above(wake, 0.99);
+inn = if(out, 0, inn);
+trav = if(out, 0, trav);
+stay = if(out, 0, stay + dt);
+
+// Two seconds looking at the hole, then drawn in. Louder music draws faster.
+inn = min(inn + dt*above(stay, 2)*(0.09 + 0.12*loud), 1);
+
+// Each beat is a push forward, from alternate sides.
+push = push*pow(0.5, dt/0.20);
+push = if(beat, 1, push);
+side = if(beat, -side, side);
+sway = sway + (side - sway)*0.07;
+trav = trav + dt*(0.03 + 0.08*loud + 0.75*push*(0.3 + 0.7*loud))*inn;
+
+// Bass tightens the passage: at once on a hit, easing slowly.
+nb = min(max(bass - 0.6, 0), 1.2);
+sqz = sqz + (nb - sqz)*if(above(nb, sqz), 0.30, 0.04);
+see = see + (min(mid, 1.6)/1.6 - see)*0.10;
+nf = min(max(treb - 0.5, 0)*1.1, 1.2);
+fox = fox + (nf - fox)*if(above(nf, fox), 0.35, 0.06);
+
+q1 = trav;
+q2 = 0.30 + 0.15*sqz;
+q3 = inn;
+q4 = wake;
+q5 = see;
+q6 = 0.7*sin(time*0.05) + trav*0.04;
+q7 = 0.055*sin(trav*0.31) + 0.035*sway;
+q8 = 0.035*sin(trav*0.23 + 1.0);
+q9 = fox;
+q10 = loud;
+
+zoom = 1; rot = 0; warp = 0; dx = 0; dy = 0;
+
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg70 = reg70 + abs(value1) + abs(value2);
+reg71 = reg71 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+[comp]
+float hash3(float3 c)
+{
+    return frac(sin(dot(c, float3(127.1, 311.7, 74.7)))*43758.5453);
+}
+
+float vn(float3 c)
+{
+    float3 i = floor(c);
+    float3 f = frac(c);
+    f = f*f*(3.0 - 2.0*f);
+    float a = lerp(lerp(hash3(i), hash3(i + float3(1.0, 0.0, 0.0)), f.x),
+                   lerp(hash3(i + float3(0.0, 1.0, 0.0)), hash3(i + float3(1.0, 1.0, 0.0)), f.x), f.y);
+    float b = lerp(lerp(hash3(i + float3(0.0, 0.0, 1.0)), hash3(i + float3(1.0, 0.0, 1.0)), f.x),
+                   lerp(hash3(i + float3(0.0, 1.0, 1.0)), hash3(i + float3(1.0, 1.0, 1.0)), f.x), f.y);
+    return lerp(a, b, f.z);
+}
+
+float fbm(float3 c)
+{
+    float total = 0.0;
+    float amp = 0.5;
+    for (int k = 0; k < 4; k++)
+    {
+        total += amp*vn(c);
+        c = c*2.03 + float3(17.0, 5.0, 9.0);
+        amp *= 0.5;
+    }
+    return total/0.9375;
+}
+
+// The passage, looking along it. "d" is measured from where it leads; the middle is the far
+// end, which is never reached.
+float3 passage(float2 d, float th, float woodlight, float mouth)
+{
+    float r = length(d);
+    float2 dr = float2(cos(th), sin(th));
+    // The passage is not curve: roots and rot push its walls in and out.
+    float z0 = q2/max(r, 0.004);
+    float bulge = fbm(float3(dr*1.2, z0*0.5 + q1*0.5));
+    float rr = r*(0.68 + 0.64*bulge);
+    // Outside the mouth the same wall carries on, turned over the lip and out across the ground:
+    // the outside is the inside wrapped over.
+    float over = max(rr - mouth, 0.0);
+    float outside = smoothstep(0.0, 0.10*mouth, over);
+    float z = q2/max(min(rr, mouth), 0.004) - q2*over/(mouth*mouth);
+    // Along the passage, things are closer together than around it, or the walls smear into streaks.
+    float zt = (z + q1)*4.0;
+    float tw = th + q6 + z*0.12;
+    float2 dw = float2(cos(tw), sin(tw));
+
+    float fibre = fbm(float3(dw*7.0, zt*0.35));
+    float grain = vn(float3(dw*26.0, zt*0.8));
+    float rootn = fbm(float3(dw*2.2 + 11.0, zt*0.45));
+    float root = pow(saturate(1.0 - abs(2.0*rootn - 1.0)*2.4), 2.0);
+    float rot = smoothstep(0.52, 0.72, fbm(float3(dw*4.0 + 3.0, zt*0.4 + 40.0)));
+
+    float3 wood = lerp(float3(0.15, 0.085, 0.04), float3(0.42, 0.27, 0.13), fibre);
+    wood *= 0.50 + 0.70*grain;
+    wood = lerp(wood, float3(0.52, 0.38, 0.22), root*0.65);
+    wood *= 1.0 - 0.75*rot;
+
+    // Light does not reach far.
+    float lit = exp(-z*(0.95 - 0.30*q5))*(0.50 + 0.70*q5);
+    // Outside there is no light but what comes out of the hole.
+    float glow = exp(-over/(0.55*mouth));
+    float3 dim = float3(0.050, 0.058, 0.072) + float3(0.08, 0.34, 0.19)*glow*glow*(0.25 + 0.75*q9);
+    float3 c = wood*lerp(float3(1.0, 1.0, 1.0)*lit*1.7*woodlight, dim*2.2, outside);
+    // The lip is where the wall turns away.
+    c *= 1.0 - 0.55*exp(-abs(rr - mouth)/(0.05*mouth))*(1.0 - woodlight);
+
+    // Foxfire: its points can be seen further in than the walls can, which is how the dreamer
+    // knows the passage goes on.
+    float colony = vn(float3(dw*13.0, zt*1.6 + 7.0));
+    float area = fbm(float3(dw*5.0 + 20.0, zt*0.7 + 3.0));
+    // Each colony has a bright heart and a wide soft edge; whole patches of wall glow faintly.
+    float heart = pow(saturate((colony - 0.60)/0.40), 2.5);
+    float halo = pow(saturate((colony - 0.32)/0.68), 1.6)*smoothstep(0.30, 0.62, area);
+    float reach = exp(-max(z, 0.0)*0.30)*(0.35 + 0.65*rot + 0.3*woodlight)*(1.0 - 0.75*outside)*lerp(1.0, glow, outside);
+    c += (float3(0.35, 1.00, 0.58)*heart*1.9 + float3(0.04, 0.50, 0.27)*halo*1.1)*(0.10 + 0.95*q9)*reach;
+    return c;
+}
+
+shader_body
+{
+    float2 p = float2(uv.x - 0.5, (0.5 - uv.y)*aspect.y);
+    float e = q3*q3*(3.0 - 2.0*q3);
+    float zm = exp(e*5.5);
+    float2 hs = lerp(float2(0.0, -0.02), float2(q7, q8), e);
+    float2 d = p - hs;
+    float th = atan2(d.y, d.x);
+
+    // The mouth: a little taller than wide, ragged. It grows until it is all there is.
+    float rim = 0.075*(0.80 + 0.45*vn(float3(cos(th)*1.7, sin(th)*1.7, 3.0)));
+    float fit = max(1.0, 0.62/(0.075*zm));
+    float3 col = passage(d*fit*float2(1.30, 1.0), th, smoothstep(0.12, 0.65, e)*(1.0 - q4), rim*zm*fit);
+
+    col *= 1.0 - 0.9*dot(p, p);
+    // At the end the walls go first and the foxfire last.
+    col *= 1.0 - q4*q4;
+    ret = col;
+}

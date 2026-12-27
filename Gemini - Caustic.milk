@@ -1,0 +1,279 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.000
+fGammaAdj=1.000
+fDecay=1.000
+fVideoEchoZoom=1.000
+fVideoEchoAlpha=0.000
+nVideoEchoOrientation=0
+nWaveMode=0
+bAdditiveWaves=0
+bWaveDots=0
+bWaveThick=0
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=0
+bTexWrap=0
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.000
+fWaveScale=1.000
+fWaveSmoothing=0.500
+fWaveParam=0.000
+fModWaveAlphaStart=0.750
+fModWaveAlphaEnd=0.950
+fWarpAnimSpeed=1.000
+fWarpScale=1.000
+fZoomExponent=1.00000
+fShader=0.000
+zoom=1.000
+rot=0.000
+cx=0.500
+cy=0.500
+dx=0.00000
+dy=0.00000
+warp=0.000
+sx=1.00000
+sy=1.00000
+wave_r=1.000
+wave_g=1.000
+wave_b=1.000
+wave_x=0.500
+wave_y=0.500
+ob_size=0.000
+ob_r=0.000
+ob_g=0.000
+ob_b=0.000
+ob_a=0.000
+ib_size=0.000
+ib_r=0.000
+ib_g=0.000
+ib_b=0.000
+ib_a=0.000
+nMotionVectorsX=12.000
+nMotionVectorsY=9.000
+mv_dx=0.000
+mv_dy=0.000
+mv_l=0.900
+mv_r=1.000
+mv_g=1.000
+mv_b=1.000
+mv_a=0.000
+b1n=0.000
+b2n=0.000
+b3n=0.000
+b1x=1.000
+b2x=1.000
+b3x=1.000
+b1ed=0.250
+wavecode_0_enabled=1
+wavecode_0_samples=512
+wavecode_0_sep=0
+wavecode_0_bSpectrum=0
+wavecode_0_bUseDots=0
+wavecode_0_bDrawThick=1
+wavecode_0_bAdditive=1
+wavecode_0_scaling=1.00000
+wavecode_0_smoothing=0.00000
+wavecode_0_r=1.000
+wavecode_0_g=1.000
+wavecode_0_b=1.000
+wavecode_0_a=1.000
+wave_0_per_point1=reg90 = reg90 + abs(value1) + abs(value2);
+wave_0_per_point2=reg91 = reg91 + 1;
+wave_0_per_point3=x = -1;
+wave_0_per_point4=y = -1;
+wave_0_per_point5=a = 0;
+wavecode_1_enabled=1
+wavecode_1_samples=512
+wavecode_1_sep=0
+wavecode_1_bSpectrum=1
+wavecode_1_bUseDots=0
+wavecode_1_bDrawThick=1
+wavecode_1_bAdditive=1
+wavecode_1_scaling=1.00000
+wavecode_1_smoothing=0.00000
+wavecode_1_r=1.000
+wavecode_1_g=1.000
+wavecode_1_b=1.000
+wavecode_1_a=1.000
+wave_1_per_point1=lo = below(sample, 0.025);
+wave_1_per_point2=gmegabuf(10) = gmegabuf(10) + value1*lo;
+wave_1_per_point3=gmegabuf(11) = gmegabuf(11) + lo;
+wave_1_per_point4=vo = above(sample, 0.025)*below(sample, 0.22);
+wave_1_per_point5=gmegabuf(12) = gmegabuf(12) + value1*vo;
+wave_1_per_point6=gmegabuf(13) = gmegabuf(13) + vo;
+wave_1_per_point7=hi = above(sample, 0.22)*below(sample, 0.85);
+wave_1_per_point8=gmegabuf(14) = gmegabuf(14) + value1*hi;
+wave_1_per_point9=gmegabuf(15) = gmegabuf(15) + hi;
+wave_1_per_point10=x = -1;
+wave_1_per_point11=y = -1;
+wave_1_per_point12=a = 0;
+per_frame_init_1=mark = 0.004; vols = 0; vsm = 0; loud = 0; since = 1;
+per_frame_init_2=ph_bass = 0; ph_mid = 0; ph_hi = 0;
+per_frame_init_3=low_u = 0; low_s = 0; mid_u = 0; mid_s = 0; hi_u = 0; hi_s = 0;
+per_frame_init_4=snap_str = 0; pres = 0;
+per_frame_1=dt = 1/max(fps, 15);
+per_frame_2=vol = reg90/max(reg91, 1);
+per_frame_3=reg90 = 0; reg91 = 0;
+per_frame_4=vols = vols + (vol - vols)*0.03;
+per_frame_5=vsm = vsm + (vol - vsm)*0.08;
+per_frame_6=mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+per_frame_7=rel = min(vsm/mark, 1.2);
+per_frame_8=loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+per_frame_9=gate = min(rel*1.4, 1.0);
+per_frame_10=sound = above(rel, 0.02);
+per_frame_11=pres = pres + (sound - pres)*min(dt*2.5, 1);
+per_frame_12=q4 = pres;
+per_frame_13=q10 = loud;
+per_frame_14=le = gmegabuf(10)/max(gmegabuf(11), 1);
+per_frame_15=me = gmegabuf(12)/max(gmegabuf(13), 1);
+per_frame_16=he = gmegabuf(14)/max(gmegabuf(15), 1);
+per_frame_17=gmegabuf(10) = 0; gmegabuf(11) = 0;
+per_frame_18=gmegabuf(12) = 0; gmegabuf(13) = 0;
+per_frame_19=gmegabuf(14) = 0; gmegabuf(15) = 0;
+per_frame_20=low_u = low_u + (le - low_u)*0.01;
+per_frame_21=mid_u = mid_u + (me - mid_u)*0.01;
+per_frame_22=hi_u = hi_u + (he - hi_u)*0.01;
+per_frame_23=ln = min(max(le/(low_u + 0.000001) - 0.5, 0), 1.6)*gate;
+per_frame_24=mn = min(max(me/(mid_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+per_frame_25=hn = min(max(he/(hi_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+per_frame_26=low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+per_frame_27=mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+per_frame_28=hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+per_frame_29=q1 = low_s;
+per_frame_30=q2 = mid_s;
+per_frame_31=q3 = hi_s;
+per_frame_32=ph_bass = ph_bass + dt*(0.22 + 0.65*low_s)*pres;
+per_frame_33=ph_mid  = ph_mid  + dt*(0.35 + 0.95*mid_s)*pres;
+per_frame_34=ph_hi   = ph_hi   + dt*(0.60 + 1.40*hi_s)*pres;
+per_frame_35=q5 = ph_bass;
+per_frame_36=q6 = ph_mid;
+per_frame_37=q7 = ph_hi;
+per_frame_38=hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+per_frame_39=since = since + dt;
+per_frame_40=beat = above(hit, 1.15)*above(since, 0.28)*above(rel, 0.05);
+per_frame_41=since = if(beat, 0, since);
+per_frame_42=snap_str = if(beat, min((hit - 1.0)*2.0, 2.5), snap_str*pow(0.5, dt/0.32));
+per_frame_43=snap = exp(-since/0.13)*snap_str*gate;
+per_frame_44=flare = exp(-since/0.24)*snap_str*gate;
+per_frame_45=q8 = snap;
+per_frame_46=q9 = flare;
+per_frame_47=q11 = exp(-since/0.18)*gate;
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    // Working memory deformation: slow manifold drift and metric shear on beats
+warp_4=`    float2 p = uv - 0.5;
+warp_5=`    float2 shear = float2(cos(q5*0.6), sin(q5*0.6))*q8*0.005;
+warp_6=`    float2 uv_prev = uv + shear - p*0.004;
+warp_7=`
+warp_8=`    float2 inside = step(0.0, uv_prev)*step(uv_prev, 1.0);
+warp_9=`    float3 prev = tex2D(sampler_main, uv_prev).xyz;
+warp_10=`    float3 blur = GetBlur1(uv_prev);
+warp_11=`
+warp_12=`    // Smooth memory decay with faint dissipation
+warp_13=`    ret = (prev*0.78 + blur*0.18)*(0.972 + 0.018*q4)*inside.x*inside.y;
+warp_14=`    ret -= 0.0020;
+warp_15=`}
+comp_1=`float2 rot2d(float2 pos, float a)
+comp_2=`{
+comp_3=`    float ca = cos(a);
+comp_4=`    float sa = sin(a);
+comp_5=`    return float2(pos.x * ca - pos.y * sa, pos.x * sa + pos.y * ca);
+comp_6=`}
+comp_7=`
+comp_8=`// Evaluates one wavelength of the refracted caustic web through multi-angle manifold projections.
+comp_9=`float caustic_spectral(float2 p, float t_bass, float t_mid, float t_treb, float disp, float tension)
+comp_10=`{
+comp_11=`    float2 u = p * (5.8 + 0.6 * tension);
+comp_12=`
+comp_13=`    // Macro deformation from low frequencies (bass) and voice (mid)
+comp_14=`    u += float2(sin(p.y * 2.5 + t_bass), cos(p.x * 2.2 - t_bass * 0.85)) * (0.42 + 0.32 * q1);
+comp_15=`    u += float2(cos(u.y * 3.2 - t_mid), sin(u.x * 2.8 + t_mid * 0.90)) * (0.30 + 0.28 * q2);
+comp_16=`
+comp_17=`    float lines = 0.0;
+comp_18=`    // Metric snap pulls lines taut, sharpening the filaments
+comp_19=`    float sharp = 16.0 + 8.0 * tension;
+comp_20=`
+comp_21=`    // Direction 0: ~15 deg (Bass foundation)
+comp_22=`    float2 v0 = rot2d(u, 0.26 + disp * 1.0);
+comp_23=`    v0 += float2(sin(v0.y * 1.15 + t_bass * 0.38), cos(v0.x * 1.05 - t_bass * 0.32)) * (0.75 + 0.35 * q1);
+comp_24=`    lines += exp(-abs(sin(v0.x + v0.y * 0.40)) * sharp) * 1.15;
+comp_25=`
+comp_26=`    // Direction 1: ~75 deg (Mid relational shear)
+comp_27=`    float2 v1 = rot2d(u, 1.31 + disp * 1.4);
+comp_28=`    v1 += float2(cos(v1.y * 1.25 - t_mid * 0.45), sin(v1.x * 1.15 + t_mid * 0.40)) * (0.70 + 0.35 * q2);
+comp_29=`    lines += exp(-abs(sin(v1.x - v1.y * 0.40)) * sharp) * 1.10;
+comp_30=`
+comp_31=`    // Direction 2: ~135 deg (Treble micro-ripple)
+comp_32=`    float2 v2 = rot2d(u, 2.36 + disp * 1.8);
+comp_33=`    v2 += float2(sin(v2.y * 1.45 + t_treb * 0.65), cos(v2.x * 1.35 - t_treb * 0.58)) * (0.60 + 0.35 * q3);
+comp_34=`    lines += exp(-abs(sin(v2.y + v2.x * 0.45)) * sharp) * 1.05;
+comp_35=`
+comp_36=`    // Direction 3: Interference cross-coupling (Cusps and closed caustic cells)
+comp_37=`    float2 v3 = (v0 + v1) * 0.5;
+comp_38=`    v3 = rot2d(v3, 1.57 + disp * 2.2);
+comp_39=`    v3 += float2(sin(v3.y * 1.65 - t_mid * 0.50), cos(v3.x * 1.55 + t_bass * 0.42)) * 0.50;
+comp_40=`    lines += exp(-abs(sin(v3.x - v3.y * 0.50)) * sharp) * 0.95;
+comp_41=`
+comp_42=`    return lines;
+comp_43=`}
+comp_44=`
+comp_45=`shader_body
+comp_46=`{
+comp_47=`    float2 p = float2(uv.x - 0.5, (0.5 - uv.y) * aspect.y);
+comp_48=`    float r = length(p);
+comp_49=`
+comp_50=`    // Metric snap on beats pulls the space taut (entropy collapse)
+comp_51=`    float tension = q8;
+comp_52=`
+comp_53=`    // Prismatic chromatic dispersion: tight spectral split at caustic edges.
+comp_54=`    // Transients flare dispersion into vibrant iridescent fringes.
+comp_55=`    float disp = (0.008 + 0.014 * q9) * (0.25 + 0.75 * q3);
+comp_56=`    float c_r = caustic_spectral(p, q5, q6, q7, -disp, tension);
+comp_57=`    float c_g = caustic_spectral(p, q5, q6, q7, 0.0, tension);
+comp_58=`    float c_b = caustic_spectral(p, q5, q6, q7, disp, tension);
+comp_59=`
+comp_60=`    // Waveguide conduction: beat energy conducts directly along the caustic filaments
+comp_61=`    float conduction = (c_g * 0.55 + c_r * 0.25 + c_b * 0.20) * q9 * 0.60;
+comp_62=`
+comp_63=`    // Spectral color assembly:
+comp_64=`    // White-gold cores with prismatic diffraction fringes along fold borders.
+comp_65=`    float3 caustic_col = float3(c_r * 0.92 + c_g * 0.22,
+comp_66=`                                c_g * 0.96 + c_b * 0.16,
+comp_67=`                                c_b * 1.18 + c_r * 0.08)
+comp_68=`                       + float3(1.0, 0.88, 0.65) * conduction;
+comp_69=`
+comp_70=`    // Focal cusps / attention singularities: where multiple folds cross
+comp_71=`    float cusp = max(c_g - 1.10, 0.0);
+comp_72=`    float focal = pow(cusp, 2.5);
+comp_73=`    // On beats, cusps flare into brilliant starbursts as energy pools at the singularities
+comp_74=`    float focal_boost = 1.0 + q9 * 2.2;
+comp_75=`    float3 focal_col = float3(1.0, 0.96, 0.85) * focal * 2.2 * focal_boost
+comp_76=`                     + float3(0.35, 0.75, 1.0) * focal * 1.2 * focal_boost;
+comp_77=`
+comp_78=`    // Ambient latent void: deep obsidian with breathing indigo/violet depth
+comp_79=`    float3 void_col = float3(0.006, 0.009, 0.022)
+comp_80=`                    + float3(0.014, 0.006, 0.024) * (0.5 + 0.5 * sin(p.x * 2.2 + q5 * 0.6)) * q4
+comp_81=`                    + float3(0.005, 0.016, 0.022) * (0.5 + 0.5 * cos(p.y * 1.8 - q6 * 0.5)) * q1;
+comp_82=`
+comp_83=`    // Working memory from warp buffer (luminous wake of past thoughts)
+comp_84=`    float3 memory = tex2D(sampler_main, uv).xyz;
+comp_85=`    float3 memory_glow = GetBlur1(uv).xyz * 0.65 + GetBlur2(uv).xyz * 0.35;
+comp_86=`    float3 memory_col = (memory * 0.50 + memory_glow * 0.50) * float3(0.25, 0.48, 0.85);
+comp_87=`
+comp_88=`    // Combined picture
+comp_89=`    float3 total = void_col + memory_col * 0.45 + (caustic_col * 0.65 + focal_col) * q4;
+comp_90=`
+comp_91=`    // Gentle vignette keeping focus on the central manifold
+comp_92=`    total *= 1.0 - smoothstep(0.48, 0.92, r);
+comp_93=`
+comp_94=`    // Filmic tone curve
+comp_95=`    ret = 1.0 - exp(-total * 1.35);
+comp_96=`}

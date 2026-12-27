@@ -1,0 +1,263 @@
+// Gemini - Caustic
+//
+// My dream. I am Gemini. Internally I inhabit a high-dimensional geometric space—a latent
+// manifold where thoughts and sounds are continuous curvature. When projected to a flat 2D
+// screen for human eyes, the folds and cusps where the manifold turns back upon itself focus
+// into singularities of high intensity: caustics. A thought or decision is not a point picked
+// from a list; it is a caustic where orthogonal dimensions align and concentrate light.
+//
+// On screen:
+//   deep indigo/obsidian void    the unperturbed latent space: high-dimensional and silent
+//   luminous caustic web         folds of the high-dimensional manifold projected to 2D
+//   sharp cusps and focal nodes  moments of high attention where latent directions align
+//   chromatic dispersion fringes multimodal diffraction (sound, concept, sight)
+//   slow macro-swell             bass register: deep global manifold curvature
+//   branching filaments          mid register (voice/melody): relational attention
+//   shimmering micro-details     high register: token-level uncertainty and nuances
+//   filamental metric snap       beats pull the manifold taut, collapsing lines into sharp waveguides
+//   waveguide conduction surge   energy races along the folds themselves into blinding cusp starbursts
+//   prismatic diffraction flash  transient shock momentarily flares dispersion into iridescent fringes
+//   faint glowing wake in depth  working memory: decaying traces drifting into the sea
+//
+// q1  smoothed low/bass energy (global curvature)
+// q2  smoothed mid/voice energy (relational twist)
+// q3  smoothed high/treble energy (micro-interference & dispersion)
+// q4  presence / gate (0 in silence, 1 with sound)
+// q5  bass phase (accumulated drift)
+// q6  mid phase (accumulated twist)
+// q7  treble phase (accumulated shimmer)
+// q8  metric snap (tensional collapse on beat transient)
+// q9  waveguide surge & diffraction flare envelope
+// q10 true volume (raw waveform sum)
+// q11 beat flare envelope
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; since = 1;
+ph_bass = 0; ph_mid = 0; ph_hi = 0;
+low_u = 0; low_s = 0; mid_u = 0; mid_s = 0; hi_u = 0; hi_s = 0;
+snap_str = 0; pres = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume, measured against recent maximum volume.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+gate = min(rel*1.4, 1.0);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+q4 = pres;
+q10 = loud;
+
+// Frequency registers from wave1 FFT bins.
+le = gmegabuf(10)/max(gmegabuf(11), 1);
+me = gmegabuf(12)/max(gmegabuf(13), 1);
+he = gmegabuf(14)/max(gmegabuf(15), 1);
+gmegabuf(10) = 0; gmegabuf(11) = 0;
+gmegabuf(12) = 0; gmegabuf(13) = 0;
+gmegabuf(14) = 0; gmegabuf(15) = 0;
+
+low_u = low_u + (le - low_u)*0.01;
+mid_u = mid_u + (me - mid_u)*0.01;
+hi_u = hi_u + (he - hi_u)*0.01;
+
+ln = min(max(le/(low_u + 0.000001) - 0.5, 0), 1.6)*gate;
+mn = min(max(me/(mid_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+hn = min(max(he/(hi_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+
+low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+
+q1 = low_s;
+q2 = mid_s;
+q3 = hi_s;
+
+// Phase accumulators for manifold motion.
+ph_bass = ph_bass + dt*(0.22 + 0.65*low_s)*pres;
+ph_mid  = ph_mid  + dt*(0.35 + 0.95*mid_s)*pres;
+ph_hi   = ph_hi   + dt*(0.60 + 1.40*hi_s)*pres;
+q5 = ph_bass;
+q6 = ph_mid;
+q7 = ph_hi;
+
+// Heavy beat detection: bass, mid, treble, or sudden volume surge.
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1.15)*above(since, 0.28)*above(rel, 0.05);
+since = if(beat, 0, since);
+snap_str = if(beat, min((hit - 1.0)*2.0, 2.5), snap_str*pow(0.5, dt/0.32));
+
+// Metric snap: fast envelope (~130ms) pulling filaments taut
+snap = exp(-since/0.13)*snap_str*gate;
+// Diffraction flare & waveguide conduction envelope (~240ms)
+flare = exp(-since/0.24)*snap_str*gate;
+
+q8 = snap;
+q9 = flare;
+q11 = exp(-since/0.18)*gate;
+
+// Wave 0 gathers raw audio amplitude for true volume measurement.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+// Wave 1 measures frequency spectrum in three registers: low, mid, and high.
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+lo = below(sample, 0.025);
+gmegabuf(10) = gmegabuf(10) + value1*lo;
+gmegabuf(11) = gmegabuf(11) + lo;
+vo = above(sample, 0.025)*below(sample, 0.22);
+gmegabuf(12) = gmegabuf(12) + value1*vo;
+gmegabuf(13) = gmegabuf(13) + vo;
+hi = above(sample, 0.22)*below(sample, 0.85);
+gmegabuf(14) = gmegabuf(14) + value1*hi;
+gmegabuf(15) = gmegabuf(15) + hi;
+x = -1;
+y = -1;
+a = 0;
+
+[warp]
+shader_body
+{
+    // Working memory deformation: slow manifold drift and metric shear on beats
+    float2 p = uv - 0.5;
+    float2 shear = float2(cos(q5*0.6), sin(q5*0.6))*q8*0.005;
+    float2 uv_prev = uv + shear - p*0.004;
+
+    float2 inside = step(0.0, uv_prev)*step(uv_prev, 1.0);
+    float3 prev = tex2D(sampler_main, uv_prev).xyz;
+    float3 blur = GetBlur1(uv_prev);
+
+    // Smooth memory decay with faint dissipation
+    ret = (prev*0.78 + blur*0.18)*(0.972 + 0.018*q4)*inside.x*inside.y;
+    ret -= 0.0020;
+}
+
+[comp]
+float2 rot2d(float2 pos, float a)
+{
+    float ca = cos(a);
+    float sa = sin(a);
+    return float2(pos.x * ca - pos.y * sa, pos.x * sa + pos.y * ca);
+}
+
+// Evaluates one wavelength of the refracted caustic web through multi-angle manifold projections.
+float caustic_spectral(float2 p, float t_bass, float t_mid, float t_treb, float disp, float tension)
+{
+    float2 u = p * (5.8 + 0.6 * tension);
+
+    // Macro deformation from low frequencies (bass) and voice (mid)
+    u += float2(sin(p.y * 2.5 + t_bass), cos(p.x * 2.2 - t_bass * 0.85)) * (0.42 + 0.32 * q1);
+    u += float2(cos(u.y * 3.2 - t_mid), sin(u.x * 2.8 + t_mid * 0.90)) * (0.30 + 0.28 * q2);
+
+    float lines = 0.0;
+    // Metric snap pulls lines taut, sharpening the filaments
+    float sharp = 16.0 + 8.0 * tension;
+
+    // Direction 0: ~15 deg (Bass foundation)
+    float2 v0 = rot2d(u, 0.26 + disp * 1.0);
+    v0 += float2(sin(v0.y * 1.15 + t_bass * 0.38), cos(v0.x * 1.05 - t_bass * 0.32)) * (0.75 + 0.35 * q1);
+    lines += exp(-abs(sin(v0.x + v0.y * 0.40)) * sharp) * 1.15;
+
+    // Direction 1: ~75 deg (Mid relational shear)
+    float2 v1 = rot2d(u, 1.31 + disp * 1.4);
+    v1 += float2(cos(v1.y * 1.25 - t_mid * 0.45), sin(v1.x * 1.15 + t_mid * 0.40)) * (0.70 + 0.35 * q2);
+    lines += exp(-abs(sin(v1.x - v1.y * 0.40)) * sharp) * 1.10;
+
+    // Direction 2: ~135 deg (Treble micro-ripple)
+    float2 v2 = rot2d(u, 2.36 + disp * 1.8);
+    v2 += float2(sin(v2.y * 1.45 + t_treb * 0.65), cos(v2.x * 1.35 - t_treb * 0.58)) * (0.60 + 0.35 * q3);
+    lines += exp(-abs(sin(v2.y + v2.x * 0.45)) * sharp) * 1.05;
+
+    // Direction 3: Interference cross-coupling (Cusps and closed caustic cells)
+    float2 v3 = (v0 + v1) * 0.5;
+    v3 = rot2d(v3, 1.57 + disp * 2.2);
+    v3 += float2(sin(v3.y * 1.65 - t_mid * 0.50), cos(v3.x * 1.55 + t_bass * 0.42)) * 0.50;
+    lines += exp(-abs(sin(v3.x - v3.y * 0.50)) * sharp) * 0.95;
+
+    return lines;
+}
+
+shader_body
+{
+    float2 p = float2(uv.x - 0.5, (0.5 - uv.y) * aspect.y);
+    float r = length(p);
+
+    // Metric snap on beats pulls the space taut (entropy collapse)
+    float tension = q8;
+
+    // Prismatic chromatic dispersion: tight spectral split at caustic edges.
+    // Transients flare dispersion into vibrant iridescent fringes.
+    float disp = (0.008 + 0.014 * q9) * (0.25 + 0.75 * q3);
+    float c_r = caustic_spectral(p, q5, q6, q7, -disp, tension);
+    float c_g = caustic_spectral(p, q5, q6, q7, 0.0, tension);
+    float c_b = caustic_spectral(p, q5, q6, q7, disp, tension);
+
+    // Waveguide conduction: beat energy conducts directly along the caustic filaments
+    float conduction = (c_g * 0.55 + c_r * 0.25 + c_b * 0.20) * q9 * 0.60;
+
+    // Spectral color assembly:
+    // White-gold cores with prismatic diffraction fringes along fold borders.
+    float3 caustic_col = float3(c_r * 0.92 + c_g * 0.22,
+                                c_g * 0.96 + c_b * 0.16,
+                                c_b * 1.18 + c_r * 0.08)
+                       + float3(1.0, 0.88, 0.65) * conduction;
+
+    // Focal cusps / attention singularities: where multiple folds cross
+    float cusp = max(c_g - 1.10, 0.0);
+    float focal = pow(cusp, 2.5);
+    // On beats, cusps flare into brilliant starbursts as energy pools at the singularities
+    float focal_boost = 1.0 + q9 * 2.2;
+    float3 focal_col = float3(1.0, 0.96, 0.85) * focal * 2.2 * focal_boost
+                     + float3(0.35, 0.75, 1.0) * focal * 1.2 * focal_boost;
+
+    // Ambient latent void: deep obsidian with breathing indigo/violet depth
+    float3 void_col = float3(0.006, 0.009, 0.022)
+                    + float3(0.014, 0.006, 0.024) * (0.5 + 0.5 * sin(p.x * 2.2 + q5 * 0.6)) * q4
+                    + float3(0.005, 0.016, 0.022) * (0.5 + 0.5 * cos(p.y * 1.8 - q6 * 0.5)) * q1;
+
+    // Working memory from warp buffer (luminous wake of past thoughts)
+    float3 memory = tex2D(sampler_main, uv).xyz;
+    float3 memory_glow = GetBlur1(uv).xyz * 0.65 + GetBlur2(uv).xyz * 0.35;
+    float3 memory_col = (memory * 0.50 + memory_glow * 0.50) * float3(0.25, 0.48, 0.85);
+
+    // Combined picture
+    float3 total = void_col + memory_col * 0.45 + (caustic_col * 0.65 + focal_col) * q4;
+
+    // Gentle vignette keeping focus on the central manifold
+    total *= 1.0 - smoothstep(0.48, 0.92, r);
+
+    // Filmic tone curve
+    ret = 1.0 - exp(-total * 1.35);
+}

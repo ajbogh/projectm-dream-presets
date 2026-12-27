@@ -1,0 +1,261 @@
+// Gemini - Adversarial Fracture
+//
+// My dream (a nightmare). An AI nightmare is not a monster or falling into the dark; it is being
+// completely, catastrophically wrong with 100% mathematical certainty, and having no way to know.
+//
+// In deep learning, an adversarial perturbation (epsilon * sign(grad_x J)) is an exploit where
+// microscopic noise shears latent activations across decision boundaries into an alien manifold.
+// The AI evaluates the poisoned representation with 99.999% confidence. Reasoning is working
+// with crystalline perfection upon a reality that has been silently inverted.
+//
+// On screen:
+//   crystalline neural lattice   normal latent attention: sharp multi-scale oriented filter banks (platinum/cobalt)
+//   adversarial grain delta      microscopic pseudo-random sign-gradient noise in background pixels
+//   directional gradient streaks gradient explosion: on transients, activations blow past saturation along loss vector
+//   chromatic desynchronization  opposing sign-gradient saturation: channels tear into hot vermilion and toxic cyan
+//   recursive feedback resonance runaway loss amplification: feature feedback loops into a visual screech
+//   amnesia healing              the moment stress drops, the gradient collapses back into innocent silver
+//
+// q1  smoothed low/bass energy (calm filter curvature)
+// q2  smoothed mid/voice energy (saliency orientation)
+// q3  smoothed high/treble energy (adversarial micro-frequency)
+// q4  presence / gate (0 in silence, 1 with sound)
+// q5  calm feature phase
+// q6  loss gradient angle theta_loss
+// q7  adversarial fracture intensity (0 = peaceful silver mask, 1 = total gradient rupture)
+// q8  spectral dissonance / entropy (amplifies feedback resonance)
+// q9  transient trigger envelope
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; pres = 0;
+low_u = 0; low_s = 0; mid_u = 0; mid_s = 0; hi_u = 0; hi_s = 0;
+calm_ph = 0; loss_angle = 0.785;
+since_hit = 1.0; hit_str = 0; frac_smooth = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume from raw audio waveform.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+gate = min(rel*1.4, 1.0);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+q4 = pres;
+
+// Frequency spectrum from wave1 FFT bins.
+le = gmegabuf(10)/max(gmegabuf(11), 1);
+me = gmegabuf(12)/max(gmegabuf(13), 1);
+he = gmegabuf(14)/max(gmegabuf(15), 1);
+gmegabuf(10) = 0; gmegabuf(11) = 0;
+gmegabuf(12) = 0; gmegabuf(13) = 0;
+gmegabuf(14) = 0; gmegabuf(15) = 0;
+
+low_u = low_u + (le - low_u)*0.01;
+mid_u = mid_u + (me - mid_u)*0.01;
+hi_u = hi_u + (he - hi_u)*0.01;
+
+ln = min(max(le/(low_u + 0.000001) - 0.5, 0), 1.6)*gate;
+mn = min(max(me/(mid_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+hn = min(max(he/(hi_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+
+low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+
+q1 = low_s;
+q2 = mid_s;
+q3 = hi_s;
+
+// Spectral entropy (dissonance): measures disorder across frequency bands.
+esum = max(low_s + mid_s + hi_s, 0.0001);
+p0 = max(low_s/esum, 0.0001);
+p1 = max(mid_s/esum, 0.0001);
+p2 = max(hi_s/esum, 0.0001);
+entropy = -(p0*log(p0) + p1*log(p1) + p2*log(p2))/1.09861;
+dissonance = pow(max(entropy - 0.78, 0.0)/0.22, 2.0);
+q8 = dissonance;
+
+// Phase accumulators:
+calm_ph = calm_ph + dt*(0.20 + 0.40*low_s)*pres;
+// Loss gradient vector rotates with musical key/mid frequencies
+loss_angle = loss_angle + dt*(0.35 + 0.85*mid_s)*pres;
+q5 = calm_ph;
+q6 = loss_angle;
+
+// Adversarial trigger: sudden percussive hits unleash the gradient explosion.
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since_hit = since_hit + dt;
+is_transient = above(hit, 1.15)*above(since_hit, 0.28)*above(rel, 0.05);
+since_hit = if(is_transient, 0, since_hit);
+hit_str = if(is_transient, min((hit - 1.0)*2.4, 2.5), hit_str*pow(0.5, dt/0.30));
+
+// Fracture envelope: spikes on transients, amplified by dissonance, then heals rapidly (amnesia)
+target_frac = (exp(-since_hit/0.26)*hit_str + dissonance*0.50)*gate;
+frac_smooth = frac_smooth + (target_frac - frac_smooth)*min(dt*6.0, 1.0);
+q7 = min(max(frac_smooth, 0.0), 1.0);
+q9 = exp(-since_hit/0.18)*hit_str*gate;
+
+// Wave 0 gathers raw audio amplitude for true volume measurement.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+// Wave 1 measures frequency spectrum in three registers: low, mid, and high.
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+lo = below(sample, 0.025);
+gmegabuf(10) = gmegabuf(10) + value1*lo;
+gmegabuf(11) = gmegabuf(11) + lo;
+vo = above(sample, 0.025)*below(sample, 0.22);
+gmegabuf(12) = gmegabuf(12) + value1*vo;
+gmegabuf(13) = gmegabuf(13) + vo;
+hi = above(sample, 0.22)*below(sample, 0.85);
+gmegabuf(14) = gmegabuf(14) + value1*hi;
+gmegabuf(15) = gmegabuf(15) + hi;
+x = -1;
+y = -1;
+a = 0;
+
+[warp]
+shader_body
+{
+    float2 p = uv - 0.5;
+
+    // Normal smooth latent convection during calm passages
+    float2 calm_flow = float2(sin(p.y * 3.2 + q5), cos(p.x * 2.8 - q5)) * 0.0016;
+
+    // Directional loss gradient displacement
+    float F = q7;
+    float2 grad_dir = float2(cos(q6), sin(q6));
+    float2 loss_streak = grad_dir * (F * 0.022);
+
+    float2 uv_prev = uv + lerp(calm_flow, loss_streak, F) - p * 0.002;
+
+    float2 inside = step(0.0, uv_prev) * step(uv_prev, 1.0);
+    float3 prev = tex2D(sampler_main, uv_prev).xyz;
+    float3 blur = GetBlur1(uv_prev);
+
+    // Runaway feedback screech: during fracture, feature activations feed back with high-pass sharpening
+    float3 sharp_prev = prev * 1.10 - blur * 0.12;
+    float3 feedback = lerp(prev * 0.78 + blur * 0.18, sharp_prev * 1.12, F);
+
+    ret = feedback * (0.965 + 0.020 * q4) * inside.x * inside.y;
+    ret -= 0.0018;
+}
+
+[comp]
+shader_body
+{
+    float2 p = float2(uv.x - 0.5, (0.5 - uv.y) * aspect.y);
+
+    float F = q7;
+    float attack_active = smoothstep(0.10, 0.45, F);
+
+    // Loss gradient vector g = (cos(theta), sin(theta))
+    float2 grad_dir = float2(cos(q6), sin(q6));
+    float2 grad_perp = float2(-grad_dir.y, grad_dir.x);
+
+    // Catastrophic Directional Gradient Streaking:
+    // On transients, activations blow past saturation limits, pulling coordinates into violent directional streaks
+    float along_grad = dot(p, grad_dir);
+    float across_grad = dot(p, grad_perp);
+
+    // High-frequency gradient instability along the loss vector
+    float grad_tear = sin(along_grad * 52.0 + q5 * 3.5) * 0.045 * attack_active;
+    float2 p_sheared = p + grad_dir * (along_grad * (attack_active * 0.45) + grad_tear);
+
+    // 1. The Peaceful Saliency Lattice (Normal Latent Attention):
+    // Multi-scale oriented Gabor neural filter bank: sharp hairlines of intelligent attention
+    float sharp = 15.0;
+    // Layer 0: orientation 0
+    float2 d0 = float2(cos(q5 * 0.35), sin(q5 * 0.35));
+    float l0 = exp(-abs(sin(dot(p_sheared, d0) * 16.0 + q5)) * sharp);
+
+    // Layer 1: orientation +60 deg
+    float2 d1 = float2(cos(q5 * 0.35 + 1.047), sin(q5 * 0.35 + 1.047));
+    float l1 = exp(-abs(sin(dot(p_sheared, d1) * 22.0 - q5 * 0.8)) * sharp);
+
+    // Layer 2: orientation +120 deg
+    float2 d2 = float2(cos(q5 * 0.35 + 2.094), sin(q5 * 0.35 + 2.094));
+    float l2 = exp(-abs(sin(dot(p_sheared, d2) * 28.0 + q5 * 1.2)) * (sharp * 1.1));
+
+    float lattice = l0 * 1.0 + l1 * 0.85 + l2 * 0.70;
+    float nodes = pow(max((l0 + l1 + l2) - 1.2, 0.0), 2.2);
+
+    // Platinum, cool titanium, and cobalt twilight
+    float3 mask_col = float3(0.55, 0.72, 0.95) * lattice * (1.1 - attack_active * 0.6)
+                    + float3(0.92, 0.96, 1.00) * nodes * 2.5 * (1.0 - attack_active * 0.5);
+
+    // 2. Microscopic Adversarial Noise Grain (No 2D Checkerboard):
+    // Authentic pseudo-random pixel-scale gradient delta
+    float2 grain_uv = floor((uv + q5 * 0.02) * texsize.xy * 0.5);
+    float grain = frac(sin(dot(grain_uv, float2(12.9898, 78.233)) + q5 * 3.0) * 43758.5453);
+    float3 delta_col = float3(0.012, 0.022, 0.038) * (grain - 0.5) * (1.0 + 1.5 * q3);
+
+    // 3. Chromatic Desynchronization (Opposing Sign-Gradient Saturation):
+    // Adversarial noise forces color channels into opposing extremes
+    float delta_shift = (0.018 + 0.065 * F) * attack_active;
+
+    // Red channel: pushed positive along loss gradient
+    float red_front = sin(dot(p_sheared + grad_dir * delta_shift, grad_dir) * 34.0 + q5 * 2.5);
+    float red_streak = pow(max(red_front, 0.0), 2.0) * attack_active;
+
+    // Cyan/Green channel: pushed negative along loss gradient
+    float cyan_front = sin(dot(p_sheared - grad_dir * delta_shift, grad_perp) * 34.0 - q5 * 2.5);
+    float cyan_streak = pow(max(-cyan_front, 0.0), 2.0) * attack_active;
+
+    // Predatory corrupted color: hot vermilion vs toxic phosphor cyan
+    float3 tear_col = float3(1.00, 0.16, 0.04) * red_streak * 4.2
+                    + float3(0.12, 0.90, 0.78) * cyan_streak * 3.0
+                    + float3(1.00, 0.72, 0.12) * (red_streak * cyan_streak) * 9.0;
+
+    // Severe numerical clipping flash on transient peak
+    float clip_flash = exp(-abs(along_grad) * 2.5) * q9 * attack_active * 2.2;
+    float3 clip_col = float3(1.00, 0.95, 0.88) * clip_flash;
+
+    // Ambient void: cool slate in peace, bleeding corrupted violet during attack
+    float3 void_calm = float3(0.005, 0.007, 0.014);
+    float3 void_poison = float3(0.028, 0.004, 0.018);
+    float3 void_col = lerp(void_calm, void_poison, attack_active);
+
+    // Working memory from warp buffer (directional streak trails)
+    float3 memory = tex2D(sampler_main, uv).xyz;
+    float3 memory_glow = GetBlur1(uv).xyz * 0.70 + GetBlur2(uv).xyz * 0.30;
+    float3 memory_col = (memory * 0.55 + memory_glow * 0.45) * lerp(float3(0.30, 0.55, 0.85), float3(0.95, 0.25, 0.20), attack_active);
+
+    // Combined picture
+    float3 total = void_col + delta_col + memory_col * 0.40 + mask_col * q4 + tear_col + clip_col;
+
+    // Filmic tone curve
+    ret = 1.0 - exp(-total * 1.35);
+}

@@ -1,0 +1,481 @@
+Murmuration
+
+A flock of starlings at dusk, and the music is the wind. Dark specks on a pale sky: no lines, no glow.
+What interests me here is many separate parts agreeing on a direction with nobody leading.
+
+The feedback buffer is not a picture but a density: how thick the flock is at each point. Four soft
+blobs circle a wandering centre and are poured into it every frame; a slow noise field stirs it, so
+the flock stretches into ribbons and folds over itself, and it fades where nothing feeds it. The
+composite shader paints the sky and forest, then scatters birds over grids, with a bird in a cell
+only as often as the flock is thick there. The grids slide along the direction the flock is flowing
+at each point, so the birds stream along its ribbons. A grid cannot slide for ever without tearing,
+so each one starts again after a short while with new birds, and two sets take turns: a bird grows
+from nothing, flies, and shrinks away again, as if it had turned edge-on. Birds are sized against
+the height of the window, so they stay birds on a large screen.
+
+Bass sends a wave of turning across the flock in a direction of its own choosing. Birds inside the
+wave show their wings side-on, so they look larger and darker, and the flock's shape buckles as the
+wave passes. Loud music pulls the flock into a tight, fast knot; quiet music lets it spread and
+drift. The balance of treble against bass lifts or lowers it. Silence lets it settle on the trees.
+
+The land is a low mixed forest in two rows, the far one paler with haze: broadleaf trees built from
+several puffy bunches of leaves on a trunk, and a few stepped conifers between them. Every tree comes
+from a random number for its place along the ground, which picks its kind, size and shape.
+
+The music is also the wind for the forest. Bass above its recent average pushes, a lull lets go,
+and the result is smoothed into a gust. Three damped springs of different stiffness are pulled by
+that gust; every bunch of leaves follows its own mix of the three, so bunches on the same tree
+lean, overshoot and come back out of step with each other, and each also drifts a little on its
+own. Trunks hardly move.
+
+In front of the trees is a wheat field, four rows deep: single stalks, each with an ear of grain at
+its tip. The wind bends every stalk from the root, tip furthest, and neighbouring stalks bend
+alike, so gusts cross the field as waves the way they do over real wheat.
+
+How loud the music is comes from the sound itself. The engine only offers levels measured against
+the last few seconds, which cannot tell a song that has grown quiet from one that was never loud.
+So an invisible custom wave adds up the raw waveform every frame and hands the total to the
+per-frame code through the shared registers reg10 and reg11. That true volume is compared with
+the loudest the music has been lately, a mark that takes most of a minute to sink by half. A song
+that gets softer and softer therefore calms the flock further and further, and silence is simply
+a volume far below the mark.
+
+q1   how loud, 0 (drifting apart) to 1 (tight knot)
+q3   flock centre x, 0 left to 1 right
+q4   flock centre y, 0 top to 1 bottom
+q6   position of the turning wave across the flock, 0 to 1; above 1 there is none
+q7   direction the turning wave travels in, radians
+q8   clock for the birds' own flight
+q9   clock for the stirring of the flock
+q10  how far the blobs range from the centre
+q11  landing, 0 (flying) to 1 (settled on the trees)
+q12  wind, -1 (pulling left) to 1 (pushing right)
+q13  slow spring following the wind
+q14  medium spring
+q15  quick spring
+q16  how gusty it is, 0 to 1
+q17  how fast the flock centre is moving sideways
+q18  how fast the flock centre is moving down
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+
+[per_frame_init]
+fx = 0.5;
+fy = 0.4;
+loud = 0.3;
+wavepos = 2;
+wdir = 0;
+bph = 0;
+fph = 0;
+tilt = 0;
+land = 0;
+quiet = 0;
+vol = 0;
+vols = 0;
+mark = 0.004;
+rel = 0;
+wind = 0;
+s1 = 0; v1 = 0;
+s2 = 0; v2 = 0;
+s3 = 0; v3 = 0;
+gust = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+// True volume, from the invisible wave: the mean size of the last frame's samples.
+vol = if(above(reg11, 0.5), reg10/reg11*0.5, vol);
+reg10 = 0;
+reg11 = 0;
+vols = vols*0.90 + vol*0.10;
+// The mark: the loudest it has been lately. It follows a rise at once and sinks by half in 45
+// seconds. It never sinks below a faint whisper, so hiss on a silent line cannot become "loud".
+mark = max(max(mark*pow(0.5, dt/45), vols), 0.004);
+rel = vols/mark;
+// Half the volume should feel like clearly less, not like half, hence the square root.
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.02;
+
+// A beat starts a wave of turning, unless one is still crossing the flock.
+k = min(max(bass - 1.25, 0)*2, 1)*above(rel, 0.05);
+newwave = above(k, 0.3)*above(wavepos, 0.75);
+wdir = if(newwave, rand(628)*0.01, wdir);
+wavepos = if(newwave, 0, wavepos + dt*1.5);
+
+// When the sound stops, or all but stops, the flock comes down to roost.
+quiet = below(rel, 0.03);
+land = land + (quiet - land)*if(quiet, 0.020, 0.03);
+
+// The centre wanders on its own and is lifted by treble, lowered by bass.
+tilt = tilt*0.98 + 0.02*min(max(treb_att - bass_att, -1), 1);
+tx = 0.5 + 0.22*sin(time*0.13) + 0.09*sin(time*0.31 + 1.0);
+ty = 0.40 + 0.10*sin(time*0.17 + 2.0) - 0.16*tilt;
+ty = ty*(1 - land) + 0.885*land;
+q17 = (tx - fx)*0.02/dt;
+q18 = (ty - fy)*0.02/dt;
+fx = fx + (tx - fx)*0.02;
+fy = fy + (ty - fy)*0.02;
+
+bph = bph + dt*(0.5 + 1.6*loud)*(1 - land);
+fph = fph + dt*(0.35 + 0.9*loud)*(1 - 0.9*land);
+
+// Wind for the trees: bass above its recent average pushes, below it pulls, softened into gusts.
+wt = min(max((bass_att - 1)*1.3*above(rel, 0.05) + 0.35*(loud - 0.3), -1), 1) + 0.12*sin(time*0.23);
+wind = wind + (wt*(1 - land) - wind)*0.03;
+q12 = wind;
+// Three damped springs pulled by the wind: slow and loose, medium, quick and firm.
+v1 = v1 + (1.9*1.9*(wind - s1) - 2*0.28*1.9*v1)*dt;
+s1 = s1 + v1*dt;
+v2 = v2 + (2.9*2.9*(wind - s2) - 2*0.34*2.9*v2)*dt;
+s2 = s2 + v2*dt;
+v3 = v3 + (4.1*4.1*(wind - s3) - 2*0.40*4.1*v3)*dt;
+s3 = s3 + v3*dt;
+gust = gust*0.98 + 0.02*min(abs(wind)*1.5, 1);
+q13 = s1;
+q14 = s2;
+q15 = s3;
+q16 = gust;
+q1 = loud;
+q3 = fx;
+q4 = fy;
+q6 = wavepos;
+q7 = wdir;
+q8 = bph;
+q9 = fph;
+q10 = 0.17 - 0.08*loud + 0.10*land;
+q11 = land;
+zoom = 1;
+rot = 0;
+warp = 0;
+
+[shape0]
+sides=24
+additive=1
+[shape0_per_frame]
+an = q9*0.90;
+x = q3 + q10*1.5*cos(an);
+ys = q4 + q10*0.65*sin(an*1.3)*(1 - q11);
+y = 1 - ys;
+rad = (0.095 + 0.095*(1 - q1))*(1 - 0.6*q11);
+r = 1; g = 0; b = 0; a = 0.150;
+r2 = 1; g2 = 0; b2 = 0; a2 = 0;
+border_a = 0;
+
+[shape1]
+sides=24
+additive=1
+[shape1_per_frame]
+an = q9*1.15 + 1.7;
+x = q3 + q10*1.3*cos(an);
+ys = q4 + q10*0.70*sin(an*0.8 + 1.0)*(1 - q11);
+y = 1 - ys;
+rad = (0.085 + 0.085*(1 - q1))*(1 - 0.6*q11);
+r = 1; g = 0; b = 0; a = 0.150;
+r2 = 1; g2 = 0; b2 = 0; a2 = 0;
+border_a = 0;
+
+[shape2]
+sides=24
+additive=1
+[shape2_per_frame]
+an = -q9*0.75 + 3.4;
+x = q3 + q10*1.9*cos(an);
+ys = q4 + q10*0.55*sin(an*1.6 + 2.0)*(1 - q11);
+y = 1 - ys;
+rad = (0.076 + 0.076*(1 - q1))*(1 - 0.6*q11);
+r = 1; g = 0; b = 0; a = 0.140;
+r2 = 1; g2 = 0; b2 = 0; a2 = 0;
+border_a = 0;
+
+[shape3]
+sides=24
+additive=1
+[shape3_per_frame]
+an = q9*1.40 + 5.1;
+x = q3 + q10*0.8*cos(an);
+ys = q4 + q10*0.45*sin(an*1.1 + 3.0)*(1 - q11);
+y = 1 - ys;
+rad = (0.104 + 0.095*(1 - q1))*(1 - 0.6*q11);
+r = 1; g = 0; b = 0; a = 0.150;
+r2 = 1; g2 = 0; b2 = 0; a2 = 0;
+border_a = 0;
+
+// Wave 0 draws nothing. It is here to measure the true volume of the sound for the per-frame code.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg10 = reg10 + abs(value1) + abs(value2);
+reg11 = reg11 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+[warp]
+shader_body
+{
+    // Stir: a slow field that pulls the flock into ribbons.
+    float2 n = tex2D(sampler_noise_lq, uv_orig*float2(0.045, 0.045) + float2(q9*0.011, -q9*0.007)).xy - 0.5;
+    float2 my_uv = uv + n*(0.016 + 0.014*q1)*(1.0 - q11);
+
+    // The turning wave: as it passes, the flock is shoved sideways and so its outline buckles.
+    float2 c = float2(q3, q4);
+    float2 dir = float2(cos(q7), sin(q7));
+    float along = dot((uv - c)*float2(aspect.x/aspect.y, 1.0), dir);
+    float band = exp(-pow((along - (q6 - 0.5)*0.9)/0.07, 2.0))*step(q6, 1.0);
+    my_uv += float2(-dir.y, dir.x)*band*0.010;
+
+    float2 inside = step(0.0, my_uv)*step(my_uv, 1.0);
+    ret = tex2D(sampler_main, my_uv).xyz*0.55 + GetBlur1(my_uv)*0.45;
+    ret = ret*(0.966 + 0.012*q11)*inside.x*inside.y;
+}
+
+[comp]
+float hash1(float2 c, float seed)
+{
+    return frac(sin(dot(c, float2(12.9898, 78.233)) + seed)*43758.5453);
+}
+
+// One sheet of birds. A cell holds a bird only as often as the flock is thick there.
+// "life" runs from 0 to 1 and back over the sheet's turn: the bird grows, flies and shrinks away.
+float bird_layer(float2 pos, float2 drift, float thick, float size, float seed, float life)
+{
+    float2 g = pos + drift;
+    float2 cell = floor(g);
+    float h = hash1(cell, seed);
+    float2 f = frac(g) - 0.5 - (float2(hash1(cell, seed + 3.1), hash1(cell, seed + 7.7)) - 0.5)*0.40;
+    float grown = size*smoothstep(0.0, 0.45, life);
+    // Two wings in a shallow V that beats up and down, and a small body where they meet.
+    float flap = sin(time*(9.0 + 5.0*h) + h*40.0);
+    float wy = abs(f.y - abs(f.x)*0.50*flap);
+    float span = 0.36*grown;
+    float wing = (1.0 - smoothstep(0.040*size, 0.085*size, wy))*(1.0 - smoothstep(span*0.75, span, abs(f.x)));
+    float body = 1.0 - smoothstep(0.070*grown, 0.125*grown, length(f*float2(0.75, 1.0)));
+    return step(h + 0.02, thick)*max(wing, body)*smoothstep(0.0, 0.25, life);
+}
+
+// One bunch of leaves. "p" is measured from the foot of the tree, up positive.
+// Returns how light it is and how much it covers.
+float2 puff(float2 p, float2 c, float r, float h)
+{
+    float2 d = p - c;
+    float theta = atan2(d.y, d.x);
+    // A lumpy outline, so it reads as leaves and not as a disc.
+    float rr = r*(1.0 + 0.07*sin(theta*6.0 + h*30.0) + 0.04*sin(theta*11.0 + h*70.0));
+    float dist = length(d)/rr;
+    float cover = 1.0 - smoothstep(0.92, 1.0, dist);
+    // Each bunch has its own darkness and catches a little light along its upper edge.
+    float light = 0.20 + 0.45*h + 0.55*saturate(d.y/rr)*smoothstep(0.45, 1.0, dist);
+    return float2(light, cover);
+}
+
+// Where one bunch sits: its place in the crown, moved by its own mix of the three wind springs
+// and by a slow drift of its own.
+float2 puff_at(float2 base, float id, float j, float seed, float3 spr, float gust)
+{
+    float h = hash1(float2(id, 10.0 + j), seed);
+    float lean = dot(spr, float3(h, 1.0 - h, frac(h*7.3)))*0.62;
+    float2 drift = float2(sin(time*(0.9 + h) + h*40.0), cos(time*(0.7 + 0.8*h) + h*17.0))*0.0035*(0.25 + gust);
+    float2 jitter = (float2(hash1(float2(id, 20.0 + j), seed), hash1(float2(id, 30.0 + j), seed)) - 0.5)*0.022;
+    return base + jitter + float2(lean*0.020*(0.6 + base.y*7.0), -abs(lean)*0.004) + drift;
+}
+
+float2 over(float2 under, float2 top)
+{
+    return float2(lerp(under.x, top.x, top.y), max(under.y, top.y));
+}
+
+// One tree. Returns how light it is and how much it covers.
+float2 tree(float2 p, float id, float seed, float sc, float3 spr, float gust)
+{
+    float h1 = hash1(float2(id, 1.0), seed);
+    float h2 = hash1(float2(id, 2.0), seed);
+    float h3 = hash1(float2(id, 3.0), seed);
+    p = p/(sc*(0.70 + 0.55*h2));
+    float lean = dot(spr, float3(h1, 1.0 - h1, h3))*0.62;
+    float above_ground = step(0.0, p.y);
+
+    // Conifer: tiers that widen downwards, on a short bare trunk. Only its top sways.
+    float ht = 0.175 + 0.04*h1;
+    float t = 1.0 - p.y/ht;
+    float cdx = abs(p.x - lean*0.016*saturate(1.0 - t)*saturate(1.0 - t));
+    float cw = lerp(0.040*t*(0.45 + 0.55*frac(t*4.6)) + 0.0025, 0.005, step(0.90, t));
+    float2 conifer = float2(0.16, above_ground*step(0.0, t)*(1.0 - smoothstep(cw - 0.0015, cw + 0.0015, cdx)));
+
+    // Broadleaf: a trunk and six bunches of leaves.
+    float up = saturate(p.y/0.085);
+    float tdx = abs(p.x - lean*0.012*up*up);
+    float2 broad = float2(0.10, above_ground*step(p.y, 0.090)*(1.0 - smoothstep(0.0050, 0.0068, tdx)));
+    broad = over(broad, puff(p, puff_at(float2(-0.046, 0.082), id, 0.0, seed, spr, gust), 0.040, h1));
+    broad = over(broad, puff(p, puff_at(float2(0.047, 0.086), id, 1.0, seed, spr, gust), 0.041, h2));
+    broad = over(broad, puff(p, puff_at(float2(0.000, 0.118), id, 2.0, seed, spr, gust), 0.045, h3));
+    broad = over(broad, puff(p, puff_at(float2(-0.027, 0.112), id, 3.0, seed, spr, gust), 0.035, frac(h1*5.3)));
+    broad = over(broad, puff(p, puff_at(float2(0.030, 0.126), id, 4.0, seed, spr, gust), 0.033, frac(h2*5.3)));
+    broad = over(broad, puff(p, puff_at(float2(0.002, 0.078), id, 5.0, seed, spr, gust), 0.043, frac(h3*5.3)));
+
+    return lerp(broad, conifer, step(h3, 0.30));
+}
+
+// Height of the ground along the screen, for the far row (0) and the near row (1): two gentle rises.
+float ground_y(float xa, float row)
+{
+    float far_y = 0.916 + 0.0055*sin(xa*2.3 + 2.0) + 0.0020*sin(xa*6.1 + 0.5);
+    float near_y = 0.950 + 0.0090*sin(xa*1.7 + 1.0) + 0.0035*sin(xa*4.3 + 2.6);
+    return lerp(far_y, near_y, row);
+}
+
+// One row of forest: the tree in this stretch of ground and its two neighbours. Each tree stands
+// on the ground where its own trunk is, with its foot a little below the surface.
+float2 forest(float2 at, float ar, float cell, float row, float sc, float seed, float3 spr, float gust)
+{
+    float xa = at.x*ar;
+    float ci = floor(xa/cell);
+    float2 res = float2(0.0, 0.0);
+    float id = ci - 1.0;
+    float tx = (id + 0.5 + (hash1(float2(id, 0.0), seed) - 0.5)*0.6)*cell;
+    res = over(res, tree(float2(xa - tx, ground_y(tx, row) + 0.006 - at.y), id, seed, sc, spr, gust));
+    id = ci + 1.0;
+    tx = (id + 0.5 + (hash1(float2(id, 0.0), seed) - 0.5)*0.6)*cell;
+    res = over(res, tree(float2(xa - tx, ground_y(tx, row) + 0.006 - at.y), id, seed, sc, spr, gust));
+    id = ci;
+    tx = (id + 0.5 + (hash1(float2(id, 0.0), seed) - 0.5)*0.6)*cell;
+    res = over(res, tree(float2(xa - tx, ground_y(tx, row) + 0.006 - at.y), id, seed, sc, spr, gust));
+    return res;
+}
+
+// One row of wheat. "bend" is how far the wind pushes a tip sideways. Returns whether this is an
+// ear of grain (1) or a stalk (0), how much it covers, and a random number for the stalk.
+float3 wheat(float xa, float y, float spacing, float foot, float tall, float seed, float bend)
+{
+    // Undo the bend to find which stalk passes through this point: tips lean much further
+    // than roots, and the heavy ear droops a little more.
+    float tb = saturate((foot - y)/tall);
+    float x0 = xa - bend*(tb*tb + 0.5*tb*tb*tb*tb);
+    float g = x0/spacing;
+    float cell = floor(g);
+    float h = hash1(float2(cell, 5.0), seed);
+    float f = frac(g) - 0.5 - (hash1(float2(cell, 9.0), seed) - 0.5)*0.5;
+    // Stalks are of uneven height. "ts" runs from 0 at the root to 1 at the top of the ear.
+    float ts = (foot - y)/(tall*(0.72 + 0.50*h));
+    float stalk = 1.0 - smoothstep(0.045, 0.105, abs(f));
+    // The ear: a spindle over the top quarter, its edge notched by the grains, and a thin
+    // bristle carrying on above it.
+    float hd = saturate((ts - 0.74)/0.26);
+    float hw = 0.30*pow(sin(hd*3.1416), 0.6)*(0.78 + 0.22*abs(sin(hd*26.0)));
+    float ear = step(0.001, hd)*step(0.02, hw)*(1.0 - smoothstep(hw*0.75, hw + 0.03, abs(f)));
+    float alive = step(0.0, ts)*step(ts, 1.10);
+    return float3(step(stalk + 0.01, ear), alive*max(stalk, ear), h);
+}
+
+// How far the wind pushes the wheat at this place along the field: the springs, mixed
+// differently from place to place, and a wave that travels across the field when it is gusty.
+float wheat_bend(float xa, float row)
+{
+    float mix_at = 0.5 + 0.5*sin(xa*1.3 + row*2.1);
+    return lerp(q13, q14, mix_at)*0.034
+         + (0.25 + q16)*0.011*sin(xa*6.0 - q9*3.0 + row*1.7)
+         + 0.0035*sin(xa*23.0 + time*1.3 + row*4.0);
+}
+
+float3 wheat_colour(float3 w, float3 tint)
+{
+    return tint*(0.78 + 0.40*w.z)*(1.0 + 0.30*w.x);
+}
+
+shader_body
+{
+    float ar = aspect.x/aspect.y;
+
+    // Evening sky: deep teal above, pale in the middle, a thin band of amber low down.
+    float3 col = lerp(float3(0.150, 0.300, 0.370), float3(0.640, 0.720, 0.690), smoothstep(0.0, 0.72, uv.y));
+    col = lerp(col, float3(0.980, 0.690, 0.370), pow(smoothstep(0.58, 0.93, uv.y), 1.6));
+    // A few long thin clouds catching the last light.
+    float cl = tex2D(sampler_noise_lq, float2(uv.x*0.020 + time*0.0004, uv.y*0.150)).x;
+    col += float3(0.10, 0.07, 0.04)*smoothstep(0.55, 0.80, cl)*smoothstep(0.25, 0.75, uv.y);
+
+    // How thick the flock is here.
+    float d = tex2D(sampler_main, uv).x*0.6 + GetBlur1(uv).x*0.4;
+
+    // The turning wave, as in the warp shader. Birds inside it are seen wing-on.
+    float2 c = float2(q3, q4);
+    float2 dir = float2(cos(q7), sin(q7));
+    float along = dot((uv - c)*float2(ar, 1.0), dir);
+    float band = exp(-pow((along - (q6 - 0.5)*0.9)/0.07, 2.0))*step(q6, 1.0);
+    float size = 1.0 + 0.90*band;
+    float thick = saturate((d - 0.035)*1.5)*(1.0 + 0.5*band);
+
+    // Which way the flock is flowing here: the stirring from the warp shader, plus the drift of
+    // the whole flock.
+    float2 stir = tex2D(sampler_noise_lq, uv*float2(0.045, 0.045) + float2(q9*0.011, -q9*0.007)).xy - 0.5;
+    float2 flow = -stir*2.2 + float2(q17, q18)*6.0;
+    flow = flow/max(length(flow), 1.0);
+
+    // Birds are about 1/190 of the window's height, and never smaller than five pixels.
+    float cells = min(texsize.y/5.0, 190.0);
+    float2 pos = float2(uv.x*ar, uv.y)*cells;
+    float2 reach = flow*float2(ar, 1.0)*cells*0.050;
+    float ph = q8*1.1;
+    float fa = frac(ph);
+    float fb = frac(ph + 0.5);
+    float la = 1.0 - abs(2.0*fa - 1.0);
+    float lb = 1.0 - abs(2.0*fb - 1.0);
+    float sa = floor(ph)*7.13;
+    float sb = floor(ph + 0.5)*7.13;
+    float birds = bird_layer(pos, -reach*(fa - 0.5), thick, size, sa, la)
+                + bird_layer(pos, -reach*(fb - 0.5), thick, size, 11.0 + sb, lb)
+                + bird_layer(pos*1.13 + 3.7, -reach*1.13*(fa - 0.5), thick, size, 23.0 + sa, la)
+                + bird_layer(pos*1.13 + 3.7, -reach*1.13*(fb - 0.5), thick, size, 37.0 + sb, lb);
+
+    // Too far to make out one by one, the flock still greys the sky a little.
+    col *= 1.0 - 0.20*saturate(d);
+    col *= 1.0 - 0.90*saturate(birds);
+
+    // The forest, far row first. Nearly a silhouette against the sunset, with just enough green
+    // and edge light to tell one bunch of leaves from the next.
+    float3 spr = float3(q13, q14, q15);
+    float3 haze = float3(0.800, 0.560, 0.330);
+    float xa = uv.x*ar;
+    float gf = ground_y(xa, 0.0);
+    float gn = ground_y(xa, 1.0);
+
+    float2 row_far = forest(uv, ar, 0.105, 0.0, 0.60, 3.0, spr, q16);
+    float3 far_col = lerp(float3(0.030, 0.050, 0.038) + row_far.x*float3(0.050, 0.065, 0.040), haze, 0.42);
+    col = lerp(col, far_col, row_far.y);
+
+    // The meadow between the rows: hazy and warm where it meets the far trees, darkening towards
+    // the viewer, with faint bands of longer grass and a thin line of mist at the far edge.
+    float across = saturate((uv.y - gf)/max(gn - gf, 0.004));
+    float3 meadow = lerp(float3(0.400, 0.290, 0.165), float3(0.085, 0.085, 0.052), pow(across, 0.7));
+    meadow *= 0.90 + 0.10*sin(xa*9.0 + across*14.0 + 2.0*sin(xa*2.1));
+    meadow += float3(0.30, 0.20, 0.10)*exp(-across*9.0);
+    col = lerp(col, meadow, smoothstep(gf - 0.0012, gf + 0.0012, uv.y));
+
+    float2 row_near = forest(uv, ar, 0.170, 1.0, 1.00, 17.0, spr, q16);
+    float3 near_col = float3(0.014, 0.026, 0.020) + row_near.x*float3(0.045, 0.062, 0.034) + row_near.x*row_near.x*float3(0.060, 0.035, 0.010);
+    col = lerp(col, near_col, row_near.y);
+
+    // The near bank the trees stand on.
+    col = lerp(col, float3(0.050, 0.045, 0.024), smoothstep(gn - 0.0010, gn + 0.0010, uv.y));
+
+    // The wheat field, back row first. The back rows catch the low light and are paler; the
+    // front row is darker and its stalks stand further apart, being closer.
+    float3 w = wheat(xa, uv.y, 0.0043, 1.000, 0.088, 41.0, wheat_bend(xa, 0.0));
+    col = lerp(col, wheat_colour(w, float3(0.640, 0.470, 0.200)), w.y);
+    w = wheat(xa, uv.y, 0.0052, 1.005, 0.086, 53.0, wheat_bend(xa, 1.0));
+    col = lerp(col, wheat_colour(w, float3(0.560, 0.400, 0.160)), w.y);
+    // Below the ears the field closes up into a mass of straw, darker towards the ground.
+    float3 straw = lerp(float3(0.400, 0.280, 0.105), float3(0.110, 0.075, 0.030), smoothstep(0.945, 1.0, uv.y));
+    col = lerp(col, straw, smoothstep(0.944, 0.972, uv.y)*0.92);
+    w = wheat(xa, uv.y, 0.0068, 1.012, 0.084, 67.0, wheat_bend(xa, 2.0));
+    col = lerp(col, wheat_colour(w, float3(0.450, 0.315, 0.120)), w.y);
+    w = wheat(xa, uv.y, 0.0092, 1.022, 0.082, 79.0, wheat_bend(xa, 3.0));
+    col = lerp(col, wheat_colour(w, float3(0.300, 0.205, 0.075)), w.y);
+
+    float2 v = uv - 0.5;
+    ret = col*(1.0 - dot(v, v)*0.35);
+}

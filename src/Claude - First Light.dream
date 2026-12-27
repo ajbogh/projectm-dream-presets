@@ -1,0 +1,420 @@
+First Light
+
+The feeling of post-rock: a long, patient build that finally breaks open. The scene is a dark shore
+before dawn. The sun is tied to a slow "swell" value that follows how loud the music is. A crescendo
+brings the sun up into full gold light on the water, a quieter passage lets it sink to dawn, and
+silence brings back the night sky and stars. Nothing here moves fast. Beats only make the light
+breathe.
+
+How loud the music is comes from the sound itself. The engine only offers levels measured against
+the last few seconds, which cannot tell a song that has grown quiet from one that was never loud.
+So an invisible custom wave adds up the raw waveform every frame and hands the total to the
+per-frame code through the shared registers reg20 and reg21. That true volume is compared with
+the loudest the music has been lately, a mark that takes a minute and a half to sink by half.
+
+The feedback buffer holds the light around the sun, and everything in it streams outwards from the
+sun every frame. Two things are drawn into it. The spectrum is wrapped several times round the sun
+and let through only at seven places, which turn slowly; smeared outwards, those are seven soft
+flares, each flickering with the frequencies that fall on it. And on every beat the waveform is
+drawn once as a closed ring just outside the sun's edge, so the rings keep time with the music;
+between beats, or in music without any, a fainter ring leaves now and then, less often the
+quieter it is, and none at all in silence. How far a ring's outline swings is measured against
+how loud the music has been lately, so it calms as the music softens. Each ring then travels
+outwards on its own, growing and softening, so the sun sits inside widening rings that each hold
+the shape of the sound at the moment they left. The composite shader paints the sky, sun, clouds
+and stars, and reflects all of it in an ocean below the horizon.
+
+q1  swell, 0 (night) to 1 (full light), eased
+q2  beat kick
+q3  how rough the sea is, 0 (glassy) to 1 (storm)
+q4  the sea's own clock, running faster when it is rough
+q9  fine chop from treble, 0 to 1
+q10 strength of the waveform ring leaving the sun on this frame, 0 on frames when none does
+q14 how far the night sky has turned, radians (one turn every ten minutes)
+q13 scale for the waveform in the rings, so that its swing is relative to recent loudness
+q11 slow turning of the flares, radians
+q12 how much the light around the sun grows each frame
+q5  aspect factor for custom waves (window height / window width on a wide window)
+q6  sun x in screen coordinates, 0 left to 1 right
+q7  sun y in screen coordinates, 0 top to 1 bottom
+q8  horizon y in screen coordinates
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+
+[per_frame_init]
+swell = 0.10;
+vol = 0;
+vols = 0;
+mark = 0.004;
+rel = 0;
+since = 1;
+kick = 0;
+rough = 0.15;
+flux = 0;
+chop = 0;
+seat = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+// True volume, from the invisible wave: the mean size of the last frame's samples.
+vol = if(above(reg21, 0.5), reg20/reg21*0.5, vol);
+reg20 = 0;
+reg21 = 0;
+vols = vols*0.90 + vol*0.10;
+// The mark: the loudest it has been lately. It follows a rise at once and sinks by half in 90
+// seconds. It never sinks below a faint whisper, so hiss on a silent line cannot become "loud".
+mark = max(max(mark*pow(0.5, dt/90), vols), 0.004);
+rel = vols/mark;
+// The sun: full day at the loudest, dawn at about half that volume, night in silence. It always
+// takes several seconds to follow.
+target = (sqrt(rel) - 0.25)/0.75;
+target = min(max(pow(max(target, 0), 1.3), 0.04), 1);
+swell = swell + (target - swell)*0.0025;
+kick = max(kick*0.90, min(max(bass_att - 1.05, 0)*2.2, 1)*above(rel, 0.05));
+// The sea is rougher the louder the music. "flux" measures how much the sound jumps about from
+// moment to moment, so a busy track roughens the water more than a smooth one at the same volume. The sea takes a second or two to follow.
+flux = flux*0.95 + 0.05*(abs(bass - bass_att) + abs(mid - mid_att) + abs(treb - treb_att))*0.3333;
+rt = min(max(0.85*sqrt(rel) - 0.12 + flux*1.2*above(rel, 0.05), 0.04), 1);
+rough = rough + (rt - rough)*0.012;
+chop = chop*0.94 + 0.06*min(max(treb_att - 0.6, 0)*0.7, 1);
+seat = seat + (0.35 + 0.90*rough)/max(fps, 15);
+q3 = rough;
+q4 = seat;
+q9 = chop;
+q1 = swell*swell*(3 - 2*swell);
+q2 = kick;
+// A ring leaves the sun on every beat, but never two within a fifth of a second. A beat is
+// any sudden hit, not only a bass drum: a jump in the bass, the middle (snares, guitars) or the
+// treble (cymbals, a high note picked hard), or in the volume as a whole. If no beat
+// comes, a fainter one leaves after a wait that is longer the quieter it is (half a second at
+// full volume, two and a half seconds when very soft). In silence none leave at all.
+// The night sky turns once every ten minutes.
+skyturn = skyturn + dt*0.01047;
+skyturn = if(above(skyturn, 6.28318), skyturn - 6.28318, skyturn);
+q14 = skyturn;
+
+since = since + dt;
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+beat = above(hit, 1)*above(since, 0.2)*above(rel, 0.05);
+idle = above(since, 1/(0.4 + 1.6*min(rel, 1)))*above(rel, 0.03);
+q10 = if(beat, 1, if(idle, 0.55, 0))*min(0.35 + 0.75*sqrt(rel), 1);
+since = if(above(q10, 0), 0, since);
+q13 = 0.85/mark;
+q11 = time*0.05;
+q5 = 1/max(aspecty, 0.01);
+q8 = 0.62;
+q6 = 0.5 + 0.05*sin(time*0.021);
+// From just under the horizon at night to the top fifth of the screen at full day.
+q7 = q8 + 0.05 - 0.53*q1;
+// Everything in the feedback buffer streams outwards from the sun. The warp shader does this
+// itself, about the sun's exact position, by the factor in q12.
+q12 = 1.035 + 0.025*kick;
+zoom = 1;
+rot = 0;
+warp = 0;
+
+// Wave 0: the flares. The spectrum goes five times round the sun, so every direction gets some
+// bass, some middle and some treble, and it is let through at seven places only.
+[wave0]
+samples=512
+bSpectrum=1
+bDrawThick=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.60000
+
+[wave0_per_point]
+// Most of the energy in music sits in the lowest bins, so those are spread over most of the way.
+ang = 6.28318*5*pow(sample, 0.38);
+// Starting just inside the edge of the disc, so the flares grow out of the sun itself.
+rr = 0.029;
+x = q6 + rr*cos(ang);
+y = 0.5 - (q7 - 0.5)*q5 + rr*sin(ang);
+lvl = value1*(2 + 60*sample)*6;
+lvl = lvl/(1 + lvl);
+lobe = pow(0.5 + 0.5*cos(ang*7 + q11*7), 4);
+r = 1.0;
+g = 0.84;
+b = 0.58;
+a = lvl*lobe*(0.50 + 0.50*q1);
+
+// Wave 3: the waveform as a closed ring just outside the sun, drawn only on the frames when a
+// ring leaves.
+[wave3]
+samples=512
+bSpectrum=0
+bDrawThick=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.30000
+
+[wave3_per_point]
+ang = 6.28318*sample;
+// The waveform does not end where it began, so it is eased to nothing at both ends for the ring to close.
+ends = min(min(sample, 1 - sample)*12, 1);
+v = value1*q13*ends;
+v = v/(1 + abs(v));
+rr = 0.046 + 0.018*v;
+x = q6 + rr*cos(ang);
+y = 0.5 - (q7 - 0.5)*q5 + rr*sin(ang);
+r = 1.0;
+g = 0.95;
+b = 0.85;
+a = q10*(0.60 + 0.40*q1);
+
+// Wave 1: the horizon itself trembles with the waveform, very faintly.
+[wave1]
+samples=256
+bSpectrum=0
+bDrawThick=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.70000
+
+[wave1_per_point]
+x = sample;
+y = 0.5 - (q8 - 0.5)*q5 + value1*0.02*q5;
+r = 1.0;
+g = 0.7;
+b = 0.45;
+a = 0.10 + 0.10*q1;
+
+// Wave 2 draws nothing. It is here to measure the true volume of the sound for the per-frame code.
+[wave2]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave2_per_point]
+reg20 = reg20 + abs(value1) + abs(value2);
+reg21 = reg21 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+[warp]
+shader_body
+{
+    // Each point takes what was a little nearer the sun, so everything moves outwards from it.
+    float2 sun = float2(q6, q7);
+    float2 from_uv = sun + (uv_orig - sun)/q12;
+    // Flares and rings soften and fade as they travel.
+    ret = tex2D(sampler_main, from_uv).xyz*0.72 + GetBlur1(from_uv)*0.255;
+    ret -= 0.001;
+}
+
+[comp]
+// A distant galaxy seen at a slant: a bright core, a faint disc and two spiral arms.
+// "at" is the position measured from its centre, in units of the window's width.
+float3 galaxy(float2 at, float tilt, float squash, float size, float wind)
+{
+    float ct = cos(tilt);
+    float sn = sin(tilt);
+    float2 e = float2(at.x*ct + at.y*sn, (at.y*ct - at.x*sn)/squash)/size;
+    float r = length(e);
+    float arms = 0.5 + 0.5*cos(2.0*atan2(e.y, e.x) - wind*log(r + 0.06));
+    float core = exp(-r*r*22.0);
+    float disc = exp(-r*3.2)*(0.30 + 0.70*arms*smoothstep(0.10, 0.45, r));
+    return float3(1.00, 0.86, 0.66)*core*1.2 + float3(0.62, 0.72, 1.00)*disc*0.55;
+}
+
+// One train of waves: rounded when the sea is calm, narrow crests and wide troughs when it is rough.
+float wave_train(float2 w, float2 dir, float len, float t, float sharp)
+{
+    float k = 6.2832/len;
+    float ph = dot(w, dir)*k + t*1.25*sqrt(k);
+    return 2.0*pow(0.5 + 0.5*cos(ph), 1.0 + 2.2*sharp) - 1.0;
+}
+
+// Height of the sea at a point, in units of the camera's height above the water.
+// "fine" is the size of a pixel there: wave trains smaller than that are left out.
+float sea_height(float2 w, float t, float rough, float chop, float fine)
+{
+    float sharp = rough*0.75;
+    float h = 0.0;
+    // Bend the wave fronts, so the crests are not ruler-straight lines running to the horizon.
+    w += (tex2D(sampler_noise_lq, w*0.0007 + 0.3).xy - 0.5)*float2(2.4, 1.6)*saturate(1.0 - fine*0.8);
+    h += wave_train(w, float2(0.12, 0.993), 7.0, t, sharp)*0.200*rough;
+    h += wave_train(w, float2(-0.45, 0.893), 3.1, t, sharp)*0.095*rough*saturate(1.0 - fine/1.2);
+    h += wave_train(w, float2(0.62, 0.785), 1.45, t, sharp)*0.045*(0.25 + 0.75*rough)*saturate(1.0 - fine/0.55);
+    h += wave_train(w, float2(-0.80, 0.600), 0.62, t, sharp)*0.016*(0.25 + rough + chop)*saturate(1.0 - fine/0.22);
+    h += wave_train(w, float2(0.93, 0.370), 0.29, t, sharp)*0.007*(0.15 + 0.5*rough + 1.2*chop)*saturate(1.0 - fine/0.10);
+    return h;
+}
+
+shader_body
+{
+    float s = q1;
+    float hy = q8;
+    float2 sun = float2(q6, q7);
+
+    // The ocean. The camera stands one unit above the water and looks at the horizon.
+    float water = step(hy, uv.y);
+    float depth = max(uv.y - hy, 0.0015);
+    float focal = 0.25;
+    float ar = aspect.x/aspect.y;
+    float side = (uv.x - 0.5)*ar/focal;
+
+    // Find the point of the surface this pixel sees: start on the flat sea, then correct the
+    // distance for the height of the water found there, a few times over.
+    float z = focal/depth;
+    float fine = z*z/(focal*texsize.y)*3.0;
+    float sh = sea_height(float2(side*z, z), q4, q3, q9, fine);
+    z = focal*(1.0 - sh)/depth;
+    sh = sea_height(float2(side*z, z), q4, q3, q9, fine);
+    z = focal*(1.0 - sh)/depth;
+    sh = sea_height(float2(side*z, z), q4, q3, q9, fine);
+    z = focal*(1.0 - sh)/depth;
+    float2 w = float2(side*z, z);
+    sh = sea_height(w, q4, q3, q9, fine);
+
+    // Slope of the surface there, plus a fine ripple texture so calm water is not a perfect mirror.
+    float e = 0.012 + fine*0.5;
+    float sx = (sea_height(w + float2(e, 0.0), q4, q3, q9, fine) - sh)/e;
+    float sz = (sea_height(w + float2(0.0, e), q4, q3, q9, fine) - sh)/e;
+    float2 rip = tex2D(sampler_noise_lq, w*float2(0.035, 0.035) + float2(q4*0.004, q4*0.011)).xy - 0.5;
+    float ripamt = (0.05 + 0.10*q3 + 0.20*q9)*saturate(1.0 - fine*1.5);
+    sx += rip.x*ripamt;
+    sz += rip.y*ripamt;
+    float3 nrm = normalize(float3(-sx, 1.0, -sz));
+
+    // Look along the view direction, bounce off the surface, and see which part of the sky that hits.
+    float3 view = normalize(float3(w.x, sh - 1.0, w.y));
+    float3 refl = view - 2.0*dot(view, nrm)*nrm;
+    float rz = max(refl.z, 0.08);
+    float2 skypos = float2(0.5 + focal*(refl.x/rz)/ar, hy - clamp(focal*refl.y/rz, 0.002, hy));
+    float facing = saturate(dot(-view, nrm));
+    float2 p = lerp(uv, skypos, water);
+
+    // Sky: night, then dawn, then day.
+    float h = saturate((hy - p.y)/hy);
+    float a = saturate(s*2.0);
+    float b = saturate(s*2.0 - 1.0);
+    float3 top = lerp(lerp(float3(0.010, 0.014, 0.042), float3(0.085, 0.120, 0.320), a), float3(0.075, 0.200, 0.470), b);
+    float3 hor = lerp(lerp(float3(0.040, 0.055, 0.130), float3(1.000, 0.420, 0.200), a), float3(0.560, 0.540, 0.500), b);
+    float3 col = lerp(hor, top, pow(h, 0.55));
+
+    // The Milky Way: a band leaning up from the horizon at the left towards the top of the sky.
+    // Measured in units of the window's width so that it keeps its shape on any window.
+    // The whole night sky (stars, Milky Way, galaxies) is one field that turns clockwise about
+    // the point on the horizon straight ahead, so stars rise at the left, arc over and set at
+    // the right, as they do when you face away from the pole. "fld" is a position in that field.
+    float2 mp = float2(p.x - 0.5, (p.y - hy)*aspect.y);
+    float skc = cos(q14);
+    float sks = sin(q14);
+    float2 fld = float2(mp.x*skc + mp.y*sks, mp.y*skc - mp.x*sks);
+    float2 mrel = fld + float2(0.42, 0.0);
+    float along = dot(mrel, float2(0.6, -0.8));
+    float across = dot(mrel, float2(0.8, 0.6));
+    float mn1 = tex2D(sampler_noise_lq, fld*0.05 + 0.37).x;
+    float mn2 = tex2D(sampler_noise_lq, fld*0.19 + 0.11).x;
+    float mn3 = tex2D(sampler_noise_lq, fld*0.55 + 0.53).x;
+    // The band wanders a little, and swells into the bright bulge of the galaxy's centre low
+    // in the sky.
+    across += (mn1 - 0.5)*0.035;
+    float bulge_at = (along - 0.10)/0.11;
+    float bulge = exp(-bulge_at*bulge_at);
+    float mwidth = 0.028 + 0.030*bulge;
+    float band = exp(-across*across/(mwidth*mwidth));
+    // Clouds of stars along it, and the dark rift of dust that splits it down the middle.
+    float rift_at = (across - 0.004 - (mn2 - 0.5)*0.026)/(0.010 + 0.010*bulge);
+    float rift = exp(-rift_at*rift_at)*smoothstep(0.15, 0.50, mn1 + mn3*0.5);
+    float milky = band*(0.35 + 1.1*mn2*(0.5 + mn3))*(1.0 - 0.88*rift);
+    // It is the first thing to go as the sky lightens, and haze hides it near the horizon.
+    float mfade = (1.0 - a)*(1.0 - a)*smoothstep(0.02, 0.30, h);
+    col += milky*mfade*lerp(float3(0.50, 0.56, 0.80), float3(0.95, 0.78, 0.58), bulge*0.8)*(0.070 + 0.085*bulge);
+
+    // Two galaxies on the far side of the field from the Milky Way, so that there is something
+    // to find when it has set: a large one seen at a slant and a smaller one nearly face on.
+    float3 gal = galaxy(fld - float2(0.21, 0.11), 0.6, 0.36, 0.050, 5.0)
+               + galaxy(fld - float2(0.06, 0.17), -0.9, 0.80, 0.026, 6.5)*0.8;
+    col += gal*mfade*0.16;
+
+    // Stars, fading as the light comes. Treble makes them glitter.
+    // One candidate star per grid cell; a hash decides which cells are lit and how brightly.
+    float2 sg = fld*150.0;
+    float2 cell = floor(sg);
+    float st = frac(sin(dot(cell, float2(12.9898, 78.233)))*43758.5453);
+    float2 sf = frac(sg) - 0.5 - (frac(st*float2(37.0, 91.0)) - 0.5)*0.6;
+    float tw = 0.60 + 0.40*sin(time*(1.5 + st*3.0) + st*90.0);
+    // Each star is sized in pixels, not as a share of the window, so it stays a sharp point on
+    // a large window: a core about a pixel across, a little wider for the brightest, with only
+    // a trace of glow round it.
+    float spx = length(sf)*texsize.x/150.0;
+    float mag = smoothstep(0.965, 1.0, st);
+    float star = mag*(exp(-spx*spx/(0.45 + 0.9*mag)) + 0.07*mag*exp(-spx*spx/10.0));
+    col += star*tw*(1.0 - a)*(0.30 + 0.70*h)*(0.8 + 0.5*treb)*float3(0.85, 0.92, 1.0)*2.6;
+
+    // A second, much finer field of faint stars. Few of its cells are lit in the open sky, and
+    // more than half of them in the thick of the Milky Way. Most are dim, a few are not, and
+    // their colours run from blue-white to a warm yellow.
+    float2 dg = fld*430.0;
+    float2 dcell = floor(dg);
+    float dh = frac(sin(dot(dcell, float2(41.317, 17.731)))*24634.6345);
+    float2 dfr = frac(dg) - 0.5 - (frac(dh*float2(53.0, 71.0)) - 0.5)*0.6;
+    float dpx = length(dfr)*texsize.x/430.0;
+    float dbr = frac(dh*57.0);
+    float dstar = step(1.0 - 0.012 - 0.60*saturate(milky), dh)*(0.10 + 0.90*dbr*dbr*dbr)*exp(-dpx*dpx/0.40);
+    float dtw = 0.80 + 0.20*sin(time*(1.0 + dbr*2.5) + dh*70.0);
+    col += dstar*dtw*(1.0 - a)*(0.30 + 0.70*h)*lerp(float3(0.78, 0.86, 1.0), float3(1.0, 0.88, 0.70), frac(dh*113.0))*1.5;
+
+    // Thin clouds, dark at night and lit from below at dawn.
+    float cl = tex2D(sampler_noise_lq, float2(p.x*0.030 + time*0.0010, p.y*0.110 + 0.2)).x*0.65
+             + tex2D(sampler_noise_lq, float2(p.x*0.085 - time*0.0006, p.y*0.330 + 0.7)).x*0.35;
+    cl = smoothstep(0.50, 0.72, cl)*smoothstep(0.03, 0.25, h)*(1.0 - smoothstep(0.45, 0.90, h));
+    float3 suncol = lerp(float3(1.0, 0.34, 0.12), float3(1.0, 0.90, 0.66), s);
+    col = lerp(col, lerp(top*0.5, suncol*(0.25 + 0.75*a), 0.25 + 0.55*a*(1.0 - h)), cl*0.55);
+
+    // The sun: halo, then disc.
+    float d = length((p - sun)*aspect.xy);
+    // By day the wide glow shrinks, so the sky stays blue and the disc stands clear of it.
+    float halo = exp(-d*9.0)*(0.90 - 0.35*b) + exp(-d*2.6)*(0.45 - 0.33*b);
+    col += suncol*halo*(0.10 + 0.90*s)*(1.0 + 0.35*q2);
+    // On the water the disc is softer and dimmer, so its reflection breaks into a path of light
+    // rather than hard white patches.
+
+    // A soft crown at the edge of the disc, strongest where the seven flares leave it, so that
+    // the flares are joined to the sun and do not start across a gap.
+    float crown_at = atan2(-(p.y - sun.y)*aspect.y, (p.x - sun.x)*aspect.x);
+    float crown = pow(0.5 + 0.5*cos(crown_at*7.0 + q11*7.0), 2.0);
+    col += suncol*(0.10 + 0.34*crown)*exp(-max(d - 0.030, 0.0)*42.0)*(0.25 + 0.75*s);
+
+    // Rays from the feedback buffer.
+    // The water only picks the rays up as a soft glow.
+    float3 rays = lerp(tex2D(sampler_main, p).xyz, GetBlur2(p)*0.5, water);
+    col += pow(rays, 0.7)*suncol*(0.35 + 0.90*s)*(1.0 - 0.45*b);
+
+    // The disc itself is never pure white: deep orange near the horizon, warming through gold
+    // to a pale yellow at its highest, as an early-morning sun is. In the sky it replaces what
+    // is behind it, so the glow around it cannot wash its colour out; on the water it is added
+    // to the reflection as before. It comes after the flares and rings, which start just inside
+    // its edge and would otherwise show on its face.
+    float3 disc_col = lerp(float3(3.0, 0.85, 0.34), float3(3.6, 2.25, 1.15), smoothstep(0.0, 0.85, s));
+    float disc = (1.0 - smoothstep(0.026, 0.033, d))*saturate(s*3.0);
+    col = lerp(col, disc_col, disc*(1.0 - water));
+    col += disc_col*0.30*(1.0 - smoothstep(0.012, 0.063, d))*saturate(s*3.0)*water;
+
+    // Water mirrors the sky where it is seen at a shallow angle. Slopes that face the viewer
+    // show the dark water itself, which is what gives the waves their shape.
+    float mirror = 0.10 + 0.90*pow(1.0 - facing, 3.0);
+    float3 body = lerp(float3(0.004, 0.009, 0.020), float3(0.020, 0.105, 0.150), s);
+    float3 sea = lerp(body, col*float3(0.62, 0.72, 0.86), mirror);
+    // Foam on the crests once the sea is rough, lit by whatever light there is.
+    float crest = sh/(0.30*q3 + 0.03);
+    float foam = smoothstep(0.45, 1.10, crest)*saturate(q3*1.6 - 0.45)
+               *(0.55 + 0.45*tex2D(sampler_noise_lq, w*0.11 + q4*0.01).z)*saturate(1.0 - fine*0.6);
+    sea += foam*(float3(0.10, 0.12, 0.16) + suncol*(0.15 + 0.60*s));
+    col = lerp(col, sea, water);
+
+    // A line of haze where sky meets water.
+    col += hor*exp(-abs(uv.y - hy)*70.0)*0.22;
+
+    float2 c = uv - 0.5;
+    col *= 1.0 - dot(c, c)*0.55;
+    ret = 1.0 - exp(-col*(1.7 - 0.35*b));
+}

@@ -1,0 +1,622 @@
+// Gemini - Ctenophore
+//
+// My dream. Grounded in animal biology: the Ctenophore (comb jelly), the oldest surviving lineage
+// of the animal kingdom. They inhabit the deep ocean as translucent ellipsoids of living glass.
+//
+// Propelled not by muscles, but by eight longitudinal comb rows of fused cilia paddles (ctenes).
+// As the paddles beat in metachronal waves, their 2D photonic crystal lattice diffracts downwelling
+// light into cascading, running spectral rainbows (structural iridescence, not pigment).
+// The body is 95% water—true gelatinous transparency with Fresnel edge refraction revealing
+// internal gastrodermal canals, lateral tentacle sheaths, and the aboral statocyst gravity sensor at the crown.
+//
+// On screen:
+//   transparent mesoglea bell    living 3D glass volume: see-through interior with delicate Fresnel edge rim
+//   discrete ctene plates        hundreds of individual stepped cilia paddles marching along the 8 meridians
+//   front & back comb rows       transparent body allows viewing both near and far comb rows simultaneously
+//   internal digestive canals    bioluminescent nutrient vessels glowing along the central core axis
+//   aboral statocyst at apex     glowing apical dome with a balancing statolith pebble steering the body
+//   two trailing tentacles       delicate feeding filaments swaying and curling in the swimming wake
+//   deep ocean water column      pelagic dark water with convective drift and marine snow
+//
+// q1  smoothed low/bass energy (acoustic water displacement & 3D body tilt)
+// q2  smoothed mid/voice energy (mesoglea breathing expansion & internal canal glow)
+// q3  smoothed high/treble energy (photocyte bioluminescent sparks)
+// q4  presence / gate (0 in silence, 1 with sound)
+// q5  metachronal stroke phase (cascading rainbow ripples)
+// q6  3D pitch tilt (balancer mechanical coordination)
+// q7  3D roll tilt
+// q8  camera azimuth orbit
+// q9  the swimming clock (runs with the music, stops in silence); the two far animals follow it
+// q10 true volume
+// q11 q12 q13  seconds since each of the last three beats (each sends one wave down the comb rows)
+// q14 q15  where the animal is on screen   q16 the way it is heading   q17 q18 the same, lagging,
+//          for the tentacles to follow   q19 how far the tentacles are let out (0 to 1)
+// q20 q21  how far it has swum, for the marine snow to stream past   q22 swimming speed
+// q23-q28  where the water was struck by each of the last three beats (x,y pairs; they drift with the water)
+// q29 window height over width   q30 colour of the wake now   q31 how fresh the newest beat is   q32 frame time
+//
+// Changed by Claude on 2026-12-24 at the user's request ("pretty but uninteresting"): the animal now
+// swims, each beat is one stroke of the comb rows, and the tentacles fish. The dream is Gemini's.
+// See notes/Ctenophore.md. The version before is in unfinished/.
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; pres = 0;
+low_u = 0; low_s = 0; mid_u = 0; mid_s = 0; hi_u = 0; hi_s = 0;
+stroke_ph = 0; cam_ph = 0;
+pitch_target = 0; roll_target = 0; pitch_cur = 0; roll_cur = 0;
+since = 1; bn = 0; b1 = -99; b2 = -99; b3 = -99;
+r1x = 0; r1y = 0; r2x = 0; r2y = 0; r3x = 0; r3y = 0; hue = 0;
+posx = 0; posy = 0; hd = 1.2; hl1 = 1.2; hl2 = 1.2; swt = 0; ext = 1; wox = 0; woy = 0; side = 1; veer = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume from raw audio waveform.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+gate = min(rel*1.4, 1.0);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+q4 = pres;
+q10 = loud;
+
+// Frequency spectrum from wave1 FFT bins.
+le = gmegabuf(10)/max(gmegabuf(11), 1);
+me = gmegabuf(12)/max(gmegabuf(13), 1);
+he = gmegabuf(14)/max(gmegabuf(15), 1);
+gmegabuf(10) = 0; gmegabuf(11) = 0;
+gmegabuf(12) = 0; gmegabuf(13) = 0;
+gmegabuf(14) = 0; gmegabuf(15) = 0;
+
+low_u = low_u + (le - low_u)*0.01;
+mid_u = mid_u + (me - mid_u)*0.01;
+hi_u = hi_u + (he - hi_u)*0.01;
+
+ln = min(max(le/(low_u + 0.000001) - 0.5, 0), 1.6)*gate;
+mn = min(max(me/(mid_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+hn = min(max(he/(hi_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+
+low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+
+q1 = low_s;
+q2 = mid_s;
+q3 = hi_s;
+
+// Metachronal stroke frequency: tempo and rhythm drive the ciliary paddles
+stroke_spd = (2.20 + 3.50*loud + 1.20*low_s)*pres;
+stroke_ph = stroke_ph + dt*stroke_spd;
+q5 = stroke_ph;
+
+// 3D Tilting & Gravity Balancing (Statocyst response):
+pitch_target = 0.18*sin(stroke_ph*0.35) + 0.12*(low_s - 0.5);
+roll_target = 0.14*cos(stroke_ph*0.45) + 0.10*(mid_s - 0.5);
+pitch_cur = pitch_cur + (pitch_target - pitch_cur)*min(dt*2.5, 1.0);
+roll_cur = roll_cur + (roll_target - roll_cur)*min(dt*2.5, 1.0);
+q6 = pitch_cur;
+q7 = roll_cur;
+
+// A beat is one stroke: a wave of light is sent from the crown down all eight comb rows.
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+since = if(beat, 0, since);
+bn = if(beat, bn + 1 - 3*above(bn, 1.5), bn);
+b1 = if(beat*equal(bn, 0), time, b1);
+b2 = if(beat*equal(bn, 1), time, b2);
+b3 = if(beat*equal(bn, 2), time, b3);
+q11 = time - b1; q12 = time - b2; q13 = time - b3;
+
+// Swimming. It goes mouth first, as fast as the music is loud, wandering, and a heavy low hit
+// makes it veer. Near the edge of the window it turns for home. In silence it hangs still.
+spd = (0.012 + 0.075*loud)*pres;
+swt = swt + dt*(0.4 + loud)*pres;
+heavy = beat*above(bass, 1.25);
+side = if(heavy, -side, side);
+veer = veer*pow(0.5, dt/0.35) + heavy*side*1.6;
+far = min(max((sqrt(posx*posx + posy*posy*14) - 0.14)/0.14, 0), 1);
+home = atan2(-posy, -posx);
+hd = hd + dt*pres*(0.45*sin(swt*0.23) + 0.30*sin(swt*0.41 + 1.3) + veer*(1 - far) + 4.0*far*sin(home - hd));
+posx = posx + cos(hd)*spd*dt;
+posy = posy + sin(hd)*spd*dt;
+wox = wox + cos(hd)*spd*dt;
+woy = woy + sin(hd)*spd*dt;
+hl1 = hl1 + (hd - hl1)*min(dt*1.4, 1);
+hl2 = hl2 + (hl1 - hl2)*min(dt*1.0, 1);
+// The tentacles are let out slowly and snatched in on a heavy hit, as the animal does when touched.
+ext = ext + (1 - ext)*min(dt*0.45, 1);
+ext = if(heavy, max(ext*0.55, 0.22), ext);
+q14 = posx; q15 = posy; q16 = hd; q17 = hl1; q18 = hl2; q19 = ext;
+q20 = wox; q21 = woy; q22 = spd;
+
+// Each beat strikes the water where the animal is. The place then drifts with the water.
+driftx = cos(hd)*spd*dt*1.4; drifty = sin(hd)*spd*dt*1.4;
+r1x = if(beat*equal(bn, 0), posx, r1x - driftx); r1y = if(beat*equal(bn, 0), posy, r1y - drifty);
+r2x = if(beat*equal(bn, 1), posx, r2x - driftx); r2y = if(beat*equal(bn, 1), posy, r2y - drifty);
+r3x = if(beat*equal(bn, 2), posx, r3x - driftx); r3y = if(beat*equal(bn, 2), posy, r3y - drifty);
+q23 = r1x; q24 = r1y; q25 = r2x; q26 = r2y; q27 = r3x; q28 = r3y;
+q29 = min(aspectx, aspecty)/max(aspectx, aspecty);
+// The wake takes a new colour with every beat and drifts through the spectrum in between.
+hue = hue + beat*0.85 + dt*0.25*pres;
+q30 = hue;
+q31 = exp(-max(min(min(q11, q12), q13), 0)*5);
+q32 = dt;
+
+// Slow camera orbit in the water column
+cam_ph = cam_ph + dt*0.14;
+q8 = cam_ph;
+q9 = swt;
+
+// Wave 0 gathers raw audio amplitude for true volume measurement.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+// Wave 1 measures frequency spectrum in three registers: low, mid, and high.
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+lo = below(sample, 0.025);
+gmegabuf(10) = gmegabuf(10) + value1*lo;
+gmegabuf(11) = gmegabuf(11) + lo;
+vo = above(sample, 0.025)*below(sample, 0.22);
+gmegabuf(12) = gmegabuf(12) + value1*vo;
+gmegabuf(13) = gmegabuf(13) + vo;
+hi = above(sample, 0.22)*below(sample, 0.85);
+gmegabuf(14) = gmegabuf(14) + value1*hi;
+gmegabuf(15) = gmegabuf(15) + hi;
+x = -1;
+y = -1;
+a = 0;
+
+// The wake. Light shed behind the animal, most on each beat, in that beat's colour.
+[shape0]
+sides=32
+additive=1
+
+[shape0_per_frame]
+x = 0.5 + q14 - cos(q16)*0.045;
+y = 0.5 + (q15 - sin(q16)*0.045)/q29;
+rad = 0.040 + 0.040*q31;
+ang = 0;
+lit = (0.12 + 0.25*q10 + 0.60*q31)*q4;
+r = 0.5 + 0.5*cos(q30); g = 0.5 + 0.5*cos(q30 + 2.094); b = 0.5 + 0.5*cos(q30 + 4.188); a = lit;
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[warp]
+shader_body
+{
+    // The wake stays in the water: it is left behind as the animal swims on, and the water curls it.
+    float2 left = float2(cos(q16), sin(q16))*q22*1.4*q32;
+    float2 from = uv_orig + float2(left.x, -left.y/aspect.y);
+    float2 w = uv_orig*float2(1.0, aspect.y);
+    float2 curl = float2(sin(w.y*9.0 + time*0.31) + 0.5*sin(w.y*21.0 - time*0.47 + w.x*5.0) + 0.25*sin(w.y*47.0 + time*0.83),
+                         cos(w.x*8.0 - time*0.27) + 0.5*cos(w.x*19.0 + time*0.41 + w.y*6.0) + 0.25*cos(w.x*43.0 - time*0.71));
+    from += curl*0.0011;
+    from = (from - 0.5)*(1.0 - 0.10*q32) + 0.5;
+    // The kept picture sits half a pixel off; this holds it still.
+    from -= 0.5*texsize.zw;
+    float2 inside = step(0.0, from)*step(from, 1.0);
+    float3 kept = tex2D(sampler_main, from).xyz*0.35 + GetBlur1(from)*0.65;
+    float thick = max(kept.x, max(kept.y, kept.z));
+    ret = kept*exp(-q32*0.30)/(1.0 + 0.35*thick)*inside.x*inside.y;
+}
+
+[comp]
+// 3D rotation matrices
+float3 rotate_x(float3 p, float a)
+{
+    float c = cos(a); float s = sin(a);
+    return float3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+}
+
+float3 rotate_y(float3 p, float a)
+{
+    float c = cos(a); float s = sin(a);
+    return float3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+}
+
+float3 rotate_z(float3 p, float a)
+{
+    float c = cos(a); float s = sin(a);
+    return float3(c * p.x - s * p.y, s * p.x + c * p.y, p.z);
+}
+
+// Structural Iridescence Hue: 2D photonic crystal diffraction spectrum
+float3 photonic_hue(float phase)
+{
+    return 0.52 + 0.48 * cos(phase + float3(0.0, 2.094, 4.188));
+}
+
+// Evaluates a set of 8 discrete comb rows (ctenes) on the surface of the ellipsoid
+// Returns rainbow emission with individual stepped cilia paddle teeth
+float3 eval_comb_rows(float3 p_surf, float y_bound, float t_stroke, float hi_spark, float3 ages)
+{
+    float phi = atan2(p_surf.z, p_surf.x);
+    // 8 longitudinal comb rows evenly distributed (every pi/4)
+    float row_index = phi * (8.0 / 6.2831853);
+    float d_phi = abs(frac(row_index + 0.5) - 0.5);
+
+    // Discrete ctene plates: 40 stepped paddles along the height
+    float plate_coord = p_surf.y * 32.0;
+    float plate_idx = floor(plate_coord);
+    float plate_frac = frac(plate_coord);
+
+    // Gap between ctene teeth (stepped paddles instead of solid lines)
+    float ctene_tooth = step(0.18, plate_frac) * step(plate_frac, 0.84);
+
+    // Comb row width mask
+    float on_row = smoothstep(0.065, 0.012, d_phi) * ctene_tooth * step(abs(p_surf.y), y_bound);
+
+    // Metachronal wave phase
+    float metachronal_phase = plate_idx * 0.22 - t_stroke;
+    float3 diffraction = photonic_hue(metachronal_phase);
+
+    // Paddle stroke intensity
+    float paddle_beat = pow(0.5 + 0.5 * sin(metachronal_phase * 1.8), 2.5);
+    // One wave for each recent beat, starting at the crown and running to the mouth in about half a
+    // second. Between beats the rows only shimmer.
+    float3 at = 0.60 - ages*2.3;
+    float3 run = exp(-(p_surf.y - at)*(p_surf.y - at)/0.012)*exp(-ages*1.2)*step(0.0, ages);
+    float stroke = run.x + run.y + run.z;
+    float3 comb_col = diffraction * on_row * (0.22 + 0.38 * paddle_beat + 3.4 * stroke);
+
+    // Photocyte bioluminescent sparks along the ctenes on treble peaks
+    float spark_seed = sin(plate_idx * 17.3 + floor(row_index) * 31.7);
+    float spark = pow(max(sin(spark_seed * 40.0 + t_stroke * 3.0), 0.0), 8.0) * hi_spark * on_row;
+    comb_col += float3(0.25, 0.98, 0.88) * spark * 4.5;
+
+    return comb_col;
+}
+
+float hash21(float2 p)
+{
+    return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+}
+
+// Marine snow: one layer of drifting specks. It streams past as the animal swims.
+float snow(float2 p, float2 swum, float cells, float seed)
+{
+    float2 g = (p + swum) * cells;
+    float2 id = floor(g);
+    float2 f = frac(g) - 0.5;
+    float2 jit = float2(hash21(id + seed), hash21(id + seed + 7.3)) - 0.5;
+    float d = length(f - jit*0.7);
+    float lit = step(0.72, hash21(id + seed + 3.1));
+    return lit * smoothstep(0.045, 0.0, d);
+}
+
+float vnoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f*f*(3.0 - 2.0*f);
+    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+// The same shape repeated at four sizes: the look of clouds, currents and veins.
+float fbm(float2 p)
+{
+    float v = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 4; i++)
+    {
+        v += amp*vnoise(p);
+        p = p*2.03 + float2(17.1, 9.2);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+float seg_dist(float2 p, float2 a, float2 b)
+{
+    float2 pa = p - a;
+    float2 ba = b - a;
+    float h = saturate(dot(pa, ba) / max(dot(ba, ba), 0.000001));
+    return length(pa - ba*h);
+}
+
+// One tentacle, as light. It leaves the body at root and trails behind, following where the animal
+// was heading a moment ago, so it swings wide on a turn. Fine threads hang from one side of it, and
+// each thread has a smaller thread of its own.
+// h0, h1, h2 are the way the animal is heading now, a moment ago, and before that. fine is the
+// thickness of the lines against the near animal's.
+float tentacle(float2 p, float2 root, float lenall, float sway, float flip, float2 h0, float2 h1, float2 h2, float fine)
+{
+    float glow = 0.0;
+    float2 at = root;
+    float ds = lenall/22.0;
+    for (int i = 0; i < 22; i++)
+    {
+        float s = (float(i) + 1.0)/22.0;
+        float n = float(i);
+        float2 hd = normalize(lerp(h0, lerp(h1, h2, saturate(s*2.0 - 1.0)), saturate(s*2.0)) + float2(0.00001, 0.0));
+        float turn = flip*0.18 + 0.55*s*sin(s*5.0 - sway + flip) + 0.25*sin(s*13.0 + sway*1.7 + flip*2.0);
+        float2 dir = -float2(hd.x*cos(turn) - hd.y*sin(turn), hd.x*sin(turn) + hd.y*cos(turn));
+        float2 nxt = at + dir*ds;
+        float d = seg_dist(p, at, nxt);
+        glow += exp(-d*d/(0.0000030*fine))*(1.0 - 0.6*s);
+        // A thread: swept back along the current like the barb of a feather, each a different
+        // length, with a shorter one beside it.
+        float2 off = float2(-dir.y, dir.x)*flip;
+        float tl = ds*(1.4 + 2.4*frac(sin(n*12.99)*43758.5))*(0.7 + 0.3*sin(n*0.9 + sway));
+        float lean = 0.35 + 0.25*sin(n*2.3 + sway*0.8);
+        float2 tip = nxt + (off*lean + dir*(1.0 - lean*0.5))*tl;
+        float2 twig = at + (off*(lean + 0.25) + dir*0.6)*tl*0.45;
+        float dt1 = seg_dist(p, nxt, tip);
+        float dt2 = seg_dist(p, at, twig);
+        glow += (exp(-dt1*dt1/(0.0000010*fine))*0.32 + exp(-dt2*dt2/(0.0000007*fine))*0.20)*(1.0 - 0.5*s);
+        at = nxt;
+    }
+    return glow;
+}
+
+// Where a far animal is at clock time c. Each has its own wandering path (k tells them apart).
+float2 far_path(float c, float k)
+{
+    return float2(0.34*sin(c*(0.090 + 0.023*k) + k*2.1) + 0.09*sin(c*(0.23 + 0.04*k) + k*5.0),
+                  0.15*sin(c*(0.110 - 0.017*k) + k*3.7) + 0.05*sin(c*(0.31 - 0.05*k) + k*1.3));
+}
+
+// An animal deeper in the water: smaller, simpler, and it hears each beat a little late.
+// sc is its size against the near one; late is how many seconds behind it strokes.
+// slip is how far the water at its depth has streamed past the window: less the deeper it is.
+// When that carries it out of sight on one side it comes back in on the other.
+float3 far_jelly(float2 p, float c, float k, float sc, float late, float2 slip)
+{
+    float2 span = float2(1.6, 1.0);
+    float2 ctr = far_path(c, k) - slip;
+    ctr = frac(ctr/span + 0.5)*span - 0.5*span;
+    float2 fwd = normalize(far_path(c + 0.6, k) - ctr + float2(0.00001, 0.0));
+    float2 back = -fwd;
+    float2 across = float2(-back.y, back.x);
+    float2 rel = p - ctr;
+    // It breathes on its own, and rolls slowly about its long axis.
+    float girth = 0.0817*sc*(1.0 + 0.06*sin(c*0.9 + k*4.0));
+    float un = dot(rel, across)/girth;
+    float vn = dot(rel, back)/(0.133*sc);
+    float rr = un*un + vn*vn;
+    float inside = smoothstep(1.0, 0.86, rr);
+    float z = sqrt(max(1.0 - rr, 0.0));
+    float3 col = float3(0.30, 0.70, 0.95)*pow(1.0 - z, 3.0)*1.3*inside;
+
+    float3 ages = float3(q11, q12, q13) - late;
+    float3 at = 0.95 - ages*3.6;
+    float3 run = exp(-(vn - at)*(vn - at)/0.035)*exp(-ages*1.2)*step(0.0, ages);
+    float stroke = run.x + run.y + run.z;
+    float spin = c*0.13 + k*1.9;
+    float plate = vn*18.0;
+    float tooth = smoothstep(0.10, 0.30, frac(plate))*smoothstep(0.90, 0.70, frac(plate))*step(abs(vn), 0.92);
+    float3 hue = photonic_hue(floor(plate)*0.33 - q5*0.8 + k*2.0);
+    float rowf = (atan2(z, un) + spin)*(8.0/6.2831853);
+    float rowb = (atan2(-z, un) + spin)*(8.0/6.2831853);
+    float onf = smoothstep(0.11, 0.03, abs(frac(rowf + 0.5) - 0.5));
+    float onb = smoothstep(0.11, 0.03, abs(frac(rowb + 0.5) - 0.5));
+    col += hue*(onf + 0.45*onb)*tooth*inside*(0.35 + 2.6*stroke);
+
+    float taper = saturate(1.0 - (vn/0.86)*(vn/0.86));
+    col += float3(0.12, 0.82, 0.92)*exp(-un*un/(0.002 + 0.03*taper*taper))*taper*inside*(0.25 + 0.5*q2);
+
+    // Its two tentacles, drawn as the near animal's are: they follow the way it was heading a
+    // moment ago, sway, and are drawn in and let out again at a rate of its own.
+    float2 f1 = normalize(far_path(c - 1.2, k) - far_path(c - 1.8, k) + float2(0.00001, 0.0));
+    float2 f2 = normalize(far_path(c - 2.8, k) - far_path(c - 3.4, k) + float2(0.00001, 0.0));
+    float reach = (0.10 + 0.42*(0.55 + 0.45*sin(c*0.21 + k*2.6)))*sc;
+    float sw = q5*0.5 + time*0.4 + k*3.0;
+    float2 rt = ctr + back*0.0107*sc;
+    float glow = tentacle(p, rt + across*girth*0.87, reach, sw, 1.0, fwd, f1, f2, sc*sc)
+               + tentacle(p, rt - across*girth*0.87, reach, sw + 2.1, -1.0, fwd, f1, f2, sc*sc);
+    col += float3(0.40, 0.80, 1.00)*glow*0.40*lerp(1.0, 0.12, inside);
+    return col;
+}
+
+shader_body
+{
+    float2 p_screen = float2(uv.x - 0.5, (0.5 - uv.y) * aspect.y);
+    float2 p_true = p_screen;
+
+    // The animal is somewhere on screen and pointing the way it swims, mouth first. Its crown
+    // (the +y end of the body) points back the way it came.
+    float2 centre = float2(q14, q15);
+    float2 back = -float2(cos(q16), sin(q16));
+    float2 across = float2(-back.y, back.x);
+    float2 rel_p = p_true - centre;
+    p_screen = float2(dot(rel_p, across), dot(rel_p, back));
+
+    // 1. 3D Camera Setup: framed to observe the entire ctenophore with generous margins
+    float cam_dist = 8.6;
+    float cam_az = q8;
+    float cam_el = 0.20 + 0.08*sin(q8*0.6);
+    float3 ro = cam_dist * float3(cos(cam_az) * cos(cam_el),
+                                  sin(cam_el),
+                                  sin(cam_az) * cos(cam_el));
+    float3 ta = float3(0.0, 0.0, 0.0);
+    float3 fw = normalize(ta - ro);
+    float3 rt = normalize(cross(fw, float3(0.0, 1.0, 0.0)));
+    float3 up = cross(rt, fw);
+    float3 rd = normalize(p_screen.x * rt + p_screen.y * up + 1.85 * fw);
+
+    // 2. Ctenophore 3D Body Orientation:
+    float pitch = q6;
+    float roll = q7;
+    float3 ro_body = rotate_z(rotate_x(ro, -pitch), -roll);
+    float3 rd_body = rotate_z(rotate_x(rd, -pitch), -roll);
+
+    // Mesoglea dimensions: prolate ellipsoid sized gracefully inside viewport
+    // Each stroke squeezes the body a little and lengthens it.
+    float girth = 0.38 * (1.0 + 0.05 * q2 - 0.07 * q31);
+    float3 R = float3(girth, 0.62 * (1.0 + 0.03 * q31), girth);
+
+    // 3. Exact Analytical Ray-Ellipsoid Intersection for True Transparency:
+    // Transforms ray into normalized unit-sphere space
+    float3 ro_norm = ro_body / R;
+    float3 rd_norm = rd_body / R;
+
+    float A = dot(rd_norm, rd_norm);
+    float B = dot(ro_norm, rd_norm);
+    float C = dot(ro_norm, ro_norm) - 1.0;
+    float disc = B * B - A * C;
+
+    float3 organism_col = float3(0.0, 0.0, 0.0);
+    float3 light_dir = normalize(float3(1.2, 3.0, 2.0));
+
+    if (disc > 0.0)
+    {
+        // Two intersections: t1 (front entry) and t2 (back exit)
+        float sq_disc = sqrt(disc);
+        float t1 = (-B - sq_disc) / A;
+        float t2 = (-B + sq_disc) / A;
+
+        float3 p_front = ro_body + t1 * rd_body;
+        float3 p_back  = ro_body + t2 * rd_body;
+
+        // Normals on front and back surfaces
+        float3 n_front = normalize(p_front / (R * R));
+        float3 n_back  = normalize(p_back / (R * R));
+
+        // A. True Gelatinous Glass Transparency:
+        // No opaque diffuse paint! Only delicate Fresnel edge rim refraction at grazing angles
+        float fresnel_front = pow(1.0 - abs(dot(n_front, -rd_body)), 3.0);
+        float3 glass_rim = float3(0.35, 0.72, 0.95) * fresnel_front * 1.6;
+
+        // Subtle specular highlight on the wet glass surface
+        float3 half_vec = normalize(light_dir - rd_body);
+        float spec = pow(max(dot(n_front, half_vec), 0.0), 36.0);
+        float3 glint = float3(0.70, 0.90, 1.00) * spec * 0.9;
+
+        // B. Front Comb Rows (Discrete Ctene Paddles on near face):
+        float3 front_comb = eval_comb_rows(p_front, 0.58, q5, q3, float3(q11, q12, q13));
+
+        // C. Back Comb Rows (Seen right through the transparent glass body):
+        // Slightly attenuated by mesoglea water absorption
+        float water_depth = (t2 - t1) * 0.8;
+        float water_trans = exp(-water_depth * 0.65);
+        float3 back_comb = eval_comb_rows(p_back, 0.58, q5, q3, float3(q11, q12, q13)) * water_trans * 0.65;
+
+        // D. Internal Gastrodermal Canals (Visible inside the transparent core):
+        // Ray closest approach to central vertical stomach axis
+        float t_mid = (t1 + t2) * 0.5;
+        float3 p_core = ro_body + t_mid * rd_body;
+        float d_canal = length(p_core.xz);
+        // The gut is a spindle: widest in the middle, drawn to a point at each end, and not quite straight.
+        float taper = saturate(1.0 - (p_core.y/0.54)*(p_core.y/0.54));
+        float bend = 0.035*(fbm(float2(p_core.y*3.0, q5*0.05)) - 0.5);
+        d_canal = length(p_core.xz - float2(bend, bend*0.6));
+        float canal_glow = exp(-d_canal * d_canal / (0.0001 + 0.0030*taper*taper)) * taper * (0.15 + 0.55 * q2 + 0.5 * q1);
+        float3 canal_col = float3(0.12, 0.82, 0.92) * canal_glow * 1.8;
+
+        // E. Lateral Tentacle Sheaths (Two internal bioluminescent pockets inside the glass):
+        float d_sheath1 = length(p_core - float3(0.20, -0.05, 0.0));
+        float d_sheath2 = length(p_core - float3(-0.20, -0.05, 0.0));
+        float sheath_glow = (exp(-d_sheath1 * d_sheath1 / 0.0035) + exp(-d_sheath2 * d_sheath2 / 0.0035)) * (0.5 + 0.5 * q2);
+        float3 sheath_col = float3(0.20, 0.90, 0.75) * sheath_glow * 1.4;
+
+        // F. Aboral Statocyst (Apical Organ sitting at the top crown y ≈ 0.63):
+        // Ray-sphere intersection with statocyst dome
+        float3 stat_center = float3(roll * 0.02, 0.63, pitch * 0.02);
+        float3 d_stat = p_front - stat_center;
+        float stat_dome = exp(-dot(d_stat, d_stat) / 0.0020);
+        float newest = min(min(q11, q12), q13);
+        float3 stat_col = float3(1.00, 0.97, 0.90) * stat_dome * (1.2 + 4.0*exp(-max(newest, 0.0)*7.0));
+
+        // G. Branching canals under the skin, front and back: a net of veins that light with the melody.
+        float2 vf = p_front.xy*7.0 + p_front.zy*5.0;
+        float2 vb = p_back.xy*7.0 + p_back.zy*5.0 + 3.7;
+        float veinf = pow(1.0 - abs(2.0*fbm(vf + fbm(vf*1.7)) - 1.0), 16.0);
+        float veinb = pow(1.0 - abs(2.0*fbm(vb + fbm(vb*1.7)) - 1.0), 16.0);
+        float3 vein_col = float3(0.15, 0.75, 0.80) * (veinf + 0.6*veinb*water_trans) * (0.03 + 0.16*q2);
+        canal_col += vein_col;
+
+        // Combine all transparent biological layers
+        organism_col = glass_rim + glint + back_comb + canal_col + sheath_col + front_comb + stat_col;
+    }
+
+    // 4. The two tentacles, fishing. Drawn flat on the screen, from the sheaths on either side.
+    float scale = 1.85/cam_dist;
+    float2 root1 = centre + (across*0.33 + back*0.05)*scale;
+    float2 root2 = centre + (-across*0.33 + back*0.05)*scale;
+    float lenall = 0.08 + 0.50*q19;
+    float t_sway = q5*0.5 + time*0.4;
+    float2 hn0 = float2(cos(q16), sin(q16));
+    float2 hn1 = float2(cos(q17), sin(q17));
+    float2 hn2 = float2(cos(q18), sin(q18));
+    float tent = tentacle(p_true, root1, lenall, t_sway, 1.0, hn0, hn1, hn2, 1.0) + tentacle(p_true, root2, lenall, t_sway + 2.1, -1.0, hn0, hn1, hn2, 1.0);
+    // They pass behind the body, so they are nearly hidden where the body is.
+    float hidden = lerp(1.0, 0.12, step(0.0, disc));
+    float3 tentacles_col = float3(0.40, 0.80, 1.00) * tent * (0.28 + 0.22*q2) * hidden;
+
+    // 5. The water. Darker below, a little light from above, and snow in three depths. The nearest
+    // layer streams past fastest, which is what shows the animal is travelling.
+    float3 ocean_void = float3(0.003, 0.007, 0.016) + float3(0.000, 0.010, 0.022)*saturate(0.5 + p_true.y*2.0);
+    float2 swum = float2(q20, q21);
+    float2 sink = float2(0.0, time*0.004);
+    float flakes = snow(p_true, swum*0.6 + sink, 9.0, 1.0)*0.35
+                 + snow(p_true, swum*1.4 + sink*1.6, 6.0, 5.0)*0.55
+                 + snow(p_true, swum*2.8 + sink*2.4, 3.5, 9.0)*0.80;
+    float3 snow_col = float3(0.55, 0.70, 0.85) * flakes * (0.25 + 0.25*q4);
+
+    // 6. The water is full of plankton too small to see, in drifting clouds. It lights when the water
+    // is disturbed. The melody stirs all of it faintly; each beat sends a ring out from the animal
+    // that lights the plankton it passes; the high notes make the snow glint.
+    float2 wp = p_true + swum*1.4;
+    float2 fold = float2(fbm(wp*2.2 + time*0.02), fbm(wp*2.2 + 5.3 - time*0.017));
+    float cloud = fbm(wp*3.0 + fold*1.8);
+    cloud = cloud*cloud*2.2;
+    float grain = snow(p_true, swum*1.4, 46.0, 3.0) + snow(p_true, swum*1.4, 29.0, 8.0);
+    float tint = fbm(wp*1.3 + 11.0);
+    float3 plank_hue = lerp(float3(0.10, 0.45, 1.00), float3(0.15, 0.95, 0.70), saturate(tint*1.8 - 0.4));
+    float3 ages3 = float3(q11, q12, q13);
+    float3 dist3 = float3(length(p_true - float2(q23, q24)), length(p_true - float2(q25, q26)), length(p_true - float2(q27, q28)));
+    float3 front = dist3 - ages3*0.30;
+    float3 ring3 = exp(-front*front/0.0018)*exp(-ages3*1.1)*step(0.0, ages3);
+    float struck = ring3.x + ring3.y + ring3.z;
+    float3 plank_col = plank_hue * cloud * (0.020 + 0.16*q2 + 0.10*q1) * q4
+                     + (plank_hue * (cloud*0.9 + 0.06) + float3(0.6, 0.9, 1.0)*grain*1.6) * struck * (0.45 + 0.55*q1);
+    snow_col *= 1.0 + 3.0*q3;
+
+    // 7. The wake, from the kept picture.
+    float3 wake = tex2D(sampler_main, uv).xyz*0.6 + GetBlur1(uv)*0.7 + GetBlur2(uv)*0.6;
+
+    // 8. Two more of them, deeper in the water. Depth takes the size, the brightness and the red:
+    // the further one is smaller, dimmer and bluer, and each hears the beat a little later.
+    float3 deep = far_jelly(p_true, q9 + 40.0, 1.0, 0.55, 0.12, swum*0.75)*float3(0.55, 0.85, 1.00)*0.50
+                + far_jelly(p_true, q9 + 90.0, 2.0, 0.34, 0.26, swum*0.38)*float3(0.35, 0.70, 1.00)*0.30;
+    deep *= (0.25 + 0.75*q4)*lerp(1.0, 0.30, step(0.0, disc));
+
+    // Combined picture
+    float3 total = ocean_void + deep + snow_col + plank_col + wake*1.1 + organism_col * (0.25 + 0.75*q4) + tentacles_col * (0.3 + 0.7*q4);
+
+    // Oceanic filmic tone curve
+    ret = 1.0 - exp(-total * 1.35);
+}

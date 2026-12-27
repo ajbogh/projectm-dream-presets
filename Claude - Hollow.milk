@@ -1,0 +1,236 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.000
+fGammaAdj=1.000
+fDecay=1.000
+fVideoEchoZoom=1.000
+fVideoEchoAlpha=0.000
+nVideoEchoOrientation=0
+nWaveMode=0
+bAdditiveWaves=0
+bWaveDots=0
+bWaveThick=0
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=0
+bTexWrap=0
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.000
+fWaveScale=1.000
+fWaveSmoothing=0.500
+fWaveParam=0.000
+fModWaveAlphaStart=0.750
+fModWaveAlphaEnd=0.950
+fWarpAnimSpeed=1.000
+fWarpScale=1.000
+fZoomExponent=1.00000
+fShader=0.000
+zoom=1.00000
+rot=0.00000
+cx=0.500
+cy=0.500
+dx=0.00000
+dy=0.00000
+warp=0.00000
+sx=1.00000
+sy=1.00000
+wave_r=1.000
+wave_g=1.000
+wave_b=1.000
+wave_x=0.500
+wave_y=0.500
+ob_size=0.000
+ob_r=0.000
+ob_g=0.000
+ob_b=0.000
+ob_a=0.000
+ib_size=0.000
+ib_r=0.000
+ib_g=0.000
+ib_b=0.000
+ib_a=0.000
+nMotionVectorsX=12.000
+nMotionVectorsY=9.000
+mv_dx=0.000
+mv_dy=0.000
+mv_l=0.900
+mv_r=1.000
+mv_g=1.000
+mv_b=1.000
+mv_a=0.000
+b1n=0.000
+b2n=0.000
+b3n=0.000
+b1x=1.000
+b2x=1.000
+b3x=1.000
+b1ed=0.250
+wavecode_0_enabled=1
+wavecode_0_samples=512
+wavecode_0_sep=0
+wavecode_0_bSpectrum=0
+wavecode_0_bUseDots=0
+wavecode_0_bDrawThick=1
+wavecode_0_bAdditive=1
+wavecode_0_scaling=1.00000
+wavecode_0_smoothing=0.00000
+wavecode_0_r=1.000
+wavecode_0_g=1.000
+wavecode_0_b=1.000
+wavecode_0_a=1.000
+wave_0_per_point1=reg70 = reg70 + abs(value1) + abs(value2);
+wave_0_per_point2=reg71 = reg71 + 1;
+wave_0_per_point3=x = -1;
+wave_0_per_point4=y = -1;
+wave_0_per_point5=a = 0;
+per_frame_init_1=mark = 0.004; vols = 0; vsm = 0; loud = 0; since = 1;
+per_frame_init_2=inn = 0; wake = 1; trav = 0; push = 0; side = 1; sway = 0; sqz = 0; see = 0; fox = 0; stay = 0; qt = 5;
+per_frame_1=dt = 1/max(fps, 15);
+per_frame_2=vol = reg70/max(reg71, 1);
+per_frame_3=reg70 = 0; reg71 = 0;
+per_frame_4=vols = vols + (vol - vols)*0.03;
+per_frame_5=vsm = vsm + (vol - vsm)*0.08;
+per_frame_6=mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+per_frame_7=rel = min(vsm/mark, 1.2);
+per_frame_8=loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+per_frame_9=hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+per_frame_10=since = since + dt;
+per_frame_11=beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+per_frame_12=since = if(beat, 0, since);
+per_frame_13=quiet = below(loud, 0.12)*below(rel, 0.2);
+per_frame_14=qt = if(quiet, qt + dt, 0);
+per_frame_15=wake = if(above(qt, 1.5), min(wake + dt/2, 1), max(wake - dt/0.4, 0));
+per_frame_16=out = above(wake, 0.99);
+per_frame_17=inn = if(out, 0, inn);
+per_frame_18=trav = if(out, 0, trav);
+per_frame_19=stay = if(out, 0, stay + dt);
+per_frame_20=inn = min(inn + dt*above(stay, 2)*(0.09 + 0.12*loud), 1);
+per_frame_21=push = push*pow(0.5, dt/0.20);
+per_frame_22=push = if(beat, 1, push);
+per_frame_23=side = if(beat, -side, side);
+per_frame_24=sway = sway + (side - sway)*0.07;
+per_frame_25=trav = trav + dt*(0.03 + 0.08*loud + 0.75*push*(0.3 + 0.7*loud))*inn;
+per_frame_26=nb = min(max(bass - 0.6, 0), 1.2);
+per_frame_27=sqz = sqz + (nb - sqz)*if(above(nb, sqz), 0.30, 0.04);
+per_frame_28=see = see + (min(mid, 1.6)/1.6 - see)*0.10;
+per_frame_29=nf = min(max(treb - 0.5, 0)*1.1, 1.2);
+per_frame_30=fox = fox + (nf - fox)*if(above(nf, fox), 0.35, 0.06);
+per_frame_31=q1 = trav;
+per_frame_32=q2 = 0.30 + 0.15*sqz;
+per_frame_33=q3 = inn;
+per_frame_34=q4 = wake;
+per_frame_35=q5 = see;
+per_frame_36=q6 = 0.7*sin(time*0.05) + trav*0.04;
+per_frame_37=q7 = 0.055*sin(trav*0.31) + 0.035*sway;
+per_frame_38=q8 = 0.035*sin(trav*0.23 + 1.0);
+per_frame_39=q9 = fox;
+per_frame_40=q10 = loud;
+per_frame_41=zoom = 1; rot = 0; warp = 0; dx = 0; dy = 0;
+comp_1=`float hash3(float3 c)
+comp_2=`{
+comp_3=`    return frac(sin(dot(c, float3(127.1, 311.7, 74.7)))*43758.5453);
+comp_4=`}
+comp_5=`
+comp_6=`float vn(float3 c)
+comp_7=`{
+comp_8=`    float3 i = floor(c);
+comp_9=`    float3 f = frac(c);
+comp_10=`    f = f*f*(3.0 - 2.0*f);
+comp_11=`    float a = lerp(lerp(hash3(i), hash3(i + float3(1.0, 0.0, 0.0)), f.x),
+comp_12=`                   lerp(hash3(i + float3(0.0, 1.0, 0.0)), hash3(i + float3(1.0, 1.0, 0.0)), f.x), f.y);
+comp_13=`    float b = lerp(lerp(hash3(i + float3(0.0, 0.0, 1.0)), hash3(i + float3(1.0, 0.0, 1.0)), f.x),
+comp_14=`                   lerp(hash3(i + float3(0.0, 1.0, 1.0)), hash3(i + float3(1.0, 1.0, 1.0)), f.x), f.y);
+comp_15=`    return lerp(a, b, f.z);
+comp_16=`}
+comp_17=`
+comp_18=`float fbm(float3 c)
+comp_19=`{
+comp_20=`    float total = 0.0;
+comp_21=`    float amp = 0.5;
+comp_22=`    for (int k = 0; k < 4; k++)
+comp_23=`    {
+comp_24=`        total += amp*vn(c);
+comp_25=`        c = c*2.03 + float3(17.0, 5.0, 9.0);
+comp_26=`        amp *= 0.5;
+comp_27=`    }
+comp_28=`    return total/0.9375;
+comp_29=`}
+comp_30=`
+comp_31=`// The passage, looking along it. "d" is measured from where it leads; the middle is the far
+comp_32=`// end, which is never reached.
+comp_33=`float3 passage(float2 d, float th, float woodlight, float mouth)
+comp_34=`{
+comp_35=`    float r = length(d);
+comp_36=`    float2 dr = float2(cos(th), sin(th));
+comp_37=`    // The passage is not curve: roots and rot push its walls in and out.
+comp_38=`    float z0 = q2/max(r, 0.004);
+comp_39=`    float bulge = fbm(float3(dr*1.2, z0*0.5 + q1*0.5));
+comp_40=`    float rr = r*(0.68 + 0.64*bulge);
+comp_41=`    // Outside the mouth the same wall carries on, turned over the lip and out across the ground:
+comp_42=`    // the outside is the inside wrapped over.
+comp_43=`    float over = max(rr - mouth, 0.0);
+comp_44=`    float outside = smoothstep(0.0, 0.10*mouth, over);
+comp_45=`    float z = q2/max(min(rr, mouth), 0.004) - q2*over/(mouth*mouth);
+comp_46=`    // Along the passage, things are closer together than around it, or the walls smear into streaks.
+comp_47=`    float zt = (z + q1)*4.0;
+comp_48=`    float tw = th + q6 + z*0.12;
+comp_49=`    float2 dw = float2(cos(tw), sin(tw));
+comp_50=`
+comp_51=`    float fibre = fbm(float3(dw*7.0, zt*0.35));
+comp_52=`    float grain = vn(float3(dw*26.0, zt*0.8));
+comp_53=`    float rootn = fbm(float3(dw*2.2 + 11.0, zt*0.45));
+comp_54=`    float root = pow(saturate(1.0 - abs(2.0*rootn - 1.0)*2.4), 2.0);
+comp_55=`    float rot = smoothstep(0.52, 0.72, fbm(float3(dw*4.0 + 3.0, zt*0.4 + 40.0)));
+comp_56=`
+comp_57=`    float3 wood = lerp(float3(0.15, 0.085, 0.04), float3(0.42, 0.27, 0.13), fibre);
+comp_58=`    wood *= 0.50 + 0.70*grain;
+comp_59=`    wood = lerp(wood, float3(0.52, 0.38, 0.22), root*0.65);
+comp_60=`    wood *= 1.0 - 0.75*rot;
+comp_61=`
+comp_62=`    // Light does not reach far.
+comp_63=`    float lit = exp(-z*(0.95 - 0.30*q5))*(0.50 + 0.70*q5);
+comp_64=`    // Outside there is no light but what comes out of the hole.
+comp_65=`    float glow = exp(-over/(0.55*mouth));
+comp_66=`    float3 dim = float3(0.050, 0.058, 0.072) + float3(0.08, 0.34, 0.19)*glow*glow*(0.25 + 0.75*q9);
+comp_67=`    float3 c = wood*lerp(float3(1.0, 1.0, 1.0)*lit*1.7*woodlight, dim*2.2, outside);
+comp_68=`    // The lip is where the wall turns away.
+comp_69=`    c *= 1.0 - 0.55*exp(-abs(rr - mouth)/(0.05*mouth))*(1.0 - woodlight);
+comp_70=`
+comp_71=`    // Foxfire: its points can be seen further in than the walls can, which is how the dreamer
+comp_72=`    // knows the passage goes on.
+comp_73=`    float colony = vn(float3(dw*13.0, zt*1.6 + 7.0));
+comp_74=`    float area = fbm(float3(dw*5.0 + 20.0, zt*0.7 + 3.0));
+comp_75=`    // Each colony has a bright heart and a wide soft edge; whole patches of wall glow faintly.
+comp_76=`    float heart = pow(saturate((colony - 0.60)/0.40), 2.5);
+comp_77=`    float halo = pow(saturate((colony - 0.32)/0.68), 1.6)*smoothstep(0.30, 0.62, area);
+comp_78=`    float reach = exp(-max(z, 0.0)*0.30)*(0.35 + 0.65*rot + 0.3*woodlight)*(1.0 - 0.75*outside)*lerp(1.0, glow, outside);
+comp_79=`    c += (float3(0.35, 1.00, 0.58)*heart*1.9 + float3(0.04, 0.50, 0.27)*halo*1.1)*(0.10 + 0.95*q9)*reach;
+comp_80=`    return c;
+comp_81=`}
+comp_82=`
+comp_83=`shader_body
+comp_84=`{
+comp_85=`    float2 p = float2(uv.x - 0.5, (0.5 - uv.y)*aspect.y);
+comp_86=`    float e = q3*q3*(3.0 - 2.0*q3);
+comp_87=`    float zm = exp(e*5.5);
+comp_88=`    float2 hs = lerp(float2(0.0, -0.02), float2(q7, q8), e);
+comp_89=`    float2 d = p - hs;
+comp_90=`    float th = atan2(d.y, d.x);
+comp_91=`
+comp_92=`    // The mouth: a little taller than wide, ragged. It grows until it is all there is.
+comp_93=`    float rim = 0.075*(0.80 + 0.45*vn(float3(cos(th)*1.7, sin(th)*1.7, 3.0)));
+comp_94=`    float fit = max(1.0, 0.62/(0.075*zm));
+comp_95=`    float3 col = passage(d*fit*float2(1.30, 1.0), th, smoothstep(0.12, 0.65, e)*(1.0 - q4), rim*zm*fit);
+comp_96=`
+comp_97=`    col *= 1.0 - 0.9*dot(p, p);
+comp_98=`    // At the end the walls go first and the foxfire last.
+comp_99=`    col *= 1.0 - q4*q4;
+comp_100=`    ret = col;
+comp_101=`}

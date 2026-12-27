@@ -1,0 +1,348 @@
+// Gemini - Ctenophore
+//
+// My dream. Grounded in animal biology: the Ctenophore (comb jelly), the oldest surviving lineage
+// of the animal kingdom. They inhabit the deep ocean as translucent ellipsoids of living glass.
+//
+// Propelled not by muscles, but by eight longitudinal comb rows of fused cilia paddles (ctenes).
+// As the paddles beat in metachronal waves, their 2D photonic crystal lattice diffracts downwelling
+// light into cascading, running spectral rainbows (structural iridescence, not pigment).
+// The body is 95% water—true gelatinous transparency with Fresnel edge refraction revealing
+// internal gastrodermal canals, lateral tentacle sheaths, and the aboral statocyst gravity sensor at the crown.
+//
+// On screen:
+//   transparent mesoglea bell    living 3D glass volume: see-through interior with delicate Fresnel edge rim
+//   discrete ctene plates        hundreds of individual stepped cilia paddles marching along the 8 meridians
+//   front & back comb rows       transparent body allows viewing both near and far comb rows simultaneously
+//   internal digestive canals    bioluminescent nutrient vessels glowing along the central core axis
+//   aboral statocyst at apex     glowing apical dome with a balancing statolith pebble steering the body
+//   two trailing tentacles       delicate feeding filaments swaying and curling in the swimming wake
+//   deep ocean water column      pelagic dark water with convective drift and marine snow
+//
+// q1  smoothed low/bass energy (acoustic water displacement & 3D body tilt)
+// q2  smoothed mid/voice energy (mesoglea breathing expansion & internal canal glow)
+// q3  smoothed high/treble energy (photocyte bioluminescent sparks)
+// q4  presence / gate (0 in silence, 1 with sound)
+// q5  metachronal stroke phase (cascading rainbow ripples)
+// q6  3D pitch tilt (balancer mechanical coordination)
+// q7  3D roll tilt
+// q8  camera azimuth orbit
+// q9  camera elevation
+// q10 true volume
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; pres = 0;
+low_u = 0; low_s = 0; mid_u = 0; mid_s = 0; hi_u = 0; hi_s = 0;
+stroke_ph = 0; cam_ph = 0;
+pitch_target = 0; roll_target = 0; pitch_cur = 0; roll_cur = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume from raw audio waveform.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+gate = min(rel*1.4, 1.0);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+q4 = pres;
+q10 = loud;
+
+// Frequency spectrum from wave1 FFT bins.
+le = gmegabuf(10)/max(gmegabuf(11), 1);
+me = gmegabuf(12)/max(gmegabuf(13), 1);
+he = gmegabuf(14)/max(gmegabuf(15), 1);
+gmegabuf(10) = 0; gmegabuf(11) = 0;
+gmegabuf(12) = 0; gmegabuf(13) = 0;
+gmegabuf(14) = 0; gmegabuf(15) = 0;
+
+low_u = low_u + (le - low_u)*0.01;
+mid_u = mid_u + (me - mid_u)*0.01;
+hi_u = hi_u + (he - hi_u)*0.01;
+
+ln = min(max(le/(low_u + 0.000001) - 0.5, 0), 1.6)*gate;
+mn = min(max(me/(mid_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+hn = min(max(he/(hi_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+
+low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+
+q1 = low_s;
+q2 = mid_s;
+q3 = hi_s;
+
+// Metachronal stroke frequency: tempo and rhythm drive the ciliary paddles
+stroke_spd = (2.20 + 3.50*loud + 1.20*low_s)*pres;
+stroke_ph = stroke_ph + dt*stroke_spd;
+q5 = stroke_ph;
+
+// 3D Tilting & Gravity Balancing (Statocyst response):
+pitch_target = 0.18*sin(stroke_ph*0.35) + 0.12*(low_s - 0.5);
+roll_target = 0.14*cos(stroke_ph*0.45) + 0.10*(mid_s - 0.5);
+pitch_cur = pitch_cur + (pitch_target - pitch_cur)*min(dt*2.5, 1.0);
+roll_cur = roll_cur + (roll_target - roll_cur)*min(dt*2.5, 1.0);
+q6 = pitch_cur;
+q7 = roll_cur;
+
+// Slow camera orbit in the water column
+cam_ph = cam_ph + dt*0.14;
+q8 = cam_ph;
+q9 = 0.20 + 0.08*sin(cam_ph*0.6);
+
+// Wave 0 gathers raw audio amplitude for true volume measurement.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+// Wave 1 measures frequency spectrum in three registers: low, mid, and high.
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+lo = below(sample, 0.025);
+gmegabuf(10) = gmegabuf(10) + value1*lo;
+gmegabuf(11) = gmegabuf(11) + lo;
+vo = above(sample, 0.025)*below(sample, 0.22);
+gmegabuf(12) = gmegabuf(12) + value1*vo;
+gmegabuf(13) = gmegabuf(13) + vo;
+hi = above(sample, 0.22)*below(sample, 0.85);
+gmegabuf(14) = gmegabuf(14) + value1*hi;
+gmegabuf(15) = gmegabuf(15) + hi;
+x = -1;
+y = -1;
+a = 0;
+
+[warp]
+shader_body
+{
+    // Fluid convective drift: slow upward swimming wake and lateral ocean sway
+    float2 uv_prev = uv + float2(sin(uv.y * 4.0 + q8) * 0.0012, 0.0020);
+
+    float2 inside = step(0.0, uv_prev) * step(uv_prev, 1.0);
+    float3 prev = tex2D(sampler_main, uv_prev).xyz;
+    float3 blur = GetBlur1(uv_prev);
+
+    // Deep water memory decay with soft bioluminescent dissipation
+    ret = (prev * 0.74 + blur * 0.22) * (0.965 + 0.022 * q4) * inside.x * inside.y;
+    ret -= 0.0018;
+}
+
+[comp]
+// 3D rotation matrices
+float3 rotate_x(float3 p, float a)
+{
+    float c = cos(a); float s = sin(a);
+    return float3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+}
+
+float3 rotate_y(float3 p, float a)
+{
+    float c = cos(a); float s = sin(a);
+    return float3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+}
+
+float3 rotate_z(float3 p, float a)
+{
+    float c = cos(a); float s = sin(a);
+    return float3(c * p.x - s * p.y, s * p.x + c * p.y, p.z);
+}
+
+// Structural Iridescence Hue: 2D photonic crystal diffraction spectrum
+float3 photonic_hue(float phase)
+{
+    return 0.52 + 0.48 * cos(phase + float3(0.0, 2.094, 4.188));
+}
+
+// Evaluates a set of 8 discrete comb rows (ctenes) on the surface of the ellipsoid
+// Returns rainbow emission with individual stepped cilia paddle teeth
+float3 eval_comb_rows(float3 p_surf, float y_bound, float t_stroke, float hi_spark)
+{
+    float phi = atan2(p_surf.z, p_surf.x);
+    // 8 longitudinal comb rows evenly distributed (every pi/4)
+    float row_index = phi * (8.0 / 6.2831853);
+    float d_phi = abs(frac(row_index + 0.5) - 0.5);
+
+    // Discrete ctene plates: 40 stepped paddles along the height
+    float plate_coord = p_surf.y * 32.0;
+    float plate_idx = floor(plate_coord);
+    float plate_frac = frac(plate_coord);
+
+    // Gap between ctene teeth (stepped paddles instead of solid lines)
+    float ctene_tooth = step(0.18, plate_frac) * step(plate_frac, 0.84);
+
+    // Comb row width mask
+    float on_row = smoothstep(0.065, 0.012, d_phi) * ctene_tooth * step(abs(p_surf.y), y_bound);
+
+    // Metachronal wave phase
+    float metachronal_phase = plate_idx * 0.22 - t_stroke;
+    float3 diffraction = photonic_hue(metachronal_phase);
+
+    // Paddle stroke intensity
+    float paddle_beat = pow(0.5 + 0.5 * sin(metachronal_phase * 1.8), 2.5);
+    float3 comb_col = diffraction * on_row * (1.8 + 1.5 * paddle_beat);
+
+    // Photocyte bioluminescent sparks along the ctenes on treble peaks
+    float spark_seed = sin(plate_idx * 17.3 + floor(row_index) * 31.7);
+    float spark = pow(max(sin(spark_seed * 40.0 + t_stroke * 3.0), 0.0), 8.0) * hi_spark * on_row;
+    comb_col += float3(0.25, 0.98, 0.88) * spark * 4.5;
+
+    return comb_col;
+}
+
+shader_body
+{
+    float2 p_screen = float2(uv.x - 0.5, (0.5 - uv.y) * aspect.y);
+
+    // 1. 3D Camera Setup: framed to observe the entire ctenophore with generous margins
+    float cam_dist = 4.85;
+    float cam_az = q8;
+    float cam_el = q9;
+    float3 ro = cam_dist * float3(cos(cam_az) * cos(cam_el),
+                                  sin(cam_el),
+                                  sin(cam_az) * cos(cam_el));
+    float3 ta = float3(0.0, 0.0, 0.0);
+    float3 fw = normalize(ta - ro);
+    float3 rt = normalize(cross(fw, float3(0.0, 1.0, 0.0)));
+    float3 up = cross(rt, fw);
+    float3 rd = normalize(p_screen.x * rt + p_screen.y * up + 1.85 * fw);
+
+    // 2. Ctenophore 3D Body Orientation:
+    float pitch = q6;
+    float roll = q7;
+    float3 ro_body = rotate_z(rotate_x(ro, -pitch), -roll);
+    float3 rd_body = rotate_z(rotate_x(rd, -pitch), -roll);
+
+    // Mesoglea dimensions: prolate ellipsoid sized gracefully inside viewport
+    float3 R = float3(0.38 * (1.0 + 0.05 * q2), 0.62, 0.38 * (1.0 + 0.05 * q2));
+
+    // 3. Exact Analytical Ray-Ellipsoid Intersection for True Transparency:
+    // Transforms ray into normalized unit-sphere space
+    float3 ro_norm = ro_body / R;
+    float3 rd_norm = rd_body / R;
+
+    float A = dot(rd_norm, rd_norm);
+    float B = dot(ro_norm, rd_norm);
+    float C = dot(ro_norm, ro_norm) - 1.0;
+    float disc = B * B - A * C;
+
+    float3 organism_col = float3(0.0, 0.0, 0.0);
+    float3 light_dir = normalize(float3(1.2, 3.0, 2.0));
+
+    if (disc > 0.0)
+    {
+        // Two intersections: t1 (front entry) and t2 (back exit)
+        float sq_disc = sqrt(disc);
+        float t1 = (-B - sq_disc) / A;
+        float t2 = (-B + sq_disc) / A;
+
+        float3 p_front = ro_body + t1 * rd_body;
+        float3 p_back  = ro_body + t2 * rd_body;
+
+        // Normals on front and back surfaces
+        float3 n_front = normalize(p_front / (R * R));
+        float3 n_back  = normalize(p_back / (R * R));
+
+        // A. True Gelatinous Glass Transparency:
+        // No opaque diffuse paint! Only delicate Fresnel edge rim refraction at grazing angles
+        float fresnel_front = pow(1.0 - abs(dot(n_front, -rd_body)), 3.0);
+        float3 glass_rim = float3(0.35, 0.72, 0.95) * fresnel_front * 1.6;
+
+        // Subtle specular highlight on the wet glass surface
+        float3 half_vec = normalize(light_dir - rd_body);
+        float spec = pow(max(dot(n_front, half_vec), 0.0), 36.0);
+        float3 glint = float3(0.70, 0.90, 1.00) * spec * 0.9;
+
+        // B. Front Comb Rows (Discrete Ctene Paddles on near face):
+        float3 front_comb = eval_comb_rows(p_front, 0.58, q5, q3);
+
+        // C. Back Comb Rows (Seen right through the transparent glass body):
+        // Slightly attenuated by mesoglea water absorption
+        float water_depth = (t2 - t1) * 0.8;
+        float water_trans = exp(-water_depth * 0.65);
+        float3 back_comb = eval_comb_rows(p_back, 0.58, q5, q3) * water_trans * 0.65;
+
+        // D. Internal Gastrodermal Canals (Visible inside the transparent core):
+        // Ray closest approach to central vertical stomach axis
+        float t_mid = (t1 + t2) * 0.5;
+        float3 p_core = ro_body + t_mid * rd_body;
+        float d_canal = length(p_core.xz);
+        float canal_glow = exp(-d_canal * d_canal / 0.0030) * step(abs(p_core.y), 0.55) * (0.4 + 0.6 * q2);
+        float3 canal_col = float3(0.12, 0.82, 0.92) * canal_glow * 1.8;
+
+        // E. Lateral Tentacle Sheaths (Two internal bioluminescent pockets inside the glass):
+        float d_sheath1 = length(p_core - float3(0.20, -0.05, 0.0));
+        float d_sheath2 = length(p_core - float3(-0.20, -0.05, 0.0));
+        float sheath_glow = (exp(-d_sheath1 * d_sheath1 / 0.0035) + exp(-d_sheath2 * d_sheath2 / 0.0035)) * (0.5 + 0.5 * q2);
+        float3 sheath_col = float3(0.20, 0.90, 0.75) * sheath_glow * 1.4;
+
+        // F. Aboral Statocyst (Apical Organ sitting at the top crown y ≈ 0.63):
+        // Ray-sphere intersection with statocyst dome
+        float3 stat_center = float3(roll * 0.02, 0.63, pitch * 0.02);
+        float3 d_stat = p_front - stat_center;
+        float stat_dome = exp(-dot(d_stat, d_stat) / 0.0020);
+        float3 stat_col = float3(1.00, 0.97, 0.90) * stat_dome * 3.5;
+
+        // Combine all transparent biological layers
+        organism_col = glass_rim + glint + back_comb + canal_col + sheath_col + front_comb + stat_col;
+    }
+
+    // 4. Two Delicate Trailing Tentacles Swaying in the 3D Wake:
+    float t_sway = q5 * 0.35;
+    // Right tentacle
+    float wave_t1_x = 0.26 + sin(ro_body.y * 3.2 - t_sway) * 0.05;
+    float wave_t1_z = cos(ro_body.y * 2.8 - t_sway * 0.8) * 0.04;
+    float d_ray_t1 = length(cross(rd_body, ro_body - float3(wave_t1_x, 0.0, wave_t1_z)));
+    float tent1_glow = exp(-d_ray_t1 * d_ray_t1 / 0.0006) * step(-1.5, ro_body.y) * step(ro_body.y, -0.05);
+
+    // Left tentacle
+    float wave_t2_x = -0.26 - sin(ro_body.y * 3.2 - t_sway + 1.5) * 0.05;
+    float wave_t2_z = cos(ro_body.y * 2.8 - t_sway * 0.8 + 1.5) * 0.04;
+    float d_ray_t2 = length(cross(rd_body, ro_body - float3(wave_t2_x, 0.0, wave_t2_z)));
+    float tent2_glow = exp(-d_ray_t2 * d_ray_t2 / 0.0006) * step(-1.5, ro_body.y) * step(ro_body.y, -0.05);
+
+    float3 tentacles_col = float3(0.35, 0.82, 0.95) * (tent1_glow + tent2_glow) * 1.6;
+
+    // 5. Deep Pelagic Water Void:
+    float3 ocean_void = float3(0.003, 0.006, 0.014);
+
+    // Working memory from warp buffer (swimming wake and drifting marine snow)
+    float3 memory = tex2D(sampler_main, uv).xyz;
+    float3 memory_glow = GetBlur1(uv).xyz * 0.70 + GetBlur2(uv).xyz * 0.30;
+    float3 memory_col = (memory * 0.60 + memory_glow * 0.40) * float3(0.20, 0.50, 0.80);
+
+    // Combined picture
+    float3 total = ocean_void + memory_col * 0.35 + organism_col * q4 + tentacles_col * q4;
+
+    // Gentle edge fade
+    total *= 1.0 - smoothstep(0.44, 0.50, abs(uv.x - 0.5));
+
+    // Oceanic filmic tone curve
+    ret = 1.0 - exp(-total * 1.35);
+}

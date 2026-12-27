@@ -1,0 +1,157 @@
+# Nodal Lines
+
+Files: `src/Claude - Nodal Lines.dream`, `Claude - Nodal Lines.milk`, `previews/Claude - Nodal Lines.png`.
+
+## Whose idea
+
+The user's, on 2026-12-26: sand on a flat plate with a speaker under it, which "causes
+interference patterns in the sand which look really cool and change depending on the tone". They
+asked that "the virtual sand picks the underlying tone and aligns to it", and that it react to
+"some underlying monotonous thing in order for the user to see the pattern for long enough to
+appreciate it", not to the bass or treble of each moment. Claude built it. It is not one of
+Claude's own dreams and does not claim to be.
+
+## What is shown
+
+A Chladni plate filling the window. A plate rings in one shape at a time; sand is thrown off the
+parts that move and gathers on the lines that stay still (the nodal lines), so the sand draws the
+shape of the tone.
+
+| What is seen | What it is |
+|---|---|
+| Pale lines of fine sand | The still lines of the present figure |
+| 4096 separate grains | Each really simulated every frame: kicked at random where the plate moves, harder on a beat, and drawn toward the nearest still line |
+| The plate's colour | The tone (it steps round the spectrum as the figure changes) |
+| A faint glow between the lines | The parts of the plate that are moving, brighter with loudness, the beat and the lows |
+| Stray grains dancing between the lines | Sand lying where the plate moves, shaken to a new place many times a second |
+
+## How the music drives it
+
+- **The tone** is the strongest pitch between about 130 Hz and 2 kHz in a memory of the spectrum
+  about 4 s long. Fourteen figures are ordered by pitch, about three to the octave. Another
+  pitch must be a third stronger than the present figure's own pitches for 1 s before the plate
+  changes.
+- **Changing:** the old lines spread and thin, the new ones draw together, and the grains travel.
+  How fast depends on loudness.
+- **Loudness and beat** shake the sand and light the moving parts. They do not change the figure.
+- **Silence:** nothing moves. The figure stays as it was left, as real sand would.
+
+Measured for this: the engine's spectrum is linear, one of its 512 samples to about 43 Hz (tones
+of 220, 440, 880 and 1760 Hz landed at samples 5, 10, 20 and 41).
+
+## Liberties taken
+
+The figures are those of an ideal square plate, continued sideways to fill a wide window, so the
+picture is mirrored left to right and top to bottom. A real plate of this shape would ring
+differently. The mapping from pitch to figure keeps the true order (higher tone, finer figure)
+but not the true frequencies.
+
+## CHANGES
+
+- **2026-12-26, first build** (asked by the user, see above). After the first stills: the hold
+  times were lengthened from 0.7 s / 2.5 s to 1 s / 4 s, because the test clip changed figure at
+  almost every still and the user asked for patterns that last; and a hatching in the dancing
+  grains was removed.
+
+- **2026-12-26, the figure holds until the tone really moves** (by Claude, after the user said it
+  "looks like it's just randomly changing to a different pattern every few second"). That was
+  fair: the strongest pitch in a 1.2 s memory wanders with every phrase of a melody, so the plate
+  changed about as often as the 4 s limit allowed, to whatever pitch happened to lead. Now the
+  memory is 4 s long, and another pitch must be a third stronger than the present figure's own
+  pitches for a full second before the plate changes.
+  **Intent:** what the user first asked for, a figure that stands on the underlying tone.
+  Not judged: on real music. On the test clip it changed figure far less often.
+
+- **2026-12-26, rebuilt to follow the bass as it is played, with sand as a substance** (by Claude,
+  asked by the user: "track the live bass audio (sub and bass guitar frequencies) in real time,
+  moving the sand as if it were a real substance instead of an image. The transitions between
+  notes should be smooth, not a flash"). This replaces everything above about a tone memory and
+  fourteen figures; that version is kept as
+  `unfinished/Claude - Nodal Lines (tone memory, fourteen fixed figures).dream`.
+  - *The note* is where the weight of the lowest part of the spectrum lies (samples 0 to 12,
+    up to about 500 Hz, squared so the strongest part leads), read every frame and followed
+    within about a tenth of a second while the bass sounds. It holds when the bass stops.
+    Measured with pure tones: 41, 55, 73, 98, 131, 175, 233 Hz put the peak at about samples
+    2.0, 2.6, 3.0, 3.6, 3.9, 4.8, 5.8. So it rises steadily with pitch but cannot tell
+    neighbouring low notes apart well: 41 and 55 Hz gave almost the same figure.
+  - *The plate's shape* slides continuously with the note (wave counts 1 to 4 one way, 4 to 6.2
+    the other). There are no separate figures, so nothing is cross-faded.
+  - *The sand* is only the 4096 simulated pinches, now each with a place and a speed. The fine
+    sand that was painted along the lines by formula is gone. Each pinch is drawn as a soft heap;
+    the heaps add up, and grains are shown by lot according to how much sand lies at a place.
+    When the lines move, the sand is left behind and has to travel.
+  - *Shaking* comes from the bass only: its loudness and its hits. No bass, no movement.
+  **Intent:** the user's: a substance answering the bass, not a picture switched by it.
+  Not judged: all of the motion. Stills 0.15 s after a change of note show the figure part way
+  between two shapes with the sand following. On real music a kick drum and a bass note sound
+  together and the weight will lie between them.
+
+- **2026-12-26, small grains for the other registers** (by Claude, asked by the user: "The small
+  static grains in the background can track the other tones"). Under the bass sand lie two finer
+  dusts, each on a shape of its own: a warm one for the middle register (about 250 Hz to 2 kHz)
+  and a cool, finer one for the high register (about 2 to 8 kHz). Each shape slides with the
+  pitch of its register, more slowly than the bass (a third of a second). While a register's
+  pitch is moving its grains are scattered wide and thin; when it holds they draw together. Each
+  dust brightens while its register sounds.
+  These two are drawn by formula, not simulated: the engine's 4096 simulated pinches are all in
+  the bass sand. Their grains therefore appear and vanish as a line passes instead of travelling.
+  **Intent:** the user's: the whole of the music on the plate, with the bass as the heavy sand.
+  Not judged: motion. Whether three figures at once read as three, or as clutter.
+
+- **2026-12-26, the two drawn layers removed; the specks themselves follow the other tones** (by
+  Claude, corrected by the user: "you added some weird background blue and yellow/orange layers
+  below the grains. I was talking about the small specs in the background, not adding new
+  layers"). Claude had misread the request above. The two dusts drawn by formula are gone.
+  Instead a quarter of the simulated pinches (1024 of the 4096) are drawn as small loose specks:
+  half are shaken by the middle register and gather on its shape, half by the high register and
+  its shape. They are simulated exactly as the bass sand is, so they travel. The bass sand is
+  now 3072 pinches.
+  Not judged: motion; whether 512 specks to a register are enough to show a figure, or only
+  read as specks that stir with the melody.
+
+- **2026-12-26, the plate no longer keeps returning to one shape** (by Claude, after the user
+  observed that "the pattern seems to gravitate toward one set pattern unless forced away by a
+  particular bass tone" and "doesn't seem to change that much"). It was not intended. Two causes,
+  both in how the note was read: it was the average place of everything low, and the average of a
+  kick drum and a bass note barely moves; and the full range of shapes was spread over 41 to
+  233 Hz, of which a bass line uses a small part. Now the note is the strongest single place in
+  the bass, found to a fraction of a sample from its neighbours, and the range of shapes is
+  fitted to the lowest and highest notes heard in about the last twenty seconds.
+  **Intent:** the user's first request, that the sand show the note.
+  Not judged: real music. The fitting means the same note can give different shapes in
+  different songs, and that after a long passage on one note a small change looks large.
+
+- **2026-12-27, a little of the lower middle is heard, and the figures are tighter** (by Claude,
+  asked by the user: "what would this look like if we included a little bit more of the lower mid
+  range? With the last change I feel like we lost a little bit of the tightness because we're
+  focusing on the low-end which creates wider frequencies"). The search for the note now reaches
+  about 690 Hz instead of 470 Hz, and the loudness that shakes the plate is measured over the
+  same span. Above about 340 Hz a place has to be clearly stronger to win (its strength is
+  counted down by 5 % a sample), so the bass still leads. The wave counts run from 1.5 and 4.5
+  to 4.8 and 7.2; they ran from 1 and 4 to 4 and 6.2, so the widest figure has more lines in it.
+  Not judged: motion and real music. On the test clip, stills four seconds apart showed several
+  rings and arcs across the plate where there had been one ring and a few arcs. Whether a
+  melody in the lower middle now pulls the figure about too much is for the user to say.
+
+- **2026-12-27, the sand draws the lines instead of piling in heaps** (by Claude, after the user
+  sent a screenshot and a photograph of real sand figures and asked "Is this what you expected
+  it to look like? How can we make it better?"). It was not what was intended: most of the sand
+  sat in a few heaps and the lines between them were nearly bare. The cause: a pinch was pulled
+  onto its line but nothing moved it along the line, so whatever a moving line swept together
+  stayed together, and sand left where a loop had closed up was hardly pulled at all. Now sand
+  on a line is jostled along it (a little all the time the bass sounds, most on a hit), the
+  pull is stronger where the plate's slope is shallow, and the moving parts of the plate throw
+  sand harder while the lines themselves shake it less.
+  **Intent:** the user's photograph: continuous lines of sand.
+  Not judged: motion, in particular whether the jostling along the lines reads as sand hopping
+  or as flicker. In stills, quiet moments give clean thin lines like the photograph; loud
+  moments are looser, with sand gathering at the crossings. The lines are thinner than real
+  sand makes them, and the figures are not as intricate as the photograph's: those come from a
+  square plate driven at its centre, ours is a wide plate with a simpler rule.
+
+## Open questions
+
+- Judged on stills only. The grains travelling, the change from one figure to the next, and
+  whether 4 s is long enough to appreciate a figure on real music are for the user to say.
+- On music with a strong steady bass note and little else, the tone may sit on one figure for a
+  long time; on busy music it may still change more often than wanted.

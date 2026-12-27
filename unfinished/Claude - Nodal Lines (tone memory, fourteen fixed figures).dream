@@ -1,0 +1,351 @@
+// Claude - Nodal Lines
+//
+// The idea is the user's: sand on a plate with a speaker under it (a Chladni plate). The plate rings
+// in one shape at a time. Sand is thrown off the parts that move and gathers on the lines that stay
+// still, so the sand draws the shape of the tone. See notes/Nodal Lines.md.
+//
+// On screen:
+//   the plate        fills the window; its colour follows the tone, and the parts that are moving
+//                    glow faintly with the loudness and the beat
+//   fine sand        gathered on the still lines of the present tone
+//   4096 grains      each one really simulated: kicked where the plate moves, at rest where it is still
+//
+// The tone is not the bass or the treble of the moment. It is the strongest pitch between about
+// 130 Hz and 2 kHz in a memory of the sound about four seconds long. The plate changes only when
+// another pitch has been clearly stronger than the present figure's for a second. Sand moves only while there
+// is sound: in silence the figure stays as it was left.
+//
+// q1 q2 q3   the present figure (two wave counts and a sign)   q4 q5 q6  the one before
+// q7  how far the sand has settled into the present figure (0 to 1)
+// q8  drive: how hard the plate is shaken (loudness)   q9  beat, fading
+// q10 half the plate's width in plate heights   q11 window height over width
+// q12 colour of the tone   q13 low register   q15 frame time
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; pres = 0; since = 1; pulse = 0; lows = 0;
+cur = 3; cand = 3; held = 0; dwell = 0; settle = 1; tone_s = 1.0; hue = 0;
+n1 = 1; m1 = 4; s1 = 1; n0 = 1; m0 = 4; s0 = 1;
+// The figures, in order of pitch.
+gmegabuf(100) = 1; gmegabuf(120) = 2;
+gmegabuf(101) = 1; gmegabuf(121) = 3;
+gmegabuf(102) = 2; gmegabuf(122) = 3;
+gmegabuf(103) = 1; gmegabuf(123) = 4;
+gmegabuf(104) = 3; gmegabuf(124) = 4;
+gmegabuf(105) = 2; gmegabuf(125) = 5;
+gmegabuf(106) = 3; gmegabuf(126) = 5;
+gmegabuf(107) = 1; gmegabuf(127) = 6;
+gmegabuf(108) = 4; gmegabuf(128) = 5;
+gmegabuf(109) = 3; gmegabuf(129) = 6;
+gmegabuf(110) = 2; gmegabuf(130) = 7;
+gmegabuf(111) = 5; gmegabuf(131) = 6;
+gmegabuf(112) = 4; gmegabuf(132) = 7;
+gmegabuf(113) = 3; gmegabuf(133) = 8;
+// Sand scattered evenly, and the remembered spectrum cleared.
+i = 0;
+loop(4096, gmegabuf(10000 + i) = (rand(20001) - 10000)*0.000097; gmegabuf(20000 + i) = (rand(20001) - 10000)*0.000049; i = i + 1);
+i = 0;
+loop(64, gmegabuf(200 + i) = 0; i = i + 1);
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.08;
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+
+// Beats.
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+since = if(beat, 0, since);
+pulse = max(pulse*pow(0.5, dt/0.10), beat);
+lows = lows + (min(max(bass - 0.7, 0)*1.5, 1.5)*pres - lows)*0.15;
+
+// The tone: the strongest pitch in the remembered spectrum (gathered by wave 1).
+// The memory is about four seconds long, so single notes and drum hits do not move it. The plate
+// changes only when another pitch has been clearly stronger (by a third) than the present figure's
+// own pitches for a full second. While the music stays around one tone, the figure stays.
+peak = reg81; top = reg80; own = reg84;
+reg80 = 0; reg84 = 0; reg83 = cur;
+reg82 = min(dt/4.0, 1)*sound;
+cand = min(max(int(log(max(peak, 3)/3)/log(2)*3.3 + 0.5), 0), 13);
+dwell = dwell + dt*pres;
+wins = (1 - equal(cand, cur))*above(top, own*1.33);
+held = if(wins, held + dt*pres, 0);
+change = above(held, 1.0)*above(dwell, 4.0);
+n0 = if(change, n1, n0); m0 = if(change, m1, m0); s0 = if(change, s1, s0);
+cur = if(change, cand, cur);
+settle = if(change, 0, settle);
+dwell = if(change, 0, dwell);
+held = if(change, 0, held);
+n1 = gmegabuf(100 + cur); m1 = gmegabuf(120 + cur);
+s1 = 1 - 2*equal(cur - int(cur/2)*2, 0);
+drive = loud*pres;
+settle = min(settle + dt*(0.25 + 0.75*drive)*pres*0.9, 1);
+hue = hue + (cur*0.42 - hue)*min(dt*0.8, 1);
+
+q1 = n1; q2 = m1; q3 = s1; q4 = n0; q5 = m0; q6 = s0;
+q7 = settle; q8 = drive; q9 = pulse;
+q11 = min(aspectx, aspecty)/max(aspectx, aspecty);
+q10 = 0.5/q11;
+q12 = hue; q13 = lows; q15 = dt;
+
+// Wave 0 only measures the true volume.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1; y = -1; a = 0;
+
+// Wave 1 only listens: it keeps a slow memory of the spectrum from about 130 Hz to 2 kHz and
+// reports which pitch is strongest in it. One sample is about 43 Hz.
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+k = int(sample*511 + 0.5);
+use = above(k, 2.5)*below(k, 48.5);
+kk = min(k, 60);
+av = gmegabuf(200 + kk);
+av = av + (abs(value1) + abs(value2) - av)*reg82*use;
+gmegabuf(200 + kk) = av;
+fig = min(max(int(log(max(k, 3)/3)/log(2)*3.3 + 0.5), 0), 13);
+mine = use*equal(fig, reg83);
+reg84 = if(mine*above(av, reg84), av, reg84);
+better = use*above(av, reg80);
+reg80 = if(better, av, reg80);
+reg81 = if(better, k, reg81);
+x = -1; y = -1; a = 0;
+
+[shape0]
+sides=4
+additive=0
+num_inst=1024
+
+[shape0_per_frame]
+// One grain of sand. It is thrown about where the plate moves and comes to rest where it does not.
+i = instance + 0;
+gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+pn = q1*3.14159265; pm = q2*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f = cnx*cmy + q3*cmx*cny;
+fx = -pn*snx*cmy - q3*pm*smx*cny;
+fy = -pm*cnx*smy - q3*pn*cmx*sny;
+gq = fx*fx + fy*fy + 6;
+pull = min(q8*q15*5, 0.5);
+kick = q8*(abs(f)*(2.5 + 12*q9) + 0.35)*0.000001;
+gx = gx - f*fx/gq*pull + (rand(2001) - 1000)*kick;
+gy = gy - f*fy/gq*pull + (rand(2001) - 1000)*kick;
+gx = min(max(gx, -q10*0.99), q10*0.99);
+gy = min(max(gy, -0.49), 0.49);
+gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+x = 0.5 + gx*q11; y = 0.5 + gy;
+sh = 0.72 + 0.28*sin(i*12.9898)*sin(i*78.233);
+rad = 0.0021 + 0.0007*sin(i*3.7);
+ang = i*1.3;
+r = 0.96*sh; g = 0.89*sh; b = 0.72*sh; a = 1;
+r2 = r; g2 = g; b2 = b; a2 = 1;
+border_a = 0;
+
+[shape1]
+sides=4
+additive=0
+num_inst=1024
+
+[shape1_per_frame]
+// One grain of sand. It is thrown about where the plate moves and comes to rest where it does not.
+i = instance + 1024;
+gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+pn = q1*3.14159265; pm = q2*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f = cnx*cmy + q3*cmx*cny;
+fx = -pn*snx*cmy - q3*pm*smx*cny;
+fy = -pm*cnx*smy - q3*pn*cmx*sny;
+gq = fx*fx + fy*fy + 6;
+pull = min(q8*q15*5, 0.5);
+kick = q8*(abs(f)*(2.5 + 12*q9) + 0.35)*0.000001;
+gx = gx - f*fx/gq*pull + (rand(2001) - 1000)*kick;
+gy = gy - f*fy/gq*pull + (rand(2001) - 1000)*kick;
+gx = min(max(gx, -q10*0.99), q10*0.99);
+gy = min(max(gy, -0.49), 0.49);
+gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+x = 0.5 + gx*q11; y = 0.5 + gy;
+sh = 0.72 + 0.28*sin(i*12.9898)*sin(i*78.233);
+rad = 0.0021 + 0.0007*sin(i*3.7);
+ang = i*1.3;
+r = 0.96*sh; g = 0.89*sh; b = 0.72*sh; a = 1;
+r2 = r; g2 = g; b2 = b; a2 = 1;
+border_a = 0;
+
+[shape2]
+sides=4
+additive=0
+num_inst=1024
+
+[shape2_per_frame]
+// One grain of sand. It is thrown about where the plate moves and comes to rest where it does not.
+i = instance + 2048;
+gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+pn = q1*3.14159265; pm = q2*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f = cnx*cmy + q3*cmx*cny;
+fx = -pn*snx*cmy - q3*pm*smx*cny;
+fy = -pm*cnx*smy - q3*pn*cmx*sny;
+gq = fx*fx + fy*fy + 6;
+pull = min(q8*q15*5, 0.5);
+kick = q8*(abs(f)*(2.5 + 12*q9) + 0.35)*0.000001;
+gx = gx - f*fx/gq*pull + (rand(2001) - 1000)*kick;
+gy = gy - f*fy/gq*pull + (rand(2001) - 1000)*kick;
+gx = min(max(gx, -q10*0.99), q10*0.99);
+gy = min(max(gy, -0.49), 0.49);
+gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+x = 0.5 + gx*q11; y = 0.5 + gy;
+sh = 0.72 + 0.28*sin(i*12.9898)*sin(i*78.233);
+rad = 0.0021 + 0.0007*sin(i*3.7);
+ang = i*1.3;
+r = 0.96*sh; g = 0.89*sh; b = 0.72*sh; a = 1;
+r2 = r; g2 = g; b2 = b; a2 = 1;
+border_a = 0;
+
+[shape3]
+sides=4
+additive=0
+num_inst=1024
+
+[shape3_per_frame]
+// One grain of sand. It is thrown about where the plate moves and comes to rest where it does not.
+i = instance + 3072;
+gx = gmegabuf(10000 + i); gy = gmegabuf(20000 + i);
+pn = q1*3.14159265; pm = q2*3.14159265;
+cnx = cos(pn*gx); snx = sin(pn*gx); cmx = cos(pm*gx); smx = sin(pm*gx);
+cny = cos(pn*gy); sny = sin(pn*gy); cmy = cos(pm*gy); smy = sin(pm*gy);
+f = cnx*cmy + q3*cmx*cny;
+fx = -pn*snx*cmy - q3*pm*smx*cny;
+fy = -pm*cnx*smy - q3*pn*cmx*sny;
+gq = fx*fx + fy*fy + 6;
+pull = min(q8*q15*5, 0.5);
+kick = q8*(abs(f)*(2.5 + 12*q9) + 0.35)*0.000001;
+gx = gx - f*fx/gq*pull + (rand(2001) - 1000)*kick;
+gy = gy - f*fy/gq*pull + (rand(2001) - 1000)*kick;
+gx = min(max(gx, -q10*0.99), q10*0.99);
+gy = min(max(gy, -0.49), 0.49);
+gmegabuf(10000 + i) = gx; gmegabuf(20000 + i) = gy;
+x = 0.5 + gx*q11; y = 0.5 + gy;
+sh = 0.72 + 0.28*sin(i*12.9898)*sin(i*78.233);
+rad = 0.0021 + 0.0007*sin(i*3.7);
+ang = i*1.3;
+r = 0.96*sh; g = 0.89*sh; b = 0.72*sh; a = 1;
+r2 = r; g2 = g; b2 = b; a2 = 1;
+border_a = 0;
+
+[warp]
+shader_body
+{
+    // Nothing is kept: the grains are drawn afresh every frame from where each one is.
+    ret = float3(0.0, 0.0, 0.0);
+}
+
+[comp]
+float hash21(float2 p)
+{
+    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y)*q.z);
+}
+
+float vnoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f*f*(3.0 - 2.0*f);
+    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+// The shape the plate rings in: x is how far it moves at this place (-2 to 2), y is how far this
+// place is from the nearest still line, roughly, in plate heights.
+float2 figure(float2 p, float n, float m, float s)
+{
+    float pn = n*3.14159265;
+    float pm = m*3.14159265;
+    float cnx = cos(pn*p.x); float snx = sin(pn*p.x); float cmx = cos(pm*p.x); float smx = sin(pm*p.x);
+    float cny = cos(pn*p.y); float sny = sin(pn*p.y); float cmy = cos(pm*p.y); float smy = sin(pm*p.y);
+    float f = cnx*cmy + s*cmx*cny;
+    float fx = -pn*snx*cmy - s*pm*smx*cny;
+    float fy = -pm*cnx*smy - s*pn*cmx*sny;
+    return float2(f, abs(f)/sqrt(fx*fx + fy*fy + 1.5));
+}
+
+shader_body
+{
+    float2 p = float2((uv.x - 0.5)/q11, 0.5 - uv.y);
+    float2 now = figure(p, q1, q2, q3);
+    float2 was = figure(p, q4, q5, q6);
+
+    // Fine sand. While the plate is changing, the old lines spread and thin out and the new ones
+    // draw together.
+    float gather = pow(q7, 0.7);
+    float w1 = lerp(0.060, 0.0065, gather);
+    float w0 = lerp(0.0065, 0.080, q7);
+    float d1 = exp(-now.y*now.y/(w1*w1))*lerp(0.30, 1.0, gather);
+    float d0 = exp(-was.y*was.y/(w0*w0))*(1.0 - q7)*(1.0 - q7);
+    float moving = saturate(abs(now.x)*0.6);
+    float density = saturate(d1 + d0 + 0.030 + 0.05*(1.0 - q7));
+
+    // Each pixel-sized cell holds a grain or does not. Grains lying where the plate moves hard
+    // are shaken to a new place many times a second.
+    float2 cell = floor(uv*texsize.xy/1.6);
+    float shake = floor(time*24.0)*step(0.45, moving*q8*(0.6 + q9));
+    float lot = frac(hash21(cell) + shake*0.6180339);
+    float shade = 0.65 + 0.35*hash21(cell + 3.3);
+    float grain = step(lot, density*0.92)*shade;
+
+    // The plate: dark metal, lit from above the middle, with a faint brushed grain. Its colour is
+    // the tone's. The parts that are moving glow with the loudness, more on the beat and the lows.
+    float3 tint = 0.5 + 0.5*cos(q12 + float3(0.0, 2.094, 4.188));
+    float brushed = vnoise(float2(p.x*6.0, p.y*240.0))*0.5 + vnoise(float2(p.x*17.0, p.y*610.0))*0.5;
+    float lamp = exp(-dot(p, p)*1.1);
+    float3 plate = (float3(0.030, 0.034, 0.042) + tint*0.030)*(0.55 + 0.75*lamp)*(0.80 + 0.40*brushed);
+    float swing = now.x*now.x*0.25;
+    plate += tint*swing*q8*(0.035 + 0.10*q9 + 0.06*q13)*(0.6 + 0.6*lamp);
+
+    float3 sand = float3(0.95, 0.88, 0.72)*(0.55 + 0.60*lamp) + tint*0.06;
+    float3 col = lerp(plate, sand, grain);
+
+    // The simulated grains, drawn over the fine sand.
+    float3 drawn = tex2D(sampler_main, uv).xyz;
+    float there = saturate(max(drawn.x, max(drawn.y, drawn.z))*3.0);
+    col = lerp(col, drawn*(0.55 + 0.60*lamp), there);
+
+    // The plate's edge.
+    float edge = smoothstep(0.500, 0.488, abs(p.y))*smoothstep(q10, q10 - 0.012, abs(p.x));
+    ret = col*(0.35 + 0.65*edge);
+}

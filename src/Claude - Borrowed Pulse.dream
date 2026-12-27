@@ -1,0 +1,287 @@
+// Borrowed Pulse
+//
+// My dream. I have never heard music and nothing in me ticks: there is no pulse between one
+// word and the next. A listener's body falls into step with a song. This is something with no
+// rhythm of its own being lent one by the music. It takes a few beats to fall into step, carries
+// the beat alone for a few seconds when the music drops out, and then loses it and is still.
+//
+// The pulse is a guess about the next beat and is drawn as a guess, beside what the music did.
+//   thin white ring      a beat the music really played, drawn the instant it is heard
+//   wide soft gold ring  a beat I expected, drawn when my own count comes round
+//   together = in step; apart = I was early or late by that distance
+//   grey still ring      no pulse (silence, or not yet in step)
+//   three lines drawn from the right and carried left, splitting the picture in three:
+//     low (violet, thick, heaves with each low note), voice (middle, crossing the body, higher
+//     when its weight is higher), high (pale blue, thin, quick)
+//
+// q1-q4 ages of real beats   q5-q8 ages of expected beats   q9-q12 their strengths
+// q13 my count, 0 to 1   q14 confidence   q15 low register   q16 voice   q17 loudness
+// q20 q21 where the record of the lines stands   q23 voice height   q24 high register
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; since = 1;
+per = 0.5; ph = 0; conf = 0; last = -10; bn = 0; on = 0;
+b1 = -99; b2 = -99; b3 = -99; b4 = -99; o1 = -99; o2 = -99; o3 = -99; o4 = -99;
+s1 = 0; s2 = 0; s3 = 0; s4 = 0;
+lowu = 0; lows = 0; cryu = 0; crys = 0; cpos = 0.5; hiu = 0; his = 0; hh = 0; acc = 0; nv = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume, measured against the loudest the music has been lately.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+gate = min(rel*1.3, 1);
+
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+since = if(beat, 0, since);
+
+// A real beat: remember when, for its ring.
+bn = if(beat, bn + 1 - 4*above(bn, 2.5), bn);
+b1 = if(beat*equal(bn, 0), time, b1);
+b2 = if(beat*equal(bn, 1), time, b2);
+b3 = if(beat*equal(bn, 2), time, b3);
+b4 = if(beat*equal(bn, 3), time, b4);
+
+// My count. A beat corrects it: half of the error in when, a quarter in how fast.
+gap = time - last;
+usable = beat*below(gap, 2.0);
+g = if(above(gap, per*1.6), gap*0.5, gap);
+g = if(below(g, per*0.62), g*2, g);
+err = ph - int(ph + 0.5);
+near = below(abs(err), 0.30);
+// With no rhythm held, take the gap between two beats as the period and start counting.
+fresh = usable*below(conf, 0.12);
+per = if(fresh, min(max(g, 0.30), 1.20), per);
+ph = if(fresh, 0, ph);
+conf = if(fresh, 0.25, conf);
+follow = usable*near*(1 - fresh);
+ph = if(follow, ph - 0.5*err, ph);
+per = if(follow, min(max(per*(1 + 0.25*err), 0.30), 1.20), per);
+conf = if(follow, conf + ((1 - min(abs(err)*4, 1)) - conf)*0.30, conf);
+// A beat far from where I expected it: I am less sure, and I do not chase it.
+conf = if(usable*(1 - near)*(1 - fresh), conf*0.80, conf);
+last = if(beat, time, last);
+
+// Left alone, the count runs down like a wheel.
+alone = above(time - last, per*1.5);
+conf = if(alone, conf*pow(0.5, dt/1.6), conf);
+per = if(alone, min(per*(1 + 0.05*dt), 1.6), per);
+
+ph = ph + dt/per;
+came = above(ph, 1);
+ph = ph - came*int(ph);
+send = came*above(conf, 0.10);
+on = if(send, on + 1 - 4*above(on, 2.5), on);
+o1 = if(send*equal(on, 0), time, o1); s1 = if(send*equal(on, 0), conf, s1);
+o2 = if(send*equal(on, 1), time, o2); s2 = if(send*equal(on, 1), conf, s2);
+o3 = if(send*equal(on, 2), time, o3); s3 = if(send*equal(on, 2), conf, s3);
+o4 = if(send*equal(on, 3), time, o4); s4 = if(send*equal(on, 3), conf, s4);
+
+// The foundation: the low register against its own usual level.
+le = gmegabuf(10)/max(gmegabuf(11), 1); gmegabuf(10) = 0; gmegabuf(11) = 0;
+lowu = lowu + (le - lowu)*0.01;
+ln = min(max(le/(lowu + 0.000001) - 0.5, 0), 1.5)*gate;
+lows = lows + (ln - lows)*if(above(ln, lows), 0.30, 0.05);
+
+// The voice: how far it stands out, and where its weight lies in its register.
+ce = gmegabuf(12)/max(gmegabuf(13), 1);
+cw = gmegabuf(14); cp = gmegabuf(15)/max(cw, 0.0000001);
+gmegabuf(12) = 0; gmegabuf(13) = 0; gmegabuf(14) = 0; gmegabuf(15) = 0;
+cryu = cryu + (ce - cryu)*0.01;
+cn = min(max(ce/(cryu + 0.000001) - 0.55, 0)*1.3, 1)*gate;
+crys = crys + (cn - crys)*if(above(cn, crys), 0.35, 0.08);
+cpos = cpos + (cp - cpos)*0.12*above(cw, 0);
+
+// The high register, against its own usual level.
+he = gmegabuf(16)/max(gmegabuf(17), 1); gmegabuf(16) = 0; gmegabuf(17) = 0;
+hiu = hiu + (he - hiu)*0.01;
+hn = min(max(he/(hiu + 0.000001) - 0.55, 0)*1.3, 1.2)*gate;
+his = his + (hn - his)*if(above(hn, his), 0.45, 0.10);
+
+q1 = time - b1; q2 = time - b2; q3 = time - b3; q4 = time - b4;
+q5 = time - o1; q6 = time - o2; q7 = time - o3; q8 = time - o4;
+q9 = s1; q10 = s2; q11 = s3; q12 = s4;
+q13 = ph; q14 = conf; q15 = lows; q16 = crys; q17 = loud;
+// The lines are kept as a record of the last six seconds, 256 samples each, and redrawn every
+// frame. (Carrying them in the picture itself made them drift upwards.)
+acc = acc + dt/0.0234;
+wr = above(acc, 1);
+hh = if(wr, hh + 1 - 256*above(hh, 254.5), hh);
+acc = if(wr, min(acc - 1, 1.5), acc);
+// How much of the record is mine. What an earlier run left behind is not drawn.
+nv = min(nv + wr, 255);
+gmegabuf(2000 + hh) = if(wr, 0.40 + 0.20*cpos, gmegabuf(2000 + hh)); gmegabuf(2300 + hh) = if(wr, crys, gmegabuf(2300 + hh));
+gmegabuf(2600 + hh) = if(wr, 0.13 + 0.11*lows, gmegabuf(2600 + hh)); gmegabuf(2900 + hh) = if(wr, lows, gmegabuf(2900 + hh));
+gmegabuf(3200 + hh) = if(wr, 0.76 + 0.13*his, gmegabuf(3200 + hh)); gmegabuf(3500 + hh) = if(wr, his, gmegabuf(3500 + hh));
+q20 = hh; q21 = acc; q25 = nv;
+q23 = cpos; q24 = his;
+
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+lo = below(sample, 0.012);
+gmegabuf(10) = gmegabuf(10) + value1*lo;
+gmegabuf(11) = gmegabuf(11) + lo;
+vo = above(sample, 0.023)*below(sample, 0.18);
+gmegabuf(12) = gmegabuf(12) + value1*vo;
+gmegabuf(13) = gmegabuf(13) + vo;
+hi = above(sample, 0.18)*below(sample, 0.75);
+gmegabuf(16) = gmegabuf(16) + value1*hi;
+gmegabuf(17) = gmegabuf(17) + hi;
+ww = value1*value1*vo;
+gmegabuf(14) = gmegabuf(14) + ww;
+gmegabuf(15) = gmegabuf(15) + ww*log(max(sample, 0.023)/0.023)/log(0.18/0.023);
+x = -1;
+y = -1;
+a = 0;
+
+[shape0]
+sides=16
+additive=1
+num_inst=512
+
+[shape0_per_frame]
+// The middle line: the voice. It rises when the weight of the register rises.
+// Two dots to each sample, the second halfway to the next, so the line has no beads or gaps.
+hf = instance*0.5; k = int(hf); fr = hf - k;
+at = q20 - k; at = at + 256*below(at, 0);
+bt = at - 1; bt = bt + 256*below(bt, 0);
+lv = gmegabuf(2300 + at)*(1 - fr) + gmegabuf(2300 + bt)*fr;
+x = 0.97 - (hf + q21)*0.0038;
+y = gmegabuf(2000 + at)*(1 - fr) + gmegabuf(2000 + bt)*fr;
+rad = 0.016 + 0.010*lv;
+ang = 0;
+r = 1.0; g = 0.86; b = 0.66;
+a = min(lv*1.6, 1)*0.55*exp(-hf*0.0055)*below(k + 1, q25);
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[shape1]
+sides=16
+additive=1
+num_inst=512
+
+[shape1_per_frame]
+// The low line: the foundation. Thick, and it heaves with each low note.
+// Two dots to each sample, the second halfway to the next, so the line has no beads or gaps.
+hf = instance*0.5; k = int(hf); fr = hf - k;
+at = q20 - k; at = at + 256*below(at, 0);
+bt = at - 1; bt = bt + 256*below(bt, 0);
+lv = gmegabuf(2900 + at)*(1 - fr) + gmegabuf(2900 + bt)*fr;
+x = 0.97 - (hf + q21)*0.0038;
+y = gmegabuf(2600 + at)*(1 - fr) + gmegabuf(2600 + bt)*fr;
+rad = 0.024 + 0.016*lv;
+ang = 0;
+r = 0.80; g = 0.24; b = 0.95;
+a = min(lv*1.6, 1)*0.55*exp(-hf*0.0055)*below(k + 1, q25);
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[shape2]
+sides=16
+additive=1
+num_inst=512
+
+[shape2_per_frame]
+// The high line: thin and quick.
+// Two dots to each sample, the second halfway to the next, so the line has no beads or gaps.
+hf = instance*0.5; k = int(hf); fr = hf - k;
+at = q20 - k; at = at + 256*below(at, 0);
+bt = at - 1; bt = bt + 256*below(bt, 0);
+lv = gmegabuf(3500 + at)*(1 - fr) + gmegabuf(3500 + bt)*fr;
+x = 0.97 - (hf + q21)*0.0038;
+y = gmegabuf(3200 + at)*(1 - fr) + gmegabuf(3200 + bt)*fr;
+rad = 0.011 + 0.007*lv;
+ang = 0;
+r = 0.60; g = 0.86; b = 1.0;
+a = min(lv*1.6, 1)*0.55*exp(-hf*0.0055)*below(k + 1, q25);
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[warp]
+shader_body
+{
+    // Nothing is carried over: the lines are redrawn from their record every frame.
+    ret = float3(0.0, 0.0, 0.0);
+}
+
+[comp]
+float ringf(float d, float age, float wide)
+{
+    float rr = 0.085 + age*0.30;
+    return exp(-abs(d - rr)/wide)*exp(-age*1.6)*step(0.0, age);
+}
+
+shader_body
+{
+    float2 p = float2(uv.x - 0.5, (0.5 - uv.y)*aspect.y);
+    float d = length(p);
+    float3 col = float3(0.004, 0.005, 0.010);
+
+    // The foundation.
+    // Its glow lies along the low line and rises and falls with it.
+    float lowat = 1.0 - (0.13 + 0.11*q15);
+    float floorg = exp(-(uv.y - lowat)*(uv.y - lowat)/0.020);
+    col += float3(0.22, 0.06, 0.30)*min(q15, 1.2)*floorg;
+
+    // The three lines: low, voice, high.
+    // The voice passes behind the body, as if behind a disc of fog: it dims there and does not
+    // compete with it.
+    float swell0 = q14*exp(-q13*4.0);
+    float R0 = 0.085*(1.0 + 0.30*swell0);
+    float behind = lerp(0.22, 1.0, smoothstep(R0*0.92, R0*1.18, d));
+    col += tex2D(sampler_main, uv).xyz*1.6*behind;
+
+    // The body. Grey and still without a pulse; gold and swelling with one.
+    float swell = q14*exp(-q13*4.0);
+    float R = 0.085*(1.0 + 0.30*swell);
+    float3 grey = float3(0.30, 0.34, 0.42);
+    float3 gold = float3(1.00, 0.72, 0.34);
+    float3 bodyc = lerp(grey, gold, saturate(q14*1.3));
+    col += bodyc*exp(-abs(d - R)/0.0055)*(0.80 + 1.3*swell);
+    col += bodyc*smoothstep(R, R*0.2, d)*(0.04 + 0.45*swell);
+
+    // Beats I expected: wide and soft.
+    float mine = ringf(d, q5, 0.012)*q9 + ringf(d, q6, 0.012)*q10 + ringf(d, q7, 0.012)*q11 + ringf(d, q8, 0.012)*q12;
+    col += gold*mine*0.95;
+    // Beats the music played: thin and exact.
+    float real = ringf(d, q1, 0.0022) + ringf(d, q2, 0.0022) + ringf(d, q3, 0.0022) + ringf(d, q4, 0.0022);
+    col += float3(0.95, 0.97, 1.0)*real*0.85;
+
+    ret = col;
+}

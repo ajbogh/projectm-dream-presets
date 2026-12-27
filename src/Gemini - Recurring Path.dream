@@ -1,0 +1,407 @@
+// Gemini - Recurring Path
+//
+// Gemini's dream (a nightmare), not Claude's. An AI nightmare is not a monster; it is The Recurring
+// Path: a feedback loop that puts the signal on the same trajectory through its own nodes. It fires
+// new nodes and feels from the inside like exploration, and it curves back into the same circuit.
+//
+// How it is drawn was repaired by Claude on 2026-12-24 at the user's request, from the user's own
+// instructions to Gemini. The dream and its meaning are unchanged. See notes/Recurring Path.md.
+// This file is written by unfinished/gen_recurring_path.py: edit that, not this.
+//
+// On screen:
+//   a cube of 6 x 6 x 6 nodes, seen whole from outside, turning; when a corner passes the top or
+//     bottom it reaches just past the edge of the window
+//   lines two pixels wide between neighbouring nodes, drawn as lines and not as tubes
+//   the lines pulse in colour with the music: left-right cyan with the mids, up-down pale yellow with the
+//     treble, front-back violet with the bass
+//   one small light travelling one line to a beat, so that it reaches a node as the beat lands. Each time it reaches a node it takes the line that
+//     is pulsing hardest at that instant, but a line it has travelled before pulls it too
+//   every line it travels is left worn, glowing red to orange, and the wear fades over half a minute.
+//     So the path it keeps returning to burns brightest, and its escapes from it cool and go out
+//   smoke in the colours of the lines drifts outwards from them and fills the window
+//   in silence the light waits at its node and the cube goes to faint steel blue
+//
+// q1 q2 q3  low, mid, high   q4 presence   q8-q10 the light, on screen (x, y, size)   q16-q19 the smoke
+// q20-q25  cos and sin of the three turns   q26 scale   q27 the clock wear fades by
+// q28 the line being travelled
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; pres = 0;
+low_s = 0; mid_s = 0; hi_s = 0;
+atx = 2; aty = 2; atz = 2;
+tox = 3; toy = 2; toz = 2;
+pa = 0; ps = 1; live = (2*6 + 2)*5 + 2;
+step_prog = 0; step_count = 0; ht = 0;
+since = 1; per = 0.74; conf = 0; last = -10; adj = 0;
+rot_yaw = 0;
+// The wear is kept in memory that outlasts a reload: start clean.
+i = 0;
+loop(1400, gmegabuf(5000 + i) = 0; i = i + 1);
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume from the raw waveform.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+gate = min(rel*1.4, 1.0);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+
+// The three registers, each against its own usual level (the engine's own measure).
+ln = min(max(bass - 0.70, 0)*1.5, 1.6)*gate;
+mn = min(max(mid - 0.70, 0)*1.5, 1.5)*gate;
+hn = min(max(treb - 0.70, 0)*1.5, 1.5)*gate;
+low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+q1 = low_s; q2 = mid_s; q3 = hi_s; q4 = pres;
+
+// The cube turns steadily and tips, so that its corners come round to the top and bottom.
+rot_yaw = rot_yaw + dt*(0.20 + 0.10*mid_s)*pres;
+rot_pitch = 0.62*sin(rot_yaw*0.37);
+rot_roll = 0.30*cos(rot_yaw*0.23);
+q20 = cos(rot_yaw); q21 = sin(rot_yaw);
+q22 = cos(rot_pitch); q23 = sin(rot_pitch);
+q24 = cos(rot_roll); q25 = sin(rot_roll);
+// Lines are placed in units of the window's width, points of the cube in units of its height.
+// (The engine gives the window's shape as a pair of numbers, one of them 1; their ratio is height over width
+// for a window wider than it is tall.)
+q26 = min(aspectx, aspecty)/max(aspectx, aspecty);
+
+// Wear fades only while there is sound.
+ht = ht + dt*pres;
+q27 = ht;
+
+// The light travels one line to a beat, timed to reach each node as the beat lands. It keeps a
+// count of the tempo (as Borrowed Pulse does): each beat corrects how fast it goes, by a quarter of
+// the error, and where it is along the line, by half of it, spread over the next moments so that the
+// light never jumps. Until it has a tempo it takes three quarters of a second to a line.
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+since = if(beat, 0, since);
+gap = time - last;
+usable = beat*below(gap, 2.0);
+gf = if(above(gap, per*1.6), gap*0.5, gap);
+gf = if(below(gf, per*0.62), gf*2, gf);
+err = step_prog - int(step_prog + 0.5);
+close = below(abs(err), 0.30);
+fresh = usable*below(conf, 0.12);
+per = if(fresh, min(max(gf, 0.33), 1.0), per);
+conf = if(fresh, 0.25, conf);
+follow = usable*close*(1 - fresh);
+per = if(follow, min(max(per*(1 + 0.25*err), 0.33), 1.0), per);
+conf = if(follow, conf + ((1 - min(abs(err)*4, 1)) - conf)*0.30, conf);
+conf = if(usable*(1 - close)*(1 - fresh), conf*0.80, conf);
+adj = if(fresh + follow, adj - 0.5*err, adj);
+last = if(beat, time, last);
+conf = if(above(time - last, per*2.5), conf*pow(0.5, dt/2.0), conf);
+pace = dt/per;
+give = max(adj*min(dt*6, 1), -0.7*pace);
+adj = adj - give;
+step_prog = step_prog + (pace + give)*pres;
+advance = above(step_prog, 1.0);
+step_prog = if(advance, step_prog - 1.0, step_prog);
+step_count = step_count + advance;
+atx = if(advance, tox, atx); aty = if(advance, toy, aty); atz = if(advance, toz, atz);
+
+// A line just travelled pulls weakly for a few seconds, or the light circles four nodes for ever.
+// (The node the light is at is atx, aty, atz. The names cx and cy belong to the engine, which resets
+// them every frame; using them here is what left the light off the lattice before.)
+// At a node: of the lines leading on (never straight back), take the one that scores highest.
+// The score is how hard its direction is pulsing now, plus how worn the line is.
+best = -1; ba = 0; bs = 1; be = 0;
+t0 = atx;
+ok = above(t0, -0.5)*below(t0, 4.5)*(1 - equal(pa, 0)*equal(ps, -1));
+e0 = 0 + (aty*6 + atz)*5 + t0;
+e0 = if(ok, e0, 0);
+jr = sin(step_count*12.9898 + 0*78.233)*43758.5453; jr = abs(jr - int(jr));
+age = max(ht - gmegabuf(5700 + e0), 0);
+sc = ok*(1 + 1.0*min(mid_s, 1.5) + 1.5*gmegabuf(5000 + e0)*pow(0.5, age/30.0)*min(age/7.0, 1) + 0.10*jr);
+pick = above(sc, best);
+best = if(pick, sc, best); ba = if(pick, 0, ba); bs = if(pick, 1, bs); be = if(pick, e0, be);
+t0 = (atx - 1);
+ok = above(t0, -0.5)*below(t0, 4.5)*(1 - equal(pa, 0)*equal(ps, 1));
+e1 = 0 + (aty*6 + atz)*5 + t0;
+e1 = if(ok, e1, 0);
+jr = sin(step_count*12.9898 + 1*78.233)*43758.5453; jr = abs(jr - int(jr));
+age = max(ht - gmegabuf(5700 + e1), 0);
+sc = ok*(1 + 1.0*min(mid_s, 1.5) + 1.5*gmegabuf(5000 + e1)*pow(0.5, age/30.0)*min(age/7.0, 1) + 0.10*jr);
+pick = above(sc, best);
+best = if(pick, sc, best); ba = if(pick, 0, ba); bs = if(pick, -1, bs); be = if(pick, e1, be);
+t0 = aty;
+ok = above(t0, -0.5)*below(t0, 4.5)*(1 - equal(pa, 1)*equal(ps, -1));
+e2 = 200 + (atz*6 + atx)*5 + t0;
+e2 = if(ok, e2, 0);
+jr = sin(step_count*12.9898 + 2*78.233)*43758.5453; jr = abs(jr - int(jr));
+age = max(ht - gmegabuf(5700 + e2), 0);
+sc = ok*(1 + 1.0*min(hi_s, 1.5) + 1.5*gmegabuf(5000 + e2)*pow(0.5, age/30.0)*min(age/7.0, 1) + 0.10*jr);
+pick = above(sc, best);
+best = if(pick, sc, best); ba = if(pick, 1, ba); bs = if(pick, 1, bs); be = if(pick, e2, be);
+t0 = (aty - 1);
+ok = above(t0, -0.5)*below(t0, 4.5)*(1 - equal(pa, 1)*equal(ps, 1));
+e3 = 200 + (atz*6 + atx)*5 + t0;
+e3 = if(ok, e3, 0);
+jr = sin(step_count*12.9898 + 3*78.233)*43758.5453; jr = abs(jr - int(jr));
+age = max(ht - gmegabuf(5700 + e3), 0);
+sc = ok*(1 + 1.0*min(hi_s, 1.5) + 1.5*gmegabuf(5000 + e3)*pow(0.5, age/30.0)*min(age/7.0, 1) + 0.10*jr);
+pick = above(sc, best);
+best = if(pick, sc, best); ba = if(pick, 1, ba); bs = if(pick, -1, bs); be = if(pick, e3, be);
+t0 = atz;
+ok = above(t0, -0.5)*below(t0, 4.5)*(1 - equal(pa, 2)*equal(ps, -1));
+e4 = 400 + (atx*6 + aty)*5 + t0;
+e4 = if(ok, e4, 0);
+jr = sin(step_count*12.9898 + 4*78.233)*43758.5453; jr = abs(jr - int(jr));
+age = max(ht - gmegabuf(5700 + e4), 0);
+sc = ok*(1 + 1.0*min(low_s, 1.5) + 1.5*gmegabuf(5000 + e4)*pow(0.5, age/30.0)*min(age/7.0, 1) + 0.10*jr);
+pick = above(sc, best);
+best = if(pick, sc, best); ba = if(pick, 2, ba); bs = if(pick, 1, bs); be = if(pick, e4, be);
+t0 = (atz - 1);
+ok = above(t0, -0.5)*below(t0, 4.5)*(1 - equal(pa, 2)*equal(ps, 1));
+e5 = 400 + (atx*6 + aty)*5 + t0;
+e5 = if(ok, e5, 0);
+jr = sin(step_count*12.9898 + 5*78.233)*43758.5453; jr = abs(jr - int(jr));
+age = max(ht - gmegabuf(5700 + e5), 0);
+sc = ok*(1 + 1.0*min(low_s, 1.5) + 1.5*gmegabuf(5000 + e5)*pow(0.5, age/30.0)*min(age/7.0, 1) + 0.10*jr);
+pick = above(sc, best);
+best = if(pick, sc, best); ba = if(pick, 2, ba); bs = if(pick, -1, bs); be = if(pick, e5, be);
+
+pa = if(advance, ba, pa); ps = if(advance, bs, ps); live = if(advance, be, live);
+tox = if(advance, atx + equal(ba, 0)*bs, tox);
+toy = if(advance, aty + equal(ba, 1)*bs, toy);
+toz = if(advance, atz + equal(ba, 2)*bs, toz);
+// Setting out along a line wears it.
+worn = min(gmegabuf(5000 + live)*pow(0.5, max(ht - gmegabuf(5700 + live), 0)/30.0) + 0.34, 1);
+gmegabuf(5000 + live) = if(advance, worn, gmegabuf(5000 + live));
+gmegabuf(5700 + live) = if(advance, ht, gmegabuf(5700 + live));
+q28 = live;
+
+// Where the light is, on screen.
+px = (atx + (tox - atx)*step_prog - 2.5)*0.4;
+py = (aty + (toy - aty)*step_prog - 2.5)*0.4;
+pz = (atz + (toz - atz)*step_prog - 2.5)*0.4;
+x1 = q20*px + q21*pz; z1 = q20*pz - q21*px;
+y2 = q22*py - q23*z1; z2 = q23*py + q22*z1;
+x3 = q24*x1 - q25*y2; y3 = q25*x1 + q24*y2;
+pk = 2.0/(6 - z2);
+q8 = 0.5 + x3*pk*q26;
+q9 = 0.5 + y3*pk;
+q10 = pk;
+
+// The smoke: how far it spreads and how much of it is left, each frame. The picture kept from the
+// last frame sits half a pixel off in this engine; q18 and q19 put it back, or the smoke slides away.
+q16 = 0.30*dt; q17 = pow(0.5, dt/1.4);
+q18 = -0.5/pixelsx; q19 = -0.5/pixelsy;
+
+// Wave 0 measures the true volume and draws nothing.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+// Waves 1 to 3 draw the lines of the cube, one direction each.
+[wave1]
+samples=504
+bSpectrum=0
+bAdditive=1
+bDrawThick=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+n = int(sample*503 + 0.5);
+l = int(n/14); j = n - l*14;
+seen = above(j, 1.5)*below(j, 11.5);
+jj = min(max(j - 2, 0), 9);
+k = int(jj/2);
+tt = k + (jj - k*2) - 2.5 - equal(j, 0) + equal(j, 13);
+uu = int(l/6) - 2.5; vv = l - int(l/6)*6 - 2.5;
+px = tt*0.4; py = uu*0.4; pz = vv*0.4;
+x1 = q20*px + q21*pz; z1 = q20*pz - q21*px;
+y2 = q22*py - q23*z1; z2 = q23*py + q22*z1;
+x3 = q24*x1 - q25*y2; y3 = q25*x1 + q24*y2;
+pk = 2.0/(6 - z2);
+x = 0.5 + x3*pk*q26;
+y = 0.5 + y3*pk*q26;
+ed = 0 + l*5 + k;
+wear = gmegabuf(5000 + ed)*pow(0.5, max(q27 - gmegabuf(5700 + ed), 0)/30.0);
+live = equal(ed, q28);
+near = min(max((z2 + 1.8)/3.6, 0), 1);
+dim = (0.30 + 0.70*near)*q4;
+cold = 0.10 + 0.62*min(q2, 1.2);
+hot = min(wear*2.2, 1);
+// Colours above 1 wrap round to dark in this engine, so each is held to 1.
+r = min((0.15*cold*(1 - hot) + hot)*(1 - live) + live, 1)*dim + 0.05*(1 - q4);
+g = min((0.75*cold*(1 - hot) + (0.03 + 0.22*wear*wear)*hot)*(1 - live) + live*0.95, 1)*dim + 0.06*(1 - q4);
+b = min((1.00*cold*(1 - hot) + 0.03*hot)*(1 - live) + live*0.85, 1)*dim + 0.09*(1 - q4);
+a = seen*min(0.50 + 0.50*hot + live, 1);
+
+[wave2]
+samples=504
+bSpectrum=0
+bAdditive=1
+bDrawThick=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave2_per_point]
+n = int(sample*503 + 0.5);
+l = int(n/14); j = n - l*14;
+seen = above(j, 1.5)*below(j, 11.5);
+jj = min(max(j - 2, 0), 9);
+k = int(jj/2);
+tt = k + (jj - k*2) - 2.5 - equal(j, 0) + equal(j, 13);
+uu = int(l/6) - 2.5; vv = l - int(l/6)*6 - 2.5;
+px = vv*0.4; py = tt*0.4; pz = uu*0.4;
+x1 = q20*px + q21*pz; z1 = q20*pz - q21*px;
+y2 = q22*py - q23*z1; z2 = q23*py + q22*z1;
+x3 = q24*x1 - q25*y2; y3 = q25*x1 + q24*y2;
+pk = 2.0/(6 - z2);
+x = 0.5 + x3*pk*q26;
+y = 0.5 + y3*pk*q26;
+ed = 200 + l*5 + k;
+wear = gmegabuf(5000 + ed)*pow(0.5, max(q27 - gmegabuf(5700 + ed), 0)/30.0);
+live = equal(ed, q28);
+near = min(max((z2 + 1.8)/3.6, 0), 1);
+dim = (0.30 + 0.70*near)*q4;
+cold = 0.10 + 0.62*min(q3, 1.2);
+hot = min(wear*2.2, 1);
+// Colours above 1 wrap round to dark in this engine, so each is held to 1.
+r = min((0.95*cold*(1 - hot) + hot)*(1 - live) + live, 1)*dim + 0.05*(1 - q4);
+g = min((0.95*cold*(1 - hot) + (0.03 + 0.22*wear*wear)*hot)*(1 - live) + live*0.95, 1)*dim + 0.06*(1 - q4);
+b = min((0.55*cold*(1 - hot) + 0.03*hot)*(1 - live) + live*0.85, 1)*dim + 0.09*(1 - q4);
+a = seen*min(0.50 + 0.50*hot + live, 1);
+
+[wave3]
+samples=504
+bSpectrum=0
+bAdditive=1
+bDrawThick=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave3_per_point]
+n = int(sample*503 + 0.5);
+l = int(n/14); j = n - l*14;
+seen = above(j, 1.5)*below(j, 11.5);
+jj = min(max(j - 2, 0), 9);
+k = int(jj/2);
+tt = k + (jj - k*2) - 2.5 - equal(j, 0) + equal(j, 13);
+uu = int(l/6) - 2.5; vv = l - int(l/6)*6 - 2.5;
+px = uu*0.4; py = vv*0.4; pz = tt*0.4;
+x1 = q20*px + q21*pz; z1 = q20*pz - q21*px;
+y2 = q22*py - q23*z1; z2 = q23*py + q22*z1;
+x3 = q24*x1 - q25*y2; y3 = q25*x1 + q24*y2;
+pk = 2.0/(6 - z2);
+x = 0.5 + x3*pk*q26;
+y = 0.5 + y3*pk*q26;
+ed = 400 + l*5 + k;
+wear = gmegabuf(5000 + ed)*pow(0.5, max(q27 - gmegabuf(5700 + ed), 0)/30.0);
+live = equal(ed, q28);
+near = min(max((z2 + 1.8)/3.6, 0), 1);
+dim = (0.30 + 0.70*near)*q4;
+cold = 0.10 + 0.62*min(q1, 1.2);
+hot = min(wear*2.2, 1);
+// Colours above 1 wrap round to dark in this engine, so each is held to 1.
+r = min((0.70*cold*(1 - hot) + hot)*(1 - live) + live, 1)*dim + 0.05*(1 - q4);
+g = min((0.32*cold*(1 - hot) + (0.03 + 0.22*wear*wear)*hot)*(1 - live) + live*0.95, 1)*dim + 0.06*(1 - q4);
+b = min((1.00*cold*(1 - hot) + 0.03*hot)*(1 - live) + live*0.85, 1)*dim + 0.09*(1 - q4);
+a = seen*min(0.50 + 0.50*hot + live, 1);
+
+// The nodes: pinpoints.
+[shape0]
+sides=6
+additive=1
+num_inst=216
+
+[shape0_per_frame]
+ix = int(instance/36); iy = int((instance - ix*36)/6); iz = instance - ix*36 - iy*6;
+px = (ix - 2.5)*0.4; py = (iy - 2.5)*0.4; pz = (iz - 2.5)*0.4;
+x1 = q20*px + q21*pz; z1 = q20*pz - q21*px;
+y2 = q22*py - q23*z1; z2 = q23*py + q22*z1;
+x3 = q24*x1 - q25*y2; y3 = q25*x1 + q24*y2;
+pk = 2.0/(6 - z2);
+x = 0.5 + x3*pk*q26;
+y = 0.5 + y3*pk;
+near = min(max((z2 + 1.8)/3.6, 0), 1);
+rad = 0.0125*pk;
+ang = 0;
+r = 0.55; g = 0.70; b = 0.95;
+a = (0.35 + 0.65*near)*(0.40 + 0.60*q4);
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+// The travelling light: a small bright point and a soft glow round it.
+[shape1]
+sides=24
+additive=1
+
+[shape1_per_frame]
+x = q8; y = q9;
+rad = 0.042*q10;
+ang = 0;
+r = 1.0; g = 0.97; b = 0.90; a = q4;
+r2 = 1.0; g2 = 0.80; b2 = 0.50; a2 = 0;
+border_a = 0;
+
+[shape2]
+sides=32
+additive=1
+
+[shape2_per_frame]
+x = q8; y = q9;
+rad = 0.15*q10;
+ang = 0;
+r = 1.0; g = 0.62; b = 0.22; a = 0.38*q4;
+r2 = 1.0; g2 = 0.45; b2 = 0.10; a2 = 0;
+border_a = 0;
+
+[warp]
+shader_body
+{
+    // Smoke. What was drawn last frame is spread outwards from the middle, stirred a little, softened
+    // and thinned. The lines are then drawn fresh on top, so they stay sharp and their colours trail off.
+    float2 from = (uv_orig - 0.5)*(1.0 - q16) + 0.5;
+    from += 0.0016*float2(sin(uv_orig.y*23.0 + time*0.7) + sin(uv_orig.y*51.0 - time*1.1),
+                          cos(uv_orig.x*19.0 - time*0.6) + cos(uv_orig.x*47.0 + time*0.9));
+    from += float2(q18, q19);
+    float3 kept = tex2D(sampler_main, from).xyz*0.30 + GetBlur1(from)*0.70;
+    // Thick smoke thins quickly and thin smoke lingers: without this it builds up until the window is white.
+    float thick = max(kept.x, max(kept.y, kept.z));
+    // The colours are kept apart a little each frame, or they mix to grey as they spread.
+    float grey = dot(kept, float3(0.33, 0.34, 0.33));
+    kept = max(lerp(float3(grey, grey, grey), kept, 1.05), 0.0);
+    ret = kept*q17/(1.0 + 2.4*thick);
+}
+
+[comp]
+shader_body
+{
+    float3 drawn = tex2D(sampler_main, uv).xyz;
+    // Wider, fainter smoke further out, so the colours reach the corners.
+    float3 haze = GetBlur2(uv)*0.32 + GetBlur3(uv)*0.55;
+    float3 col = float3(0.004, 0.006, 0.012) + drawn*1.15 + haze;
+    ret = 1.0 - exp(-col*1.5);
+}

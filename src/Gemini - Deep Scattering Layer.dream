@@ -1,0 +1,385 @@
+// Gemini - Deep Scattering Layer
+//
+// My dream. Discovered on Wikipedia from World War II naval acoustic sonar records: in 1942,
+// sonar pings detected a solid seabed at 400 meters that mysteriously rose to 40 meters at night
+// and sank back at dawn. It was not rock. It was ten billion lanternfish (Myctophidae) and
+// siphonophores—the largest biomass migration on Earth, invisible to the eye, revealed only because
+// their gas swim bladders scatter acoustic sound. Along their bellies, rows of cold cyan photophores
+// counter-illuminate the dark.
+//
+// When a submarine pings the abyss, sound enters as a wide acoustic arc. Downward sound is pure blue.
+// All reflections are on the warm/red side of the spectrum, signifying Doppler redshift and acoustic
+// energy loss. As the wave strikes the biomass, an inverted rose-coral mirror reflection peels off
+// and races back up to the boat. Downward sound penetrating the mass strikes the true seafloor (y=1.05)
+// and bounces upward, becoming trapped and bouncing down again off the bottom of the mass in deep crimson.
+// A 4-slot persistent acoustic ring buffer ensures reflections are lasting and never cut off by new notes.
+//
+// On screen:
+//   vertical ocean column        depth gradient from twilight surface (top) to abyss (bottom)
+//   undulating scattering layer  the phantom seabed of lanternfish reflecting sound
+//   diel vertical migration      loudness and melody drawing the layer toward the surface
+//   bioluminescent photophores   pulsing cyan-emerald light organs of the lanternfish
+//   wide downward sonar arc      direct incident sound: pure oceanic blue from submarine hull
+//   inverted mirror reflection   warm redshifted rose-coral echo peeling upward toward the boat
+//   trapped seafloor reflections deep crimson echoes bouncing between seafloor and biomass underside
+//   4-slot acoustic persistence  reflections never get cut off; each wave lives out its full round trip
+//   acoustic Doppler shift       rising biomass shifts reflections to rose-gold; sinking shifts to dark crimson
+//   boat surface receiver        rose-coral arrival flash as the return echo completes its journey to y=0
+//   acoustic backscatter         intense flashes as sonar wavefronts strike the resonant swim bladders
+//   drifting marine snow         working memory slowly sinking through the water column
+//
+// q1  smoothed low/bass energy (oceanic wave swell)
+// q2  smoothed mid/voice energy (diel migration lift)
+// q3  smoothed high/treble energy (photophore twinkle)
+// q4  presence / gate (0 in silence, 1 with sound)
+// q5  layer migration depth (0.32 near surface on loud, 0.80 in abyss on quiet)
+// q6  internal wave phase (slow ocean swell)
+// q7  photophore pulse phase
+// q8  Slot 0 radius   q9  Slot 0 strength
+// q10 Slot 1 radius   q12 Slot 1 strength
+// q13 Slot 2 radius   q14 Slot 2 strength
+// q15 Slot 3 radius   q16 Slot 3 strength
+// q11 acoustic Doppler shift (+1.0 = rising/rose-gold, -1.0 = sinking/deep crimson)
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; loud = 0; pres = 0;
+low_u = 0; low_s = 0; mid_u = 0; mid_s = 0; hi_u = 0; hi_s = 0;
+wave_ph = 0; pulse_ph = 0;
+layer_y = 0.78; prev_layer_y = 0.78; v_doppler = 0;
+since_beat = 1.0;
+t_ping_0 = 99.0; str_0 = 0;
+t_ping_1 = 99.0; str_1 = 0;
+t_ping_2 = 99.0; str_2 = 0;
+t_ping_3 = 99.0; str_3 = 0;
+slot_idx = 0;
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume from raw audio waveform.
+vol = reg90/max(reg91, 1);
+reg90 = 0; reg91 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+loud = loud + (min(max(0.95*sqrt(rel) - 0.15, 0), 1) - loud)*0.05;
+gate = min(rel*1.4, 1.0);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+q4 = pres;
+
+// Frequency spectrum from wave1 FFT bins.
+le = gmegabuf(10)/max(gmegabuf(11), 1);
+me = gmegabuf(12)/max(gmegabuf(13), 1);
+he = gmegabuf(14)/max(gmegabuf(15), 1);
+gmegabuf(10) = 0; gmegabuf(11) = 0;
+gmegabuf(12) = 0; gmegabuf(13) = 0;
+gmegabuf(14) = 0; gmegabuf(15) = 0;
+
+low_u = low_u + (le - low_u)*0.01;
+mid_u = mid_u + (me - mid_u)*0.01;
+hi_u = hi_u + (he - hi_u)*0.01;
+
+ln = min(max(le/(low_u + 0.000001) - 0.5, 0), 1.6)*gate;
+mn = min(max(me/(mid_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+hn = min(max(he/(hi_u + 0.000001) - 0.55, 0)*1.3, 1.5)*gate;
+
+low_s = low_s + (ln - low_s)*if(above(ln, low_s), 0.35, 0.06);
+mid_s = mid_s + (mn - mid_s)*if(above(mn, mid_s), 0.35, 0.08);
+hi_s = hi_s + (hn - hi_s)*if(above(hn, hi_s), 0.45, 0.10);
+
+q1 = low_s;
+q2 = mid_s;
+q3 = hi_s;
+
+// Diel vertical migration: in silence/day, layer sinks to 0.78 (abyss).
+// Musical energy lifts the biomass toward 0.32 (surface twilight).
+target_y = 0.78 - (0.42*loud + 0.12*mid_s)*gate;
+prev_layer_y = layer_y;
+layer_y = layer_y + (target_y - layer_y)*min(dt*1.2, 1.0);
+q5 = layer_y;
+
+// Acoustic Doppler effect: rate of change of layer depth.
+// Rising biomass (layer_y decreasing) -> positive Doppler (blueshift into rose-gold).
+v_migration = (layer_y - prev_layer_y)/max(dt, 0.001);
+v_doppler = v_doppler + (v_migration - v_doppler)*min(dt*4.0, 1.0);
+doppler = min(max(-v_doppler * 3.0, -1.0), 1.0);
+q11 = doppler;
+
+// Oceanic internal wave phase
+wave_ph = wave_ph + dt*(0.30 + 0.60*low_s)*pres;
+pulse_ph = pulse_ph + dt*(1.20 + 2.00*hi_s)*pres;
+q6 = wave_ph;
+q7 = pulse_ph;
+
+// 4-Slot Persistent Acoustic Ring Buffer (Slots 0, 1, 2, 3)
+// Waves live out an undisturbed 2.5-second lifecycle without being cut off by subsequent notes.
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since_beat = since_beat + dt;
+beat = above(hit, 1.15)*above(since_beat, 0.25)*above(rel, 0.05);
+since_beat = if(beat, 0, since_beat);
+p_str = min((hit - 1.0)*2.0, 2.5)*gate;
+
+// Advance ring buffer slot on beat: 0 -> 1 -> 2 -> 3 -> 0
+slot_idx = if(beat, if(above(slot_idx + 0.5, 3), 0, slot_idx + 1), slot_idx);
+
+is_b0 = beat*equal(slot_idx, 0);
+is_b1 = beat*equal(slot_idx, 1);
+is_b2 = beat*equal(slot_idx, 2);
+is_b3 = beat*equal(slot_idx, 3);
+
+t_ping_0 = if(is_b0, 0, t_ping_0 + dt);
+str_0 = if(is_b0, p_str, str_0*pow(0.5, dt/1.5));
+
+t_ping_1 = if(is_b1, 0, t_ping_1 + dt);
+str_1 = if(is_b1, p_str, str_1*pow(0.5, dt/1.5));
+
+t_ping_2 = if(is_b2, 0, t_ping_2 + dt);
+str_2 = if(is_b2, p_str, str_2*pow(0.5, dt/1.5));
+
+t_ping_3 = if(is_b3, 0, t_ping_3 + dt);
+str_3 = if(is_b3, p_str, str_3*pow(0.5, dt/1.5));
+
+v_sound = 1.30;
+q8  = 0.55 + t_ping_0 * v_sound;  q9  = str_0;
+q10 = 0.55 + t_ping_1 * v_sound;  q12 = str_1;
+q13 = 0.55 + t_ping_2 * v_sound;  q14 = str_2;
+q15 = 0.55 + t_ping_3 * v_sound;  q16 = str_3;
+
+// Wave 0 gathers raw audio amplitude for true volume measurement.
+[wave0]
+samples=512
+bSpectrum=0
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave0_per_point]
+reg90 = reg90 + abs(value1) + abs(value2);
+reg91 = reg91 + 1;
+x = -1;
+y = -1;
+a = 0;
+
+// Wave 1 measures frequency spectrum in three registers: low, mid, and high.
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+lo = below(sample, 0.025);
+gmegabuf(10) = gmegabuf(10) + value1*lo;
+gmegabuf(11) = gmegabuf(11) + lo;
+vo = above(sample, 0.025)*below(sample, 0.22);
+gmegabuf(12) = gmegabuf(12) + value1*vo;
+gmegabuf(13) = gmegabuf(13) + vo;
+hi = above(sample, 0.22)*below(sample, 0.85);
+gmegabuf(14) = gmegabuf(14) + value1*hi;
+gmegabuf(15) = gmegabuf(15) + hi;
+x = -1;
+y = -1;
+a = 0;
+
+[warp]
+shader_body
+{
+    // Oceanic convective drift: slow horizontal sway and downward sinking of marine snow.
+    float2 uv_prev = uv + float2(sin(uv.y * 3.5 + q6 * 0.35) * 0.0012, 0.0022);
+
+    float2 inside = step(0.0, uv_prev) * step(uv_prev, 1.0);
+    float3 prev = tex2D(sampler_main, uv_prev).xyz;
+    float3 blur = GetBlur1(uv_prev);
+
+    // Deep water memory decay preserving persistent wave trails
+    ret = (prev * 0.78 + blur * 0.18) * (0.968 + 0.020 * q4) * inside.x * inside.y;
+    ret -= 0.0016;
+}
+
+[comp]
+// Organic photophore generator for bioluminescent lanternfish swarms
+float photophore_swarm(float2 p, float t, float2 scale, float density_thresh, float phase_off)
+{
+    float2 curl = float2(sin(p.y * 8.0 + t * 0.4), cos(p.x * 7.0 - t * 0.35)) * 0.035;
+    float2 grid = (p + curl) * scale;
+    float2 cell = floor(grid);
+    float2 f = frac(grid) - 0.5;
+
+    float h = frac(sin(dot(cell, float2(127.1, 311.7)) + phase_off) * 43758.5453);
+    float2 jitter = float2(sin(h * 6.283 + t * 0.55), cos(h * 4.150 + t * 0.45)) * 0.44;
+    float dist = length(f - jitter);
+
+    float twinkle = 0.40 + 0.60 * sin(h * 32.0 + t * (2.0 + h * 3.5));
+    float star = exp(-dist * dist * 95.0) * twinkle;
+
+    return star * step(density_thresh, h);
+}
+
+// Evaluates an acoustic sonar ping and its reflections
+// Outputs: ping_down (blue direct wave), ping_refl (warm rose top echo),
+//          collision (contact flash), boat_rx (boat arrival blip),
+//          ping_floor_up & ping_layer_down (crimson deep trapped echoes)
+void eval_acoustic_wave(
+    float r_down, float p_str, float depth, float layer_center, float biomass_density, float dx, float r_sub, float doppler,
+    out float ping_down, out float ping_refl, out float collision, out float boat_rx, out float ping_floor_up, out float ping_layer_down)
+{
+    float in_down = step(0.55, r_down) * step(r_down, 3.6);
+    float d_down = abs(r_sub - r_down);
+    ping_down = exp(-d_down * d_down / 0.00045) * p_str * exp(-(r_down - 0.55) * 0.60) * in_down;
+    ping_down *= lerp(1.0, 0.35, smoothstep(0.0, 0.05, depth - layer_center));
+
+    float rad_sq = r_down * r_down - dx * dx;
+    float has_front = step(0.0, rad_sq) * in_down;
+    float Y_down = -0.55 + sqrt(max(rad_sq, 0.0));
+    float hit_dist = Y_down - layer_center;
+
+    // Primary top reflection (upward-traveling rose-coral echo)
+    // Dimmed by 40% (reflection loss: R = 0.60 of incident power)
+    float Y_refl = 2.0 * layer_center - Y_down;
+    float d_refl = abs(depth - Y_refl);
+    float doppler_comp = 1.0 + 0.45 * doppler;
+    float in_refl = step(0.0, hit_dist) * step(-0.04, Y_refl) * has_front;
+    float R_layer_top = 0.60;
+    ping_refl = exp(-d_refl * d_refl / (0.00040 / doppler_comp)) * p_str * R_layer_top * exp(-hit_dist * 0.55) * in_refl;
+
+    // Active contact line backscatter flash (top of layer)
+    collision = exp(-hit_dist * hit_dist / 0.0018) * biomass_density * p_str * has_front;
+
+    // Boat arrival at surface (Y_refl reaching depth=0 at the hull)
+    boat_rx = exp(-depth * depth / 0.0012) * exp(-Y_refl * Y_refl / 0.0020) * p_str * R_layer_top * in_refl * exp(-abs(dx) * 3.5);
+
+    // --- Deep Trapped Seafloor Reflections ---
+    float Y_floor = 1.05;
+
+    // 1. Ocean floor reflection (travels UP from the floor)
+    // Penetrated sound is 35%, seafloor reflection is 62% -> R = 0.22 (22% of incident power)
+    float Y_floor_up = 2.0 * Y_floor - Y_down;
+    float hit_floor = Y_down - Y_floor;
+    float in_floor_up = step(0.0, hit_floor) * step(layer_center, Y_floor_up) * has_front;
+    float d_floor_up = abs(depth - Y_floor_up);
+    float R_floor = 0.22;
+    ping_floor_up = exp(-d_floor_up * d_floor_up / 0.00035) * p_str * R_floor * exp(-hit_floor * 0.35) * in_floor_up;
+
+    // 2. Trapped secondary layer reflection (travels DOWN from the bottom of the layer)
+    // Secondary underside bounce dims by another set percentage -> R = 0.12 (12% of incident power)
+    float Y_layer_down = 2.0 * layer_center - Y_floor_up;
+    float hit_layer_bottom = layer_center - Y_floor_up;
+    float in_layer_down = step(0.0, hit_layer_bottom) * step(Y_layer_down, Y_floor) * has_front;
+    float d_layer_down = abs(depth - Y_layer_down);
+    float R_layer_bottom = 0.12;
+    ping_layer_down = exp(-d_layer_down * d_layer_down / 0.00035) * p_str * R_layer_bottom * exp(-hit_layer_bottom * 0.35) * in_layer_down;
+
+    // Secondary collision flash on the bottom of the layer
+    collision += exp(-hit_layer_bottom * hit_layer_bottom / 0.0015) * biomass_density * p_str * has_front * step(0.0, hit_floor) * 0.45;
+}
+
+shader_body
+{
+    float depth = uv.y;
+    float x = uv.x;
+
+    // Oceanic depth gradient: twilight mesopelagic at the surface to cold bathypelagic abyss
+    float3 ocean_top = float3(0.008, 0.024, 0.052);
+    float3 ocean_bottom = float3(0.002, 0.004, 0.010);
+    float3 void_water = lerp(ocean_top, ocean_bottom, smoothstep(0.0, 0.92, depth));
+
+    // The phantom seabed: undulating scattering layer height driven by ocean internal waves
+    float internal_wave = sin(x * 3.6 + q6) * (0.040 + 0.028 * q1)
+                        + cos(x * 7.5 - q6 * 0.70) * (0.022 + 0.020 * q2)
+                        + sin(x * 13.0 + q6 * 1.15) * 0.010;
+    float layer_center = q5 + internal_wave;
+
+    // Biomass density profile
+    float layer_thickness = 0.080 + 0.045 * q1;
+    float d_layer = (depth - layer_center) / layer_thickness;
+    float biomass_density = exp(-d_layer * d_layer * 2.2);
+
+    // Acoustic backscatter volume glow (the soft echogram reflection of gas swim bladders)
+    float echogram = biomass_density * (0.22 + 0.38 * q1 + 0.18 * q2);
+    float3 echogram_col = float3(0.05, 0.22, 0.42) * echogram;
+
+    // Bioluminescent photophores: organic swarms of cold cyan and emerald light organs
+    float p1 = photophore_swarm(float2(x, depth), q7, float2(62.0, 44.0), 0.30, 0.0);
+    float p2 = photophore_swarm(float2(x * 1.15, depth * 1.10), q7 * 1.25, float2(88.0, 62.0), 0.45, 17.3);
+    float photophores = (p1 * 1.25 + p2 * 0.85) * biomass_density * (0.75 + 1.25 * q3);
+    float3 photophore_col = float3(0.12, 0.95, 0.74) * photophores * 2.5
+                          + float3(0.30, 0.78, 1.00) * photophores * 1.2;
+
+    // Wide acoustic wavefront coordinates from virtual submarine hull at (0.5, -0.55)
+    float dx = (x - 0.5) * (aspect.x / aspect.y) * 0.72;
+    float r_sub = sqrt(dx * dx + (depth + 0.55) * (depth + 0.55));
+
+    // Universal Redshift on Reflections:
+    // Direct sound is pure blue/cyan. All reflected sound is on the warm/red side!
+    // Top reflections: warm rose-coral base, shifting to rose-gold on ascent (blueshift) or deep crimson on descent
+    float doppler = q11;
+    float3 top_refl_base    = float3(0.96, 0.46, 0.36);
+    float3 top_refl_rising  = float3(1.00, 0.65, 0.48);
+    float3 top_refl_sinking = float3(0.92, 0.26, 0.22);
+    float3 top_refl_color = lerp(top_refl_base, (doppler > 0.0) ? top_refl_rising : top_refl_sinking, abs(doppler));
+
+    // 4-Slot Acoustic Wave Evaluations (Slots 0, 1, 2, 3)
+    float w0_down, w0_refl, w0_col, w0_rx, w0_f_up, w0_l_down;
+    eval_acoustic_wave(q8,  q9,  depth, layer_center, biomass_density, dx, r_sub, doppler, w0_down, w0_refl, w0_col, w0_rx, w0_f_up, w0_l_down);
+
+    float w1_down, w1_refl, w1_col, w1_rx, w1_f_up, w1_l_down;
+    eval_acoustic_wave(q10, q12, depth, layer_center, biomass_density, dx, r_sub, doppler, w1_down, w1_refl, w1_col, w1_rx, w1_f_up, w1_l_down);
+
+    float w2_down, w2_refl, w2_col, w2_rx, w2_f_up, w2_l_down;
+    eval_acoustic_wave(q13, q14, depth, layer_center, biomass_density, dx, r_sub, doppler, w2_down, w2_refl, w2_col, w2_rx, w2_f_up, w2_l_down);
+
+    float w3_down, w3_refl, w3_col, w3_rx, w3_f_up, w3_l_down;
+    eval_acoustic_wave(q15, q16, depth, layer_center, biomass_density, dx, r_sub, doppler, w3_down, w3_refl, w3_col, w3_rx, w3_f_up, w3_l_down);
+
+    // Sum across all 4 independent slots
+    float ping_down_total = w0_down + w1_down + w2_down + w3_down;
+    float ping_refl_total = w0_refl + w1_refl + w2_refl + w3_refl;
+    float collision_total = w0_col + w1_col + w2_col + w3_col;
+    float boat_rx_total   = w0_rx + w1_rx + w2_rx + w3_rx;
+    float deep_echo_total = (w0_f_up + w1_f_up + w2_f_up + w3_f_up) + (w0_l_down + w1_l_down + w2_l_down + w3_l_down);
+
+    // 1. Direct incident sound: pure oceanic blue (100% baseline power)
+    float3 ping_down_col = float3(0.15, 0.62, 0.96) * ping_down_total * 0.95;
+
+    // 2. Top reflected return echo: warm redshifted rose-coral/gold (dimmed by 40%, 60% power)
+    float3 ping_refl_col = top_refl_color * ping_refl_total * 1.00;
+
+    // 3. Contact line backscatter flashes
+    float3 backscatter_col = float3(0.88, 0.98, 1.00) * collision_total * 2.8
+                           + float3(0.22, 0.88, 0.95) * collision_total * 1.5;
+
+    // 4. Boat surface receiver arrival blip (at y=0)
+    float3 boat_rx_col = top_refl_color * boat_rx_total * 2.0;
+
+    // 5. Deep trapped seafloor reflections: deep crimson (dimmed to 22% and 12%)
+    float3 deep_echo_color = float3(0.95, 0.18, 0.18);
+    float3 deep_echo_col = deep_echo_color * deep_echo_total * 1.00;
+
+    // Working memory from warp buffer (sinking marine snow and bioluminescent haze)
+    float3 memory = tex2D(sampler_main, uv).xyz;
+    float3 memory_glow = GetBlur1(uv).xyz * 0.70 + GetBlur2(uv).xyz * 0.30;
+    float3 memory_col = (memory * 0.55 + memory_glow * 0.45) * float3(0.20, 0.55, 0.85);
+
+    // Combined picture
+    float3 total = void_water
+                 + memory_col * 0.45
+                 + (echogram_col + photophore_col + backscatter_col) * q4
+                 + ping_down_col + ping_refl_col + boat_rx_col + deep_echo_col;
+
+    // Subtle edge fade
+    total *= 1.0 - smoothstep(0.44, 0.50, abs(x - 0.5));
+
+    // Oceanic filmic tone curve
+    ret = 1.0 - exp(-total * 1.35);
+}

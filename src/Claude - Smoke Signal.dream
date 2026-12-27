@@ -1,0 +1,132 @@
+Smoke Signal
+
+A plain audio waveform, drawn bright and sharp from edge to edge across the lower part of the screen.
+It is the one prominent thing on screen. Everything it has drawn before rises slowly off it as thin
+smoke: each frame the old image is nudged upwards, a slow
+noise field stirs it, and it fades until it has filled the top of the screen and gone. The smoke keeps
+whatever colour the line had when it left it, so a colour change in the line climbs up the screen.
+
+The warp shader caps how bright anything in the feedback buffer can be once it is a frame old. Only
+the freshly drawn line is brighter than that cap, which is how the composite shader tells line from
+smoke and keeps the smoke translucent however much of it piles up.
+
+q1  smoothed loudness, 0..1 or so
+q2  beat kick, jumps on bass hits and decays
+q3  hue phase of the line colour, slowly cycling
+q4  slow sideways sway of the vanishing point
+q5  aspect factor: custom wave heights are in units of the window width, this converts from screen heights
+    (window height / window width on a wide window)
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+b1ed=0.000
+
+[per_frame_init]
+loud = 0;
+kick = 0;
+
+[per_frame]
+// Loudness follower and a beat impulse that decays over about a third of a second.
+loud = loud*0.92 + 0.08*min((bass + mid + treb)*0.333, 2);
+kick = max(kick*0.90, min(max(bass_att - 1.05, 0)*2.2, 1));
+q1 = loud;
+q2 = kick;
+q3 = time*0.045;
+q4 = sin(time*0.11)*0.06 + sin(time*0.047)*0.04;
+q5 = 1/max(aspecty, 0.01);
+// The smoke rises straight up in the warp shader, so it reaches the whole width of the top edge.
+zoom = 1;
+rot = 0;
+dy = 0;
+warp = 0;
+
+[wave0]
+samples=512
+bSpectrum=0
+bDrawThick=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.20000
+
+[wave0_per_frame]
+// Line colour drifts between ember orange, rose and a cold cyan.
+hr = 0.5 + 0.5*sin(q3*6.2832);
+hg = 0.5 + 0.5*sin(q3*6.2832 + 2.2);
+hb = 0.5 + 0.5*sin(q3*6.2832 + 4.1);
+t1 = 1.00 - 0.80*hb*hb;
+t2 = 0.30 + 0.25*hg + 0.30*hb;
+t3 = 0.10 + 0.25*hr*hg + 0.85*hb;
+t4 = 0.90 + 0.10*q2;
+// Quiet passages get more gain so the line never goes flat; loud ones are held back.
+t5 = 12/(0.30 + q1);
+
+[wave0_per_point]
+// The line runs slightly past both edges of the screen.
+x = -0.01 + 1.02*sample;
+// The line sits 72% of the way down the screen.
+// The swing is soft-limited to about a sixth of the screen height either way.
+v = (value1 + value2)*0.5*t5;
+v = v/(1 + abs(v));
+y = 0.5 - 0.22*q5 + v*0.17*q5;
+r = t1;
+g = t2;
+b = t3;
+a = t4;
+
+[warp]
+shader_body
+{
+    // Turbulence: large slow billows plus a finer layer, both scrolling upwards with the smoke.
+    float2 n_uv = uv_orig*float2(0.050, 0.030) + float2(time*0.0012, time*0.0030);
+    float2 turb = tex2D(sampler_noise_lq, n_uv).xy - 0.5;
+    turb += (tex2D(sampler_noise_lq, n_uv*3.7 + float2(-time*0.0020, time*0.0045)).yz - 0.5)*0.45;
+
+    // Rise: each pixel takes what was just below it. Beats give the smoke a small extra lift.
+    float2 my_uv = uv + float2(0.0, 0.0021 + 0.0006*q2) + turb*(0.0026 + 0.0012*q2);
+
+    // Nothing flows in from beyond the screen edges; without this the border pixels would smear inwards.
+    float2 inside = step(0.0, my_uv)*step(my_uv, 1.0);
+
+    ret = lerp(tex2D(sampler_main, my_uv).xyz, GetBlur1(my_uv), 0.012);
+
+    // Cap the brightness without changing the colour. Whatever the line left behind becomes
+    // smoke of the same hue, never brighter than this.
+    float peak = max(ret.x, max(ret.y, ret.z));
+    ret *= min(1.0, 0.15/max(peak, 0.001));
+
+    // Fade evenly, so the hue holds until the smoke is gone.
+    ret = ret*0.9955*inside.x*inside.y;
+    ret = max(ret - 0.00008, 0.0);
+}
+
+[comp]
+shader_body
+{
+    float3 buf = tex2D(sampler_main, uv).xyz;
+
+    // Only the freshly drawn line is brighter than the cap the warp shader applies to smoke.
+    float peak = max(buf.x, max(buf.y, buf.z));
+    float line_amt = saturate((peak - 0.17)/0.50);
+
+    // Smoke: translucent, with a little of its own blur mixed in to keep it soft.
+    float3 smoke = lerp(buf, GetBlur1(uv), 0.35)*(1.0 - line_amt);
+    // Push the smoke's colour away from grey, so it reads as the line's colour even when thin.
+    float grey = dot(smoke, float3(0.32, 0.49, 0.29));
+    smoke = max(lerp(float3(grey, grey, grey), smoke, 1.5), 0.0);
+    ret = smoke*1.25;
+
+    // The line: its own colour, deepened and at full strength, with a glow around it.
+    float3 line_col = buf/max(peak, 0.001);
+    line_col = line_col*line_col;
+    ret += line_col*line_amt*2.2 + line_amt*0.06;
+    ret += GetBlur1(uv)*0.25 + GetBlur2(uv)*0.20;
+
+    // A faint cold backdrop so the smoke has something to rise into.
+    ret += float3(0.008, 0.012, 0.026)*(1.1 - uv.y);
+
+    float2 c = uv - 0.5;
+    ret *= 1.0 - dot(c, c)*0.75;
+    ret = 1.0 - exp(-ret*1.25);
+}
