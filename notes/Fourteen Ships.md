@@ -129,6 +129,10 @@ named the country. The accounts were written down by others long afterwards, not
   whole where they leave the stem and torn into drops toward the far end. The arcs on the
   far side pass behind the ship. A first attempt drew one thin line, then three separate
   hoops; both looked like a fountain.
+- **2026-12-27, asked for by the user:** "Move the splash lower, towards the first 25% of the
+  ship." The arcs had started at the tip of the stem. They now leave the hull's two sides at
+  the water, a quarter of the ship's length back from the bow, where the bow's shoulder meets
+  the sea. When they appear is unchanged (still measured at the stem).
 
 ## Open questions
 
