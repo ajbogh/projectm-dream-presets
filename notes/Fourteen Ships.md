@@ -145,6 +145,10 @@ named the country. The accounts were written down by others long afterwards, not
   straight ridges crossing made a grid. They are now drawn only where the short waves stand
   high together, and of those places only the ones that a slow-drifting noise picks, with
   ragged edges. The waves themselves are unchanged.
+- **2026-12-27, judged by the user, watching it:** "I'm impressed. It's not perfect, but it's
+  pretty damn good. Nice job." They did not say what falls short. Their three screenshots
+  show the ship pitching and rolling on the swell, the soft splash at the bow's shoulder,
+  and white caps in scattered patches with no grid.
 
 ## Open questions
 
