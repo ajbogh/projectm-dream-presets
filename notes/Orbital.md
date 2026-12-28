@@ -91,6 +91,9 @@ likely to be" is the whole point of the dream. The still surfaces are the dark g
   notes' speed (half a window height a second, slower than before so it can be followed) and
   keep one spacing. Lost: the spacing no longer shows the pitch. No new intent.
 
+- **2026-12-27, judged by the user, watching it** after the rings were made to travel: "Nice
+  one. Push it."
+
 ## Open questions
 
 - Judged on stills only (the test clip at 5, 12, 20 and 31 s): two amber lobes with a blue
