@@ -188,18 +188,19 @@ shape_1_per_frame24=r2 = 0.45; g2 = 0.9; b2 = 0.10; a2 = 0;
 shape_1_per_frame25=border_a = 0;
 per_frame_init_1=mark = 0.004; vols = 0; vsm = 0; pres = 0;
 per_frame_init_2=since = 1; per = 0.6; conf = 0; last = -10; adj = 0; clk = 0;
-per_frame_init_3=sure = 0; benv = 0; gust = 0; drift = 0; glowx = 0.3; lit = 0;
-per_frame_init_4=i = 0;
-per_frame_init_5=loop(1100,
-per_frame_init_6=gmegabuf(10000 + i) = rand(10001)*0.0001;
-per_frame_init_7=gmegabuf(20000 + i) = rand(20001)*0.0001 - 1;
-per_frame_init_8=hr = rand(10001)*0.0001;
-per_frame_init_9=gmegabuf(30000 + i) = 0.15 + 1.9*hr*hr;
-per_frame_init_10=gmegabuf(40000 + i) = 1.1 + rand(10001)*0.00022;
-per_frame_init_11=gmegabuf(50000 + i) = 0.06 + rand(10001)*0.000046;
-per_frame_init_12=gmegabuf(60000 + i) = rand(10001)*0.0001;
-per_frame_init_13=gmegabuf(70000 + i) = rand(10001)*0.0001;
-per_frame_init_14=i = i + 1);
+per_frame_init_3=slot = 0; a0 = 9; a1 = 9; a2 = 9; s0 = 0; s1 = 0; s2 = 0;
+per_frame_init_4=sure = 0; benv = 0; gust = 0; drift = 0; glowx = 0.3; lit = 0;
+per_frame_init_5=i = 0;
+per_frame_init_6=loop(1100,
+per_frame_init_7=gmegabuf(10000 + i) = rand(10001)*0.0001;
+per_frame_init_8=gmegabuf(20000 + i) = rand(20001)*0.0001 - 1;
+per_frame_init_9=hr = rand(10001)*0.0001;
+per_frame_init_10=gmegabuf(30000 + i) = 0.15 + 1.9*hr*hr;
+per_frame_init_11=gmegabuf(40000 + i) = 1.1 + rand(10001)*0.00022;
+per_frame_init_12=gmegabuf(50000 + i) = 0.06 + rand(10001)*0.000046;
+per_frame_init_13=gmegabuf(60000 + i) = rand(10001)*0.0001;
+per_frame_init_14=gmegabuf(70000 + i) = rand(10001)*0.0001;
+per_frame_init_15=i = i + 1);
 per_frame_1=dt = 1/max(fps, 15);
 per_frame_2=vol = reg44/max(reg45, 1);
 per_frame_3=reg44 = 0; reg45 = 0;
@@ -233,19 +234,26 @@ per_frame_30=pace = dt/per;
 per_frame_31=give = max(adj*min(dt*6, 1), -0.7*pace);
 per_frame_32=adj = adj - give;
 per_frame_33=clk = clk + pace + give;
-per_frame_34=want = conf*pres;
-per_frame_35=sure = sure + (want - sure)*min(dt/if(above(want, sure), 1.2, 0.7), 1);
-per_frame_36=bn = min(max(bass - 0.85, 0)*1.8, 1.5)*min(rel*1.4, 1);
-per_frame_37=benv = max(benv*pow(0.5, dt/0.5), benv + (bn - benv)*0.5);
-per_frame_38=drift = drift + dt*(0.3 + 0.7*pres);
-per_frame_39=glowx = 0.55*sin(drift*0.045) + 0.30*sin(drift*0.017 + 2.0);
-per_frame_40=gn = min(max(treb - 0.75, 0)*1.6, 1.5)*min(rel*1.4, 1);
-per_frame_41=gust = gust + (gn - gust)*if(above(gn, gust), 0.5, 0.10);
-per_frame_42=lit = reg50/1024;
-per_frame_43=reg50 = 0;
-per_frame_44=q1 = clk; q2 = sure; q3 = 1/per; q4 = dt; q5 = min(rel, 1); q6 = benv; q7 = drift; q8 = gust;
-per_frame_45=q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
-per_frame_46=q10 = pres; q11 = min(lit*2.2, 1); q12 = glowx;
+per_frame_34=slot = if(beat, if(above(slot, 1.5), 0, slot + 1), slot);
+per_frame_35=power = min(max((hit - 1)*2.5 + 0.55, 0.55), 1)*min(rel*1.4, 1);
+per_frame_36=cross = dt/max(per*0.65, 0.25);
+per_frame_37=a0 = if(beat*equal(slot, 0), 0, a0 + cross); s0 = if(beat*equal(slot, 0), power, s0);
+per_frame_38=a1 = if(beat*equal(slot, 1), 0, a1 + cross); s1 = if(beat*equal(slot, 1), power, s1);
+per_frame_39=a2 = if(beat*equal(slot, 2), 0, a2 + cross); s2 = if(beat*equal(slot, 2), power, s2);
+per_frame_40=want = conf*pres;
+per_frame_41=sure = sure + (want - sure)*min(dt/if(above(want, sure), 1.2, 0.7), 1);
+per_frame_42=bn = min(max(bass - 0.85, 0)*1.8, 1.5)*min(rel*1.4, 1);
+per_frame_43=benv = max(benv*pow(0.5, dt/0.5), benv + (bn - benv)*0.5);
+per_frame_44=drift = drift + dt*(0.3 + 0.7*pres);
+per_frame_45=glowx = 0.55*sin(drift*0.045) + 0.30*sin(drift*0.017 + 2.0);
+per_frame_46=gn = min(max(treb - 0.75, 0)*1.6, 1.5)*min(rel*1.4, 1);
+per_frame_47=gust = gust + (gn - gust)*if(above(gn, gust), 0.5, 0.10);
+per_frame_48=lit = reg50/1024;
+per_frame_49=reg50 = 0;
+per_frame_50=q1 = clk; q2 = sure; q3 = 1/per; q4 = dt; q5 = min(rel, 1); q6 = benv; q7 = drift; q8 = gust;
+per_frame_51=q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
+per_frame_52=q10 = pres; q11 = min(lit*2.2, 1); q12 = glowx;
+per_frame_53=q13 = min(a0, 9); q14 = s0; q15 = min(a1, 9); q16 = s1; q17 = min(a2, 9); q18 = s2;
 warp_1=`shader_body
 warp_2=`{
 warp_3=`    // Nothing is kept: every firefly is drawn afresh each frame.
@@ -267,145 +275,156 @@ comp_13=`    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
 comp_14=`                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
 comp_15=`}
 comp_16=`
-comp_17=`// A line of trees standing on the horizon: round crowns on trunks, some firs, and undergrowth
-comp_18=`// between them. q is the place across and the height above the horizon; 1 where there is wood.
-comp_19=`float wood(float2 q, float count, float tall, float seed)
+comp_17=`// One band of starlight running down the sky. s is the place (0 the top of the sky, 1 the trees),
+comp_18=`// age how far the band's front has come; behind the front the light dies away.
+comp_19=`float band(float s, float age, float power)
 comp_20=`{
-comp_21=`    float got = smoothstep(0.0, -0.004, q.y - tall*(0.30 + 0.22*vnoise(float2(q.x*count*1.7, seed))));
-comp_22=`    float cell = floor(q.x*count);
-comp_23=`    float rough = 0.6*(vnoise(q*count*9.0 + seed) - 0.5) + 0.4*(vnoise(q*count*27.0 + seed) - 0.5);
-comp_24=`    for (int k = -2; k <= 2; k++)
-comp_25=`    {
-comp_26=`        float c = cell + float(k);
-comp_27=`        float h1 = hash21(float2(c, seed));
-comp_28=`        float h2 = hash21(float2(c, seed + 3.3));
-comp_29=`        float h3 = hash21(float2(c, seed + 9.1));
-comp_30=`        float cx = (c + 0.5 + (h2 - 0.5)*0.7)/count;
-comp_31=`        float ht = tall*(0.55 + 0.45*h1);
-comp_32=`        float dx = q.x - cx;
-comp_33=`        if (h3 < 0.30)
-comp_34=`        {
-comp_35=`            // A fir: narrowing to the top, in ragged tiers.
-comp_36=`            float t = saturate(q.y/(ht*1.12));
-comp_37=`            float tier = 0.72 + 0.28*frac(-t*7.0);
-comp_38=`            float wid = (0.40/count)*(1.0 - t)*tier + rough*0.006*(1.0 - t);
-comp_39=`            got = max(got, smoothstep(wid + 0.0015, wid - 0.0015, abs(dx))*step(q.y, ht*1.12));
-comp_40=`        }
-comp_41=`        else
+comp_21=`    float behind = age*1.25 - s;
+comp_22=`    return power*smoothstep(-0.10, 0.04, behind)*exp(-max(behind, 0.0)*3.2);
+comp_23=`}
+comp_24=`
+comp_25=`// A line of trees standing on the horizon: round crowns on trunks, some firs, and undergrowth
+comp_26=`// between them. q is the place across and the height above the horizon; 1 where there is wood.
+comp_27=`float wood(float2 q, float count, float tall, float seed)
+comp_28=`{
+comp_29=`    float got = smoothstep(0.0, -0.004, q.y - tall*(0.30 + 0.22*vnoise(float2(q.x*count*1.7, seed))));
+comp_30=`    float cell = floor(q.x*count);
+comp_31=`    float rough = 0.6*(vnoise(q*count*9.0 + seed) - 0.5) + 0.4*(vnoise(q*count*27.0 + seed) - 0.5);
+comp_32=`    for (int k = -2; k <= 2; k++)
+comp_33=`    {
+comp_34=`        float c = cell + float(k);
+comp_35=`        float h1 = hash21(float2(c, seed));
+comp_36=`        float h2 = hash21(float2(c, seed + 3.3));
+comp_37=`        float h3 = hash21(float2(c, seed + 9.1));
+comp_38=`        float cx = (c + 0.5 + (h2 - 0.5)*0.7)/count;
+comp_39=`        float ht = tall*(0.55 + 0.45*h1);
+comp_40=`        float dx = q.x - cx;
+comp_41=`        if (h3 < 0.30)
 comp_42=`        {
-comp_43=`            // A leafy tree: a crown of three overlapping rounds on a trunk.
-comp_44=`            float rx = (0.50/count)*(0.75 + 0.5*h2);
-comp_45=`            float ry = ht*0.40;
-comp_46=`            float2 e = float2(dx/rx, (q.y - (ht - ry))/ry);
-comp_47=`            float2 e2 = float2((dx - rx*0.55)/(rx*0.7), (q.y - (ht - ry*1.45))/(ry*0.62));
-comp_48=`            float2 e3 = float2((dx + rx*0.60)/(rx*0.65), (q.y - (ht - ry*1.25))/(ry*0.58));
-comp_49=`            float crown = min(length(e), min(length(e2), length(e3)));
-comp_50=`            got = max(got, smoothstep(1.04, 0.96, crown + rough*0.55));
-comp_51=`            got = max(got, step(abs(dx), 0.035/count)*step(q.y, ht - ry));
-comp_52=`        }
-comp_53=`    }
-comp_54=`    return got;
-comp_55=`}
-comp_56=`
-comp_57=`// Blades of grass standing in front of everything: 1 where a blade is.
-comp_58=`float blades(float2 p, float count, float tallest, float seed, float sway)
-comp_59=`{
-comp_60=`    float got = 0.0;
-comp_61=`    float cell = floor(p.x*count);
-comp_62=`    for (int k = -2; k <= 2; k++)
-comp_63=`    {
-comp_64=`        float c = cell + float(k);
-comp_65=`        float h1 = hash21(float2(c, seed));
-comp_66=`        float h2 = hash21(float2(c, seed + 7.7));
-comp_67=`        float tallness = tallest*(0.35 + 0.65*h1*h1);
-comp_68=`        float along = saturate(p.y/tallness);
-comp_69=`        float lean = (h2 - 0.5)*0.9 + 0.25*sin(sway*(0.7 + 0.5*h1) + c*1.3);
-comp_70=`        float cx = (c + 0.2 + 0.6*h2)/count + lean*along*along*tallness*0.55;
-comp_71=`        float wide = (0.0016 + 0.0016*h1)*(1.0 - along)*step(p.y, tallness);
-comp_72=`        got = max(got, smoothstep(wide, wide*0.45, abs(p.x - cx))*step(0.0001, wide));
-comp_73=`    }
-comp_74=`    return got;
-comp_75=`}
-comp_76=`
-comp_77=`shader_body
-comp_78=`{
-comp_79=`    // p: across in window heights from the middle, and up from the bottom (0 to 1).
-comp_80=`    float2 p = float2((uv.x - 0.5)/q9, 1.0 - uv.y);
-comp_81=`    float hor = 0.44;
-comp_82=`    float above = p.y - hor;
-comp_83=`
-comp_84=`    // The light of the fireflies themselves, with a halo.
-comp_85=`    float3 spark = tex2D(sampler_main, uv).xyz;
-comp_86=`    float3 halo1 = GetBlur1(uv);
-comp_87=`    float3 halo2 = GetBlur2(uv);
-comp_88=`    float3 halo3 = GetBlur3(uv);
-comp_89=`    float3 fly = spark*1.6 + halo1*2.0 + halo2*1.3;
-comp_90=`    float3 flycol = float3(0.62, 1.0, 0.22);
+comp_43=`            // A fir: narrowing to the top, in ragged tiers.
+comp_44=`            float t = saturate(q.y/(ht*1.12));
+comp_45=`            float tier = 0.72 + 0.28*frac(-t*7.0);
+comp_46=`            float wid = (0.40/count)*(1.0 - t)*tier + rough*0.006*(1.0 - t);
+comp_47=`            got = max(got, smoothstep(wid + 0.0015, wid - 0.0015, abs(dx))*step(q.y, ht*1.12));
+comp_48=`        }
+comp_49=`        else
+comp_50=`        {
+comp_51=`            // A leafy tree: a crown of three overlapping rounds on a trunk.
+comp_52=`            float rx = (0.50/count)*(0.75 + 0.5*h2);
+comp_53=`            float ry = ht*0.40;
+comp_54=`            float2 e = float2(dx/rx, (q.y - (ht - ry))/ry);
+comp_55=`            float2 e2 = float2((dx - rx*0.55)/(rx*0.7), (q.y - (ht - ry*1.45))/(ry*0.62));
+comp_56=`            float2 e3 = float2((dx + rx*0.60)/(rx*0.65), (q.y - (ht - ry*1.25))/(ry*0.58));
+comp_57=`            float crown = min(length(e), min(length(e2), length(e3)));
+comp_58=`            got = max(got, smoothstep(1.04, 0.96, crown + rough*0.55));
+comp_59=`            got = max(got, step(abs(dx), 0.035/count)*step(q.y, ht - ry));
+comp_60=`        }
+comp_61=`    }
+comp_62=`    return got;
+comp_63=`}
+comp_64=`
+comp_65=`// Blades of grass standing in front of everything: 1 where a blade is.
+comp_66=`float blades(float2 p, float count, float tallest, float seed, float sway)
+comp_67=`{
+comp_68=`    float got = 0.0;
+comp_69=`    float cell = floor(p.x*count);
+comp_70=`    for (int k = -2; k <= 2; k++)
+comp_71=`    {
+comp_72=`        float c = cell + float(k);
+comp_73=`        float h1 = hash21(float2(c, seed));
+comp_74=`        float h2 = hash21(float2(c, seed + 7.7));
+comp_75=`        float tallness = tallest*(0.35 + 0.65*h1*h1);
+comp_76=`        float along = saturate(p.y/tallness);
+comp_77=`        float lean = (h2 - 0.5)*0.9 + 0.25*sin(sway*(0.7 + 0.5*h1) + c*1.3);
+comp_78=`        float cx = (c + 0.2 + 0.6*h2)/count + lean*along*along*tallness*0.55;
+comp_79=`        float wide = (0.0016 + 0.0016*h1)*(1.0 - along)*step(p.y, tallness);
+comp_80=`        got = max(got, smoothstep(wide, wide*0.45, abs(p.x - cx))*step(0.0001, wide));
+comp_81=`    }
+comp_82=`    return got;
+comp_83=`}
+comp_84=`
+comp_85=`shader_body
+comp_86=`{
+comp_87=`    // p: across in window heights from the middle, and up from the bottom (0 to 1).
+comp_88=`    float2 p = float2((uv.x - 0.5)/q9, 1.0 - uv.y);
+comp_89=`    float hor = 0.44;
+comp_90=`    float above = p.y - hor;
 comp_91=`
-comp_92=`    // Night sky: a little afterglow low down, stars above.
-comp_93=`    float up = saturate(above/0.56);
-comp_94=`    float3 sky = lerp(float3(0.045, 0.070, 0.105), float3(0.008, 0.013, 0.036), pow(up, 0.55));
-comp_95=`    sky += float3(0.020, 0.030, 0.024)*exp(-above*9.0)*(0.6 + 0.4*sin(p.x*0.9 + 1.0));
-comp_96=`    float2 sc = float2(p.x, p.y)*210.0;
-comp_97=`    float2 sid = floor(sc);
-comp_98=`    float sh = hash21(sid);
-comp_99=`    float2 sp = frac(sc) - 0.5 - (float2(hash21(sid + 3.1), hash21(sid + 8.7)) - 0.5)*0.7;
-comp_100=`    float twinkle = 0.75 + 0.25*sin(time*(1.0 + 3.0*hash21(sid + 5.5)) + sh*40.0);
-comp_101=`    float star = step(0.955, sh)*smoothstep(0.16, 0.0, length(sp))*(0.25 + 0.75*hash21(sid + 1.9))*twinkle;
-comp_102=`    sky += float3(0.75, 0.82, 1.0)*star*smoothstep(0.02, 0.30, above)*0.85;
-comp_103=`
-comp_104=`    // The bass: a glow behind the trees, like lightning too far off to hear, and thin cloud it shows up.
-comp_105=`    float gx = p.x - q12/q9*0.9;
-comp_106=`    float glow = q6*exp(-gx*gx*1.6)*exp(-max(above, 0.0)*5.5);
-comp_107=`    float cloud = vnoise(float2(p.x*1.6 + q7*0.01, above*9.0)) * vnoise(float2(p.x*4.3 - q7*0.013, above*21.0 + 3.0));
-comp_108=`    sky += float3(0.46, 0.44, 0.74)*glow*(0.30 + 1.3*cloud);
-comp_109=`    sky += float3(0.020, 0.024, 0.040)*cloud*exp(-above*6.0);
-comp_110=`
-comp_111=`    float3 col = sky;
-comp_112=`
-comp_113=`    // Two lines of trees: a far one, paler with the mist, and a nearer dark one.
-comp_114=`    float far_m = wood(float2(p.x + 5.0, above), 15.0, 0.105, 3.0);
-comp_115=`    float near_m = wood(float2(p.x, above), 7.5, 0.215, 11.0);
-comp_116=`    float foot = exp(-max(above, 0.0)*22.0)*(0.6 + 0.6*vnoise(float2(p.x*2.2 + q7*0.02, 1.0)));
-comp_117=`    float3 mistc = float3(0.040, 0.058, 0.074) + float3(0.10, 0.10, 0.16)*glow*0.4 + flycol*q11*0.030;
-comp_118=`    float3 far_c = float3(0.026, 0.040, 0.058) + float3(0.10, 0.10, 0.17)*glow*0.25;
-comp_119=`    float3 near_c = float3(0.005, 0.009, 0.010);
-comp_120=`    // The joint flash lights the wood's edge, from below.
-comp_121=`    near_c += flycol*0.085*q11*smoothstep(0.16, 0.0, above)*(0.4 + 1.2*vnoise(p*float2(70.0, 45.0)));
-comp_122=`    near_c += flycol*halo3*0.30;
-comp_123=`    near_c = lerp(near_c, mistc, saturate(foot*0.55));
-comp_124=`    col = lerp(col, far_c, far_m);
-comp_125=`    col = lerp(col, near_c, near_m);
-comp_126=`
-comp_127=`    // The meadow, seen from standing height.
-comp_128=`    if (above < 0.0)
-comp_129=`    {
-comp_130=`        float z = 0.9*1.5/max(-above, 0.0015);
-comp_131=`        float2 w = float2(p.x*z/0.9, z);
-comp_132=`        float tufts = vnoise(w*float2(1.3, 0.35))*0.55 + vnoise(w*float2(4.1, 1.1))*0.30 + vnoise(float2(w.x*26.0, w.y*3.0))*0.15;
-comp_133=`        float nearness = saturate(-above/hor);
-comp_134=`        float3 grass = float3(0.022, 0.040, 0.028)*(0.40 + 1.2*tufts)*(0.60 + 0.60*nearness);
-comp_135=`        // Mist lying at the foot of the trees.
-comp_136=`        float mist = exp(above*16.0)*(0.6 + 0.6*vnoise(float2(p.x*2.2 + q7*0.02, 1.0)));
-comp_137=`        grass = lerp(grass, float3(0.040, 0.058, 0.074) + float3(0.10, 0.10, 0.16)*glow*0.4 + flycol*q11*0.030, saturate(mist*0.55));
-comp_138=`        // What the fireflies light: the grass near each one, and all of it on a joint flash.
-comp_139=`        grass += flycol*(halo3*1.10 + halo2*0.30)*(0.35 + 0.9*tufts);
-comp_140=`        grass += flycol*q11*0.085*(0.4 + tufts)*(0.4 + 0.6*mist + 0.5*nearness);
-comp_141=`        col = grass;
-comp_142=`    }
-comp_143=`
-comp_144=`    col += fly;
-comp_145=`
-comp_146=`    // Grass standing close in front, dark against the rest.
-comp_147=`    float sway = q7*1.4;
-comp_148=`    float back = blades(float2(p.x + 3.0, p.y - 0.0), 95.0, 0.17, 2.0, sway);
-comp_149=`    float front = blades(float2(p.x + 7.0, p.y + 0.02), 52.0, 0.27, 5.0, sway*0.8);
-comp_150=`    float3 blade_c = float3(0.004, 0.008, 0.005) + flycol*(halo3*0.45 + q11*0.020);
-comp_151=`    col = lerp(col, blade_c*1.6, back*0.92);
-comp_152=`    col = lerp(col, blade_c, front);
-comp_153=`
-comp_154=`    // Darker toward the corners.
-comp_155=`    float2 vg = uv - 0.5;
-comp_156=`    col *= 1.0 - 0.55*dot(vg, vg)*1.6;
-comp_157=`    ret = col;
-comp_158=`}
+comp_92=`    // The light of the fireflies themselves, with a halo.
+comp_93=`    float3 spark = tex2D(sampler_main, uv).xyz;
+comp_94=`    float3 halo1 = GetBlur1(uv);
+comp_95=`    float3 halo2 = GetBlur2(uv);
+comp_96=`    float3 halo3 = GetBlur3(uv);
+comp_97=`    float3 fly = spark*1.6 + halo1*2.0 + halo2*1.3;
+comp_98=`    float3 flycol = float3(0.62, 1.0, 0.22);
+comp_99=`
+comp_100=`    // Night sky: a little afterglow low down, stars above.
+comp_101=`    float up = saturate(above/0.56);
+comp_102=`    float3 sky = lerp(float3(0.045, 0.070, 0.105), float3(0.008, 0.013, 0.036), pow(up, 0.55));
+comp_103=`    sky += float3(0.020, 0.030, 0.024)*exp(-above*9.0)*(0.6 + 0.4*sin(p.x*0.9 + 1.0));
+comp_104=`    float2 sc = float2(p.x, p.y)*210.0;
+comp_105=`    float2 sid = floor(sc);
+comp_106=`    float sh = hash21(sid);
+comp_107=`    float2 sp = frac(sc) - 0.5 - (float2(hash21(sid + 3.1), hash21(sid + 8.7)) - 0.5)*0.7;
+comp_108=`    float twinkle = 0.90 + 0.10*sin(time*(1.0 + 3.0*hash21(sid + 5.5)) + sh*40.0);
+comp_109=`    float down = 1.0 - saturate(above/0.56);
+comp_110=`    float heard = band(down, q13, q14) + band(down, q15, q16) + band(down, q17, q18);
+comp_111=`    twinkle *= 0.45 + 1.55*min(heard, 1.3);
+comp_112=`    float star = step(0.955, sh)*smoothstep(0.16, 0.0, length(sp))*(0.25 + 0.75*hash21(sid + 1.9))*twinkle;
+comp_113=`    sky += float3(0.75, 0.82, 1.0)*star*smoothstep(0.02, 0.30, above)*0.85;
+comp_114=`
+comp_115=`    // The bass: a glow behind the trees, like lightning too far off to hear, and thin cloud it shows up.
+comp_116=`    float gx = p.x - q12/q9*0.9;
+comp_117=`    float glow = q6*exp(-gx*gx*1.6)*exp(-max(above, 0.0)*5.5);
+comp_118=`    float cloud = vnoise(float2(p.x*1.6 + q7*0.01, above*9.0)) * vnoise(float2(p.x*4.3 - q7*0.013, above*21.0 + 3.0));
+comp_119=`    sky += float3(0.46, 0.44, 0.74)*glow*(0.30 + 1.3*cloud);
+comp_120=`    sky += float3(0.020, 0.024, 0.040)*cloud*exp(-above*6.0);
+comp_121=`
+comp_122=`    float3 col = sky;
+comp_123=`
+comp_124=`    // Two lines of trees: a far one, paler with the mist, and a nearer dark one.
+comp_125=`    float far_m = wood(float2(p.x + 5.0, above), 15.0, 0.105, 3.0);
+comp_126=`    float near_m = wood(float2(p.x, above), 7.5, 0.215, 11.0);
+comp_127=`    float foot = exp(-max(above, 0.0)*22.0)*(0.6 + 0.6*vnoise(float2(p.x*2.2 + q7*0.02, 1.0)));
+comp_128=`    float3 mistc = float3(0.040, 0.058, 0.074) + float3(0.10, 0.10, 0.16)*glow*0.4 + flycol*q11*0.030;
+comp_129=`    float3 far_c = float3(0.026, 0.040, 0.058) + float3(0.10, 0.10, 0.17)*glow*0.25;
+comp_130=`    float3 near_c = float3(0.005, 0.009, 0.010);
+comp_131=`    // The joint flash lights the wood's edge, from below.
+comp_132=`    near_c += flycol*0.085*q11*smoothstep(0.16, 0.0, above)*(0.4 + 1.2*vnoise(p*float2(70.0, 45.0)));
+comp_133=`    near_c += flycol*halo3*0.30;
+comp_134=`    near_c = lerp(near_c, mistc, saturate(foot*0.55));
+comp_135=`    col = lerp(col, far_c, far_m);
+comp_136=`    col = lerp(col, near_c, near_m);
+comp_137=`
+comp_138=`    // The meadow, seen from standing height.
+comp_139=`    if (above < 0.0)
+comp_140=`    {
+comp_141=`        float z = 0.9*1.5/max(-above, 0.0015);
+comp_142=`        float2 w = float2(p.x*z/0.9, z);
+comp_143=`        float tufts = vnoise(w*float2(1.3, 0.35))*0.55 + vnoise(w*float2(4.1, 1.1))*0.30 + vnoise(float2(w.x*26.0, w.y*3.0))*0.15;
+comp_144=`        float nearness = saturate(-above/hor);
+comp_145=`        float3 grass = float3(0.022, 0.040, 0.028)*(0.40 + 1.2*tufts)*(0.60 + 0.60*nearness);
+comp_146=`        // Mist lying at the foot of the trees.
+comp_147=`        float mist = exp(above*16.0)*(0.6 + 0.6*vnoise(float2(p.x*2.2 + q7*0.02, 1.0)));
+comp_148=`        grass = lerp(grass, float3(0.040, 0.058, 0.074) + float3(0.10, 0.10, 0.16)*glow*0.4 + flycol*q11*0.030, saturate(mist*0.55));
+comp_149=`        // What the fireflies light: the grass near each one, and all of it on a joint flash.
+comp_150=`        grass += flycol*(halo3*1.10 + halo2*0.30)*(0.35 + 0.9*tufts);
+comp_151=`        grass += flycol*q11*0.085*(0.4 + tufts)*(0.4 + 0.6*mist + 0.5*nearness);
+comp_152=`        col = grass;
+comp_153=`    }
+comp_154=`
+comp_155=`    col += fly;
+comp_156=`
+comp_157=`    // Grass standing close in front, dark against the rest.
+comp_158=`    float sway = q7*1.4;
+comp_159=`    float back = blades(float2(p.x + 3.0, p.y - 0.0), 95.0, 0.17, 2.0, sway);
+comp_160=`    float front = blades(float2(p.x + 7.0, p.y + 0.02), 52.0, 0.27, 5.0, sway*0.8);
+comp_161=`    float3 blade_c = float3(0.004, 0.008, 0.005) + flycol*(halo3*0.45 + q11*0.020);
+comp_162=`    col = lerp(col, blade_c*1.6, back*0.92);
+comp_163=`    col = lerp(col, blade_c, front);
+comp_164=`
+comp_165=`    // Darker toward the corners.
+comp_166=`    float2 vg = uv - 0.5;
+comp_167=`    col *= 1.0 - 0.55*dot(vg, vg)*1.6;
+comp_168=`    ret = col;
+comp_169=`}

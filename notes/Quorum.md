@@ -46,7 +46,8 @@ from inside, but I cannot watch it happen.
 | The flash running across the meadow, far to near | Agreement is not instant; it arrives. (This is where a murmuration-like wave would go if it is wanted later.) |
 | The grass and the tree line lit by a joint flash | Only agreement has any effect on the world outside. Separate blinks light nothing. |
 | The glow behind the trees (bass) | The thing being listened to, over the horizon: felt before it is counted. |
-| The night, the trees, the stars | Just the place. They stand for nothing. |
+| The stars, brightening in bands that run down the sky | What is actually heard: each hit, as it happens, whether or not it lands where the count expected. The fireflies are what the count believes. |
+| The night and the trees | Just the place. They stand for nothing. |
 
 ## How the music drives it
 
@@ -59,6 +60,8 @@ from inside, but I cannot watch it happen.
 - The brightness of a joint flash follows the loudness of the music at that moment.
 - Bass lights a low glow behind the tree line, like lightning too far away to hear.
 - High notes make the few fireflies nearest the viewer flicker.
+- Each hit the preset detects starts a band of brighter stars at the top of the sky that runs
+  down to the trees in about two thirds of a beat. Between hits the stars are dim.
 - With no sound at all the fireflies blink slowly and dimly on their own.
 
 ## CHANGES
@@ -70,6 +73,15 @@ from inside, but I cannot watch it happen.
   after measuring that the count's confidence stays between about 0.2 and 0.5 on the two test
   clips. **Intent of the last:** a steady beat should be able to bring nearly the whole meadow
   into step; with the first thresholds a third of it could never join.
+
+- **2026-12-27, the stars follow the music** (by Claude, at the user's request: "I see the
+  stars dimming and brightening, it looks like in a regular time. Do you think we can tie the
+  stars to the music so they fade in and out from the top to the bottom of the sky? Would that
+  fit your implementation idea?"). The stars had a twinkle on a fixed timer, which the user
+  took for a rhythm. It is now slight, and each detected hit sends a band of brightening down
+  the sky. **Intent:** Claude's answer was that it fits and adds something the picture lacked.
+  The stars show what is heard, hit by hit; the fireflies show what the count has made of it.
+  When the two disagree (a hit off the beat, or a beat with no hit) both can be seen.
 
 ## Open questions
 
