@@ -116,6 +116,12 @@ Not true, and why:
   over is pushed outward, lighter things more, so atoms are driven into one another. Up to 16
   ripples at once. **Intent:** a fusion is felt by everything round it.
 
+- **2026-12-27, ripples like drops in water** (by Claude, after the user said: "slower, make it
+  look more like water droplets"). Each ripple is now three rings one inside the other, which
+  start fast and slow as they widen, and take a little over three seconds to fade (before: one
+  ring at a steady speed for a second and a half). Colours are paler. The push follows the
+  outer ring and is gentler, being spread over a longer time. No new intent.
+
 ## Open questions
 
 - Claude saw stills only, on a test of steady drums, nine seconds of silence, then drums again.
