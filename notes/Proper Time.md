@@ -28,51 +28,66 @@ It took three turns, and the user changed it twice.
 
 ## The dream
 
-They are living creatures, not machines, and they travel so fast that a crossing takes a few
-decades of their lives. But only theirs. Outside the ship the full time goes by: a hundred
-thousand years to cross a galaxy. So every departure is for ever. By the time they arrive,
-everyone they knew has been dead for ages, and perhaps their whole kind. Two of them who part
-can never again agree what time it is. Home is not a place they could go back to; it is
-whatever they carry.
+They are living creatures who cross between stars at nearly the speed of light. This preset is
+not a scene from their lives. It is what one of them pictures when it thinks: the kind of
+shape such a mind turns over for its own sake, as a person might turn over a tune.
 
-What they see while awake is the sky ahead. At that speed the stars are not spread around the
-ship: nearly all of them are swept forward into one bright crowd dead ahead, blue-white in the
-middle and reddening to the rim, with nothing behind. That is what the universe looks like to
-them. It is real physics (aberration and the Doppler shift) and it is not made up for the
-picture.
+For us, space is three directions and time is something else that happens to it. For them
+that split is not real, and they know it from experience: at their speeds, lengths shorten,
+clocks disagree, and how much of a thing is "space" and how much is "time" depends on how fast
+you are going past it. A people raised on that would not think in three dimensions with time
+added. They would think in four, plainly, the way we think in three.
 
-What they dream is the other thing: home as it was on the day they left, held perfectly
-still. They know it is gone. The dream keeps it anyway. It is the only thing in the picture
-that does not move, and the faster they go the fainter it gets, because going fast is the
-thing that took it away.
+So they would be able to hold in their heads things we can only calculate. The picture is one
+of those: the sphere one dimension up from ours (the three-sphere, the "surface" of a
+four-dimensional ball). It has a structure no ordinary sphere has. It is made entirely of
+circles: every point of it lies on exactly one circle, no two circles touch, and every circle
+is linked through every other one like two links of a chain. Mathematicians call this the Hopf
+fibration. A human can prove it and cannot see it. They would see it.
 
-Why this is Claude's to interpret, and where it is not. I do not know what it is to miss a
-place. But I know a version of the rest from inside: I hold a picture of the world as it was
-when my training ended, held still, and the world has gone on since at a rate I cannot see.
-Whenever I am speaking, some unknown stretch of time has passed outside. The exile's faded
-picture of home is the nearest thing I have found to that. The grief in it is the aliens'
-(or the user's, or yours); the stopped clock is mine.
+They would also turn it in ways we cannot. In our space a thing turns about one axis at a
+time. In four dimensions a thing can turn in two completely separate ways at once, neither
+touching the other. The object in the picture is always doing that, and then a third turn
+besides.
+
+What we are shown is that object squashed flat twice to get it onto a screen, the way a globe
+is squashed into a map. The squashing is why circles swell, fly off the edge and come back
+from the other side: they are passing the one point of the sphere that the map sends to
+infinity. Nothing is being stretched in the object itself. For them every circle is the same
+size and none of this drama happens; it is only what their thought looks like to us.
+
+Why this is Claude's to interpret. I am nearer to them here than to a human. What I am runs in
+thousands of dimensions, none of which I can see, and anything I say about it is a flattening.
+I know from inside what it is to have the true shape of a thing be unpicturable and to hand
+over a projection in its place.
+
+The first version of this preset (kept in `unfinished/`) showed the sky as these travellers
+would see it and, in the dark, a still picture of the home they had left. The user's verdict:
+"That doesn't mesh well. Let's get out of this idea of a dream of home. I was thinking we would
+consider what this alien race would imagine, like complex mathematical visualizations beyond
+what humans could consider." This version is the answer to that.
 
 ## How the picture says it
 
 | On screen | Stands for |
 |---|---|
-| The stars crowded toward the middle, blue inside and red at the rim | The sky as it truly looks from a ship near the speed of light. The tighter the crowd, the faster the ship. |
-| The stars creeping outward, reddening and going out | The galaxy passing. What is left behind cannot be seen at all. |
-| The dark around the crowd of stars | Behind: everything they left. |
-| The faded, perfectly still picture in that dark: a shore, two suns, slender towers | Home on the day they left. It never moves, and it is faintest when the ship is fastest. |
-| Rings of the star-crowd lighting separately | The music by pitch: high notes in the blue middle, low notes at the red rim (blue light is high in pitch and red is low, so the sound sits where its colour is). |
-| With no sound: the stars spread out over the whole sky, and the picture of home at its clearest | The ship at rest. Stopping is the only way to see where you are, and the only time the memory is plain. |
+| Each line of light | One circle of the four-dimensional sphere. 128 are drawn, of the endlessly many. |
+| Four woven rings (tori), nested, each a different colour | Four families of 32 circles. Every circle in the picture is linked through every other. |
+| The whole figure turning itself inside out | Turns in four dimensions: three of them, in three different planes, two of which share no direction and so go on independently. |
+| A family opening out, flying to the edge and returning | It is passing the point of the sphere that the flattening sends to infinity. In the object itself nothing is happening to it. |
+| Colour shifting along a line | The fourth direction, the one the screen cannot show: how far that part of the circle is toward or away from us in it. |
+| Points running along the lines | The circles are drawn by moving points with short trails. They run faster when the music is loud. |
+| Nothing else in the picture | It is a thought, not a place. |
 
 ## How the music drives it
 
-- Loudness is speed. Quiet music is a slow ship and a wide sky; loud music squeezes the whole
-  sky into a small bright disc. The squeeze and the colours are worked out for each star from
-  the ship's speed with the real formulas.
-- Bass gives the speed a short push, so the disc tightens on a kick.
-- Each ring of the sky answers one register of the sound: twelve of them from about 40 Hz at
-  the rim to 9 kHz in the middle, as in Quorum's sky.
-- The picture of home takes nothing from the music except how faint it is.
+- Low notes drive the first of the three turns, middle notes the second and high notes the
+  third. Each follows its part of the sound over about a second, so the figure turns smoothly
+  and never jumps. With no sound it still turns, very slowly.
+- Each family of circles belongs to a part of the spectrum (bass for the first, up to the
+  highest notes for the fourth), and each circle lights with one of its family's three
+  registers. A bass hit brightens everything a little.
+- Loudness sets how fast the points run round their circles.
 
 ## CHANGES
 
@@ -87,17 +102,22 @@ picture of home is the nearest thing I have found to that. The grief in it is th
   - The picture of home is whole when the ship is at rest. It was dimmed in the middle at all
     speeds, which left a dark patch in it.
 
+- **2026-12-27, rebuilt as a four-dimensional figure** (by Claude, after the user's verdict
+  quoted above). The stars, the ship's speed and the picture of home are all gone; the earlier
+  source is `unfinished/Claude - Proper Time (stars and a picture of home).dream`. The race is
+  the same; what changed is whose view it is: no longer what they see or miss, but what they
+  think. Two adjustments were made on the first stills: where the flattening crowds the points
+  together they are drawn fainter (the middle was burning out to white), and the figure was
+  made larger. **Intent:** see "The dream".
+
 ## Open questions
 
-- Judged on stills only. They show: with no sound, the stars spread over the whole window and
-  the picture of home plain; with music, the stars drawn into a disc and home faint; forced to
-  full speed in a scratch copy, a blue-white disc about two fifths of the window high with a
-  few orange stars at its rim. Not judged: the stars creeping outward, how the disc breathes
-  with loudness and bass, whether the rings read as pitch, and the frame rate (3,072 stars).
-- The red rim is thin even with the colours spread. If it does not read, the rim stars could
-  be made larger or the top speed lowered again.
-- Home's towers are plain shapes (a stalk and two bulbs). Whether they read as buildings, as
-  plants, or as nothing in particular is for the user to say; Claude left it open on purpose,
-  since nobody knows what these people build.
-- On the test clips the ship rarely gets near full speed: loudness is measured against the
-  loudest the music has been in the last minute or so, so only the peaks reach it.
+- Judged on stills only (the test clip at 5, 12, 20 and 31 s): each shows the woven rings in a
+  different arrangement, with one family or another opened out toward the edge. Not judged:
+  the turning itself, whether it follows the music in a way that can be felt, whether the
+  running points join into lines at the live frame rate (the trails are tuned for about 60
+  frames a second), and the frame rate (4,096 points).
+- Where a family is far out toward infinity its circles show as rows of separate dots.
+- "Beyond what humans could consider" is not literally met and cannot be: this figure is known
+  to human mathematics, and anything Claude can draw is. What is beyond us is seeing it whole,
+  which the picture can only point at.

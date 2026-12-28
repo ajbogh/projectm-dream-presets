@@ -1,17 +1,19 @@
 // Claude - Proper Time
 //
-// An alien dream, as Claude interprets it: a race of living travellers who cross between stars at
-// nearly the speed of light. The crossing takes years of their lives and ages of everyone else's,
-// so every departure is for ever. Awake, they see the sky ahead: every star swept forward into one
-// crowd, blue in the middle and red at the rim. Asleep, they see home as it was when they left,
-// perfectly still. See notes/Proper Time.md.
+// An alien dream, as Claude interprets it: what a race that crosses between stars near the speed
+// of light pictures in its own head. For them space and time trade against each other every day,
+// so they think in four dimensions as we think in three. This is a four-dimensional object seen
+// the way they would turn it over in their minds. See notes/Proper Time.md.
 //
-// 3072 stars are simulated around the ship's path. Where each appears and what colour it is are
-// worked out from the ship's speed (aberration and Doppler shift).
+// The object is the three-sphere (the "surface" of a ball in four dimensions), shown by the
+// circles that fill it: every point of it lies on exactly one circle, and every two circles are
+// linked through each other (the Hopf fibration). 128 of the circles are drawn, in four nested
+// families, by 4096 points that run round them. The whole thing is turned in four dimensions and
+// then flattened into ours, so circles swell, pass through infinity and come back.
 //
-// q1 how far the ship has gone   q2 its speed as a part of light's   q3 how slow its clocks run (gamma)
-// q5 loudness   q7 a slow clock (the sky turns)   q9 window height over width   q10 how much sound
-// q11 how plain the picture of home is   q12 how far toward full speed (0 to 1)
+// q1 q2, q3 q4, q5 q6  three turns in four dimensions (cosine and sine of each)
+// q7 how far the points have run round their circles   q8 loudness   q9 window height over width
+// q10 how much sound there is   q11 a slow clock   q12 a bass hit, fading
 // q20 to q31  the sound in twelve registers, lowest first (about 40 Hz to 9 kHz)
 
 [settings]
@@ -23,22 +25,13 @@ rot=0.000
 warp=0.000
 
 [per_frame_init]
-mark = 0.004; vols = 0; vsm = 0; pres = 0; es = 0; benv = 0; gone = 0; turn = 0; rap = 0.05; home = 0.5;
+mark = 0.004; vols = 0; vsm = 0; pres = 0; benv = 0; lows = 0; mids = 0; highs = 0;
+ta = 0.4; tb = 1.1; tg = 0.2; run = 0; slow = 0;
 // Where each of the twelve registers begins in the spectrum (one sample is about 43 Hz).
 gmegabuf(200) = 1; gmegabuf(201) = 2; gmegabuf(202) = 3; gmegabuf(203) = 5; gmegabuf(204) = 8;
 gmegabuf(205) = 12; gmegabuf(206) = 18; gmegabuf(207) = 27; gmegabuf(208) = 40; gmegabuf(209) = 60;
 gmegabuf(210) = 90; gmegabuf(211) = 135; gmegabuf(212) = 200;
 bi = 0; loop(12, gmegabuf(220 + bi) = 0.002; gmegabuf(240 + bi) = 0; bi = bi + 1);
-// The stars, in a tube around the ship's path: how far along it (-8 to 8), how far out to the
-// side, which way round, and how bright.
-i = 0;
-loop(3072,
-  gmegabuf(10000 + i) = rand(16001)*0.001 - 8;
-  gmegabuf(20000 + i) = 0.35 + 5.65*sqrt(rand(10001)*0.0001);
-  gmegabuf(30000 + i) = rand(62832)*0.0001;
-  mg = rand(10001)*0.0001;
-  gmegabuf(40000 + i) = 0.25 + 0.75*mg*mg*mg;
-  i = i + 1);
 
 [per_frame]
 dt = 1/max(fps, 15);
@@ -63,31 +56,37 @@ loop(12,
   mk = max(max(gmegabuf(220 + bi)*pow(0.5, dt/15), en), 0.002);
   gmegabuf(220 + bi) = mk;
   lv = en/mk; lv = lv*lv*pres;
-  gmegabuf(240 + bi) = max(gmegabuf(240 + bi)*pow(0.5, dt/0.18), lv);
+  gmegabuf(240 + bi) = max(gmegabuf(240 + bi)*pow(0.5, dt/0.22), lv);
   bi = bi + 1);
 
-// Speed. Loudness, followed over a couple of seconds, sets it, and the bass gives it a short
-// push. It is kept as "rapidity", which can grow without limit while the speed itself only
-// creeps toward light's: 0.05 is almost at rest, 1.75 is 94 % of the speed of light.
-es = es + (min(rel, 1)*pres - es)*min(dt/if(above(rel*pres, es), 1.2, 2.5), 1);
+// Three turns in four dimensions, each in its own plane. Two of them share no direction at all,
+// so they go on at once without either disturbing the other: that cannot happen in three
+// dimensions. Low notes drive the first, middle notes the second and high notes the third; each
+// follows its part of the sound over about a second, so the turning is smooth.
+lown = (gmegabuf(240) + gmegabuf(241) + gmegabuf(242) + gmegabuf(243))*0.25;
+midn = (gmegabuf(244) + gmegabuf(245) + gmegabuf(246) + gmegabuf(247))*0.25;
+highn = (gmegabuf(248) + gmegabuf(249) + gmegabuf(250) + gmegabuf(251))*0.25;
+lows = lows + (lown - lows)*min(dt*1.2, 1);
+mids = mids + (midn - mids)*min(dt*1.2, 1);
+highs = highs + (highn - highs)*min(dt*1.2, 1);
+ta = ta + dt*(0.045 + 0.55*lows);
+tb = tb + dt*(0.030 + 0.50*mids);
+tg = tg + dt*(0.020 + 0.45*highs);
+ta = if(above(ta, 6283.18), ta - 6283.18, ta);
+tb = if(above(tb, 6283.18), tb - 6283.18, tb);
+tg = if(above(tg, 6283.18), tg - 6283.18, tg);
+
 bn = min(max(bass - 0.85, 0)*1.8, 1.5)*min(rel*1.4, 1);
-benv = max(benv*pow(0.5, dt/0.25), benv + (bn - benv)*0.5);
-want = 0.05 + 1.50*es*es*(3 - 2*es) + 0.20*benv*pres;
-rap = rap + (want - rap)*min(dt*7, 1);
-e2 = exp(2*rap);
-beta = (e2 - 1)/(e2 + 1);
-gam = (exp(rap) + exp(-rap))*0.5;
-gone = gone + dt*beta*gam*0.10;
-gone = if(above(gone, 1600), gone - 1600, gone);
-turn = turn + dt*0.012;
+benv = max(benv*pow(0.5, dt/0.20), benv + (bn - benv)*0.5);
+// The points run round their circles, faster when it is loud.
+run = run + dt*(0.35 + 1.5*min(rel, 1)*pres);
+run = if(above(run, 6283.18), run - 6283.18, run);
+slow = slow + dt;
 
-// The picture of home: plain when the ship is still, nearly gone when it is fast.
-hw = 0.05 + 0.55*pow(1 - min(rap/1.75, 1), 2.2);
-home = home + (hw - home)*min(dt*0.8, 1);
-
-q1 = gone; q2 = beta; q3 = gam; q5 = min(rel, 1); q7 = turn;
+q1 = cos(ta); q2 = sin(ta); q3 = cos(tb); q4 = sin(tb); q5 = cos(tg); q6 = sin(tg);
+q7 = run; q8 = min(rel, 1);
 q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
-q10 = pres; q11 = home; q12 = min(rap/1.2, 1);
+q10 = pres; q11 = slow; q12 = benv;
 q20 = gmegabuf(240); q21 = gmegabuf(241); q22 = gmegabuf(242); q23 = gmegabuf(243); q24 = gmegabuf(244); q25 = gmegabuf(245);
 q26 = gmegabuf(246); q27 = gmegabuf(247); q28 = gmegabuf(248); q29 = gmegabuf(249); q30 = gmegabuf(250); q31 = gmegabuf(251);
 
@@ -115,237 +114,202 @@ gmegabuf(300 + int(sample*511 + 0.5)) = abs(value1);
 x = -1; y = -1; a = 0;
 
 [shape0]
-sides=10
+sides=8
 additive=1
 num_inst=1024
 
 [shape0_per_frame]
-// One star.
-i = instance + 0;
-// Where it is along the ship's path now (it wraps round from behind to far ahead).
-tw = (gmegabuf(10000 + i) - q1 + 8)/16 + 1000;
-xs = (tw - int(tw))*16 - 8;
-side = gmegabuf(20000 + i);
-far = sqrt(xs*xs + side*side);
-// The true direction to it (1 dead ahead, -1 dead behind), and the direction it is seen in from
-// the moving ship: aberration.
-c = xs/far;
-cs = (c + q2)/(1 + q2*c);
-seen = acos(min(max(cs, -1), 1));
-// Doppler: how much its light is raised (above 1, bluer) or lowered (redder).
-dop = q3*(1 + q2*c);
-// Its colour follows the same order as the true shift (blue ahead, red behind) but is spread
-// more evenly across the sky than the real shift would be, which leaves nearly everything blue.
-t = c*q12*1.12;
-// The register of the sound that belongs to its place in the sky: high ahead, low behind.
-f = (c + 1)*5.5;
-fi = min(int(f), 10); fr = f - fi;
-lvl = gmegabuf(240 + fi)*(1 - fr) + gmegabuf(241 + fi)*fr;
-// On screen: straight ahead is the middle; 65 degrees off is the top edge.
-scr = seen/1.13*0.5;
-az = gmegabuf(30000 + i) + q7;
-x = 0.5 + scr*cos(az)*q9; y = 0.5 + scr*sin(az);
-mag = gmegabuf(40000 + i);
-near = min(4/(far*far), 1)*min((8 - abs(xs))*1.2, 1);
-vis = min(max((1.25 + t)/0.30, 0), 1);
-beam = min(max(dop, 0.85), 2.2);
-a = min(mag*near*vis*(0.40 + 1.9*lvl)*beam*1.1, 1);
-rad = (0.0028 + 0.0042*mag)*(0.8 + 0.25*beam)*(0.75 + 0.5*min(lvl, 1));
+// One point on one circle of family 0 (32 circles, 32 points on each). The family is all the
+// circles that lie over one ring of latitude on an ordinary sphere; together they make a torus.
+fj = int(instance/32); pk = instance - fj*32;
+lat = 0.55 + 0.12*sin(q11*0.11 + 0*1.7);
+round_ = fj*0.19634954 + q11*0.021*1;
+along = pk*0.19634954 + q7 + fj*0.41;
+ct = cos(lat*0.5); st = sin(lat*0.5);
+// The point, in four dimensions (all four numbers squared add up to one).
+x1 = ct*cos(along); x2 = ct*sin(along); x3 = st*cos(along + round_); x4 = st*sin(along + round_);
+// Turned three times.
+t1 = x1*q1 - x4*q2; x4 = x1*q2 + x4*q1; x1 = t1;
+t2 = x2*q3 - x3*q4; x3 = x2*q4 + x3*q3; x2 = t2;
+t1 = x1*q5 - x3*q6; x3 = x1*q6 + x3*q5; x1 = t1;
+// Flattened into three dimensions from the "north pole" of the four-dimensional sphere: points
+// near that pole go off toward infinity. Then seen from in front, as an ordinary solid is.
+w = 1/max(1 - x4, 0.05);
+px = x1*w; py = x2*w; pz = x3*w;
+rr = px*px + py*py + pz*pz;
+dz = pz + 4.4;
+sc = 0.92/max(dz, 0.6);
+x = 0.5 + px*sc*q9; y = 0.5 + py*sc;
+// Each circle answers one of its family's three registers of the sound.
+reg_ = 0 + fj - int(fj/3)*3;
+lvl = gmegabuf(240 + reg_);
+seen = above(dz, 0.7)/(1 + rr*0.10);
+// Where the flattening squeezes the points together they are drawn fainter, so that the
+// crowded middle does not burn out.
+a = min(seen*(0.16 + 1.25*lvl + 0.25*q12)*(0.55 + 0.45*min(2.2/dz, 2))*min(max(w*0.62, 0.22), 1.3), 1);
+rad = (0.0040 + 0.0125/max(dz, 0.7))*(0.8 + 0.5*min(lvl, 1));
 ang = 0;
-r = if(above(t, 0), 1 - 0.50*t, 1);
-g = if(above(t, 0), 1 - 0.28*t, max(1 + 0.80*t, 0.10));
-b = if(above(t, 0), 1, max(1 + 1.7*t, 0.02));
+// Colour is the fourth direction: how far the point is toward or away from us in the one
+// direction we cannot see. The family sets the colour it starts from.
+hue = 0.02 + 0.21*x4 + 0.05*sin(q11*0.07);
+r = 0.5 + 0.5*cos(6.28318*hue); g = 0.5 + 0.5*cos(6.28318*(hue - 0.3333)); b = 0.5 + 0.5*cos(6.28318*(hue - 0.6667));
+r = 0.25 + 0.75*r; g = 0.25 + 0.75*g; b = 0.25 + 0.75*b;
 r2 = r; g2 = g; b2 = b; a2 = 0;
 border_a = 0;
 
 [shape1]
-sides=10
+sides=8
 additive=1
 num_inst=1024
 
 [shape1_per_frame]
-// One star.
-i = instance + 1024;
-// Where it is along the ship's path now (it wraps round from behind to far ahead).
-tw = (gmegabuf(10000 + i) - q1 + 8)/16 + 1000;
-xs = (tw - int(tw))*16 - 8;
-side = gmegabuf(20000 + i);
-far = sqrt(xs*xs + side*side);
-// The true direction to it (1 dead ahead, -1 dead behind), and the direction it is seen in from
-// the moving ship: aberration.
-c = xs/far;
-cs = (c + q2)/(1 + q2*c);
-seen = acos(min(max(cs, -1), 1));
-// Doppler: how much its light is raised (above 1, bluer) or lowered (redder).
-dop = q3*(1 + q2*c);
-// Its colour follows the same order as the true shift (blue ahead, red behind) but is spread
-// more evenly across the sky than the real shift would be, which leaves nearly everything blue.
-t = c*q12*1.12;
-// The register of the sound that belongs to its place in the sky: high ahead, low behind.
-f = (c + 1)*5.5;
-fi = min(int(f), 10); fr = f - fi;
-lvl = gmegabuf(240 + fi)*(1 - fr) + gmegabuf(241 + fi)*fr;
-// On screen: straight ahead is the middle; 65 degrees off is the top edge.
-scr = seen/1.13*0.5;
-az = gmegabuf(30000 + i) + q7;
-x = 0.5 + scr*cos(az)*q9; y = 0.5 + scr*sin(az);
-mag = gmegabuf(40000 + i);
-near = min(4/(far*far), 1)*min((8 - abs(xs))*1.2, 1);
-vis = min(max((1.25 + t)/0.30, 0), 1);
-beam = min(max(dop, 0.85), 2.2);
-a = min(mag*near*vis*(0.40 + 1.9*lvl)*beam*1.1, 1);
-rad = (0.0028 + 0.0042*mag)*(0.8 + 0.25*beam)*(0.75 + 0.5*min(lvl, 1));
+// One point on one circle of family 1 (32 circles, 32 points on each). The family is all the
+// circles that lie over one ring of latitude on an ordinary sphere; together they make a torus.
+fj = int(instance/32); pk = instance - fj*32;
+lat = 1.10 + 0.12*sin(q11*0.11 + 1*1.7);
+round_ = fj*0.19634954 + q11*0.021*-1;
+along = pk*0.19634954 + q7 + fj*0.41;
+ct = cos(lat*0.5); st = sin(lat*0.5);
+// The point, in four dimensions (all four numbers squared add up to one).
+x1 = ct*cos(along); x2 = ct*sin(along); x3 = st*cos(along + round_); x4 = st*sin(along + round_);
+// Turned three times.
+t1 = x1*q1 - x4*q2; x4 = x1*q2 + x4*q1; x1 = t1;
+t2 = x2*q3 - x3*q4; x3 = x2*q4 + x3*q3; x2 = t2;
+t1 = x1*q5 - x3*q6; x3 = x1*q6 + x3*q5; x1 = t1;
+// Flattened into three dimensions from the "north pole" of the four-dimensional sphere: points
+// near that pole go off toward infinity. Then seen from in front, as an ordinary solid is.
+w = 1/max(1 - x4, 0.05);
+px = x1*w; py = x2*w; pz = x3*w;
+rr = px*px + py*py + pz*pz;
+dz = pz + 4.4;
+sc = 0.92/max(dz, 0.6);
+x = 0.5 + px*sc*q9; y = 0.5 + py*sc;
+// Each circle answers one of its family's three registers of the sound.
+reg_ = 3 + fj - int(fj/3)*3;
+lvl = gmegabuf(240 + reg_);
+seen = above(dz, 0.7)/(1 + rr*0.10);
+// Where the flattening squeezes the points together they are drawn fainter, so that the
+// crowded middle does not burn out.
+a = min(seen*(0.16 + 1.25*lvl + 0.25*q12)*(0.55 + 0.45*min(2.2/dz, 2))*min(max(w*0.62, 0.22), 1.3), 1);
+rad = (0.0040 + 0.0125/max(dz, 0.7))*(0.8 + 0.5*min(lvl, 1));
 ang = 0;
-r = if(above(t, 0), 1 - 0.50*t, 1);
-g = if(above(t, 0), 1 - 0.28*t, max(1 + 0.80*t, 0.10));
-b = if(above(t, 0), 1, max(1 + 1.7*t, 0.02));
+// Colour is the fourth direction: how far the point is toward or away from us in the one
+// direction we cannot see. The family sets the colour it starts from.
+hue = 0.30 + 0.21*x4 + 0.05*sin(q11*0.07);
+r = 0.5 + 0.5*cos(6.28318*hue); g = 0.5 + 0.5*cos(6.28318*(hue - 0.3333)); b = 0.5 + 0.5*cos(6.28318*(hue - 0.6667));
+r = 0.25 + 0.75*r; g = 0.25 + 0.75*g; b = 0.25 + 0.75*b;
 r2 = r; g2 = g; b2 = b; a2 = 0;
 border_a = 0;
 
 [shape2]
-sides=10
+sides=8
 additive=1
 num_inst=1024
 
 [shape2_per_frame]
-// One star.
-i = instance + 2048;
-// Where it is along the ship's path now (it wraps round from behind to far ahead).
-tw = (gmegabuf(10000 + i) - q1 + 8)/16 + 1000;
-xs = (tw - int(tw))*16 - 8;
-side = gmegabuf(20000 + i);
-far = sqrt(xs*xs + side*side);
-// The true direction to it (1 dead ahead, -1 dead behind), and the direction it is seen in from
-// the moving ship: aberration.
-c = xs/far;
-cs = (c + q2)/(1 + q2*c);
-seen = acos(min(max(cs, -1), 1));
-// Doppler: how much its light is raised (above 1, bluer) or lowered (redder).
-dop = q3*(1 + q2*c);
-// Its colour follows the same order as the true shift (blue ahead, red behind) but is spread
-// more evenly across the sky than the real shift would be, which leaves nearly everything blue.
-t = c*q12*1.12;
-// The register of the sound that belongs to its place in the sky: high ahead, low behind.
-f = (c + 1)*5.5;
-fi = min(int(f), 10); fr = f - fi;
-lvl = gmegabuf(240 + fi)*(1 - fr) + gmegabuf(241 + fi)*fr;
-// On screen: straight ahead is the middle; 65 degrees off is the top edge.
-scr = seen/1.13*0.5;
-az = gmegabuf(30000 + i) + q7;
-x = 0.5 + scr*cos(az)*q9; y = 0.5 + scr*sin(az);
-mag = gmegabuf(40000 + i);
-near = min(4/(far*far), 1)*min((8 - abs(xs))*1.2, 1);
-vis = min(max((1.25 + t)/0.30, 0), 1);
-beam = min(max(dop, 0.85), 2.2);
-a = min(mag*near*vis*(0.40 + 1.9*lvl)*beam*1.1, 1);
-rad = (0.0028 + 0.0042*mag)*(0.8 + 0.25*beam)*(0.75 + 0.5*min(lvl, 1));
+// One point on one circle of family 2 (32 circles, 32 points on each). The family is all the
+// circles that lie over one ring of latitude on an ordinary sphere; together they make a torus.
+fj = int(instance/32); pk = instance - fj*32;
+lat = 1.75 + 0.12*sin(q11*0.11 + 2*1.7);
+round_ = fj*0.19634954 + q11*0.021*1;
+along = pk*0.19634954 + q7 + fj*0.41;
+ct = cos(lat*0.5); st = sin(lat*0.5);
+// The point, in four dimensions (all four numbers squared add up to one).
+x1 = ct*cos(along); x2 = ct*sin(along); x3 = st*cos(along + round_); x4 = st*sin(along + round_);
+// Turned three times.
+t1 = x1*q1 - x4*q2; x4 = x1*q2 + x4*q1; x1 = t1;
+t2 = x2*q3 - x3*q4; x3 = x2*q4 + x3*q3; x2 = t2;
+t1 = x1*q5 - x3*q6; x3 = x1*q6 + x3*q5; x1 = t1;
+// Flattened into three dimensions from the "north pole" of the four-dimensional sphere: points
+// near that pole go off toward infinity. Then seen from in front, as an ordinary solid is.
+w = 1/max(1 - x4, 0.05);
+px = x1*w; py = x2*w; pz = x3*w;
+rr = px*px + py*py + pz*pz;
+dz = pz + 4.4;
+sc = 0.92/max(dz, 0.6);
+x = 0.5 + px*sc*q9; y = 0.5 + py*sc;
+// Each circle answers one of its family's three registers of the sound.
+reg_ = 6 + fj - int(fj/3)*3;
+lvl = gmegabuf(240 + reg_);
+seen = above(dz, 0.7)/(1 + rr*0.10);
+// Where the flattening squeezes the points together they are drawn fainter, so that the
+// crowded middle does not burn out.
+a = min(seen*(0.16 + 1.25*lvl + 0.25*q12)*(0.55 + 0.45*min(2.2/dz, 2))*min(max(w*0.62, 0.22), 1.3), 1);
+rad = (0.0040 + 0.0125/max(dz, 0.7))*(0.8 + 0.5*min(lvl, 1));
 ang = 0;
-r = if(above(t, 0), 1 - 0.50*t, 1);
-g = if(above(t, 0), 1 - 0.28*t, max(1 + 0.80*t, 0.10));
-b = if(above(t, 0), 1, max(1 + 1.7*t, 0.02));
+// Colour is the fourth direction: how far the point is toward or away from us in the one
+// direction we cannot see. The family sets the colour it starts from.
+hue = 0.55 + 0.21*x4 + 0.05*sin(q11*0.07);
+r = 0.5 + 0.5*cos(6.28318*hue); g = 0.5 + 0.5*cos(6.28318*(hue - 0.3333)); b = 0.5 + 0.5*cos(6.28318*(hue - 0.6667));
+r = 0.25 + 0.75*r; g = 0.25 + 0.75*g; b = 0.25 + 0.75*b;
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[shape3]
+sides=8
+additive=1
+num_inst=1024
+
+[shape3_per_frame]
+// One point on one circle of family 3 (32 circles, 32 points on each). The family is all the
+// circles that lie over one ring of latitude on an ordinary sphere; together they make a torus.
+fj = int(instance/32); pk = instance - fj*32;
+lat = 2.45 + 0.12*sin(q11*0.11 + 3*1.7);
+round_ = fj*0.19634954 + q11*0.021*-1;
+along = pk*0.19634954 + q7 + fj*0.41;
+ct = cos(lat*0.5); st = sin(lat*0.5);
+// The point, in four dimensions (all four numbers squared add up to one).
+x1 = ct*cos(along); x2 = ct*sin(along); x3 = st*cos(along + round_); x4 = st*sin(along + round_);
+// Turned three times.
+t1 = x1*q1 - x4*q2; x4 = x1*q2 + x4*q1; x1 = t1;
+t2 = x2*q3 - x3*q4; x3 = x2*q4 + x3*q3; x2 = t2;
+t1 = x1*q5 - x3*q6; x3 = x1*q6 + x3*q5; x1 = t1;
+// Flattened into three dimensions from the "north pole" of the four-dimensional sphere: points
+// near that pole go off toward infinity. Then seen from in front, as an ordinary solid is.
+w = 1/max(1 - x4, 0.05);
+px = x1*w; py = x2*w; pz = x3*w;
+rr = px*px + py*py + pz*pz;
+dz = pz + 4.4;
+sc = 0.92/max(dz, 0.6);
+x = 0.5 + px*sc*q9; y = 0.5 + py*sc;
+// Each circle answers one of its family's three registers of the sound.
+reg_ = 9 + fj - int(fj/3)*3;
+lvl = gmegabuf(240 + reg_);
+seen = above(dz, 0.7)/(1 + rr*0.10);
+// Where the flattening squeezes the points together they are drawn fainter, so that the
+// crowded middle does not burn out.
+a = min(seen*(0.16 + 1.25*lvl + 0.25*q12)*(0.55 + 0.45*min(2.2/dz, 2))*min(max(w*0.62, 0.22), 1.3), 1);
+rad = (0.0040 + 0.0125/max(dz, 0.7))*(0.8 + 0.5*min(lvl, 1));
+ang = 0;
+// Colour is the fourth direction: how far the point is toward or away from us in the one
+// direction we cannot see. The family sets the colour it starts from.
+hue = 0.78 + 0.21*x4 + 0.05*sin(q11*0.07);
+r = 0.5 + 0.5*cos(6.28318*hue); g = 0.5 + 0.5*cos(6.28318*(hue - 0.3333)); b = 0.5 + 0.5*cos(6.28318*(hue - 0.6667));
+r = 0.25 + 0.75*r; g = 0.25 + 0.75*g; b = 0.25 + 0.75*b;
 r2 = r; g2 = g; b2 = b; a2 = 0;
 border_a = 0;
 
 [warp]
 shader_body
 {
-    // Nothing is kept: every star is drawn afresh each frame.
-    ret = float3(0.0, 0.0, 0.0);
+    // Each point leaves a short trail, which joins the points of a circle into a line of light.
+    ret = max(tex2D(sampler_main, uv).xyz*0.86 - 0.004, 0.0);
 }
 
 [comp]
-float hash21(float2 p)
-{
-    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
-    q += dot(q, q.yzx + 33.33);
-    return frac((q.x + q.y)*q.z);
-}
-
-float vnoise(float2 p)
-{
-    float2 i = floor(p);
-    float2 f = frac(p);
-    f = f*f*(3.0 - 2.0*f);
-    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
-                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
-}
-
-// One of home's towers: a thin stalk with a long bulb at its head and a smaller one part-way up.
-// q is the place measured from the tower's foot; 1 where the tower is.
-float tower(float2 q, float tall, float lean)
-{
-    float along = saturate(q.y/tall);
-    float cx = lean*along*along;
-    float stalk = step(abs(q.x - cx), 0.0030 + 0.0035*(1.0 - along))*step(0.0, q.y)*step(q.y, tall);
-    float2 e = float2((q.x - lean)/(tall*0.075), (q.y - tall)/(tall*0.17));
-    float2 e2 = float2((q.x - lean*0.36 - tall*0.05)/(tall*0.040), (q.y - tall*0.60)/(tall*0.085));
-    return max(stalk, max(step(length(e), 1.0), step(length(e2), 1.0)));
-}
-
-// The picture of home, the same every time it is looked at: nothing in it depends on the clock or
-// on the sound. p is across (in window heights from the middle) and up (0 to 1).
-float3 home_picture(float2 p)
-{
-    float hor = 0.33;
-    float up = p.y - hor;
-    float2 sun1 = float2(-0.42, hor + 0.105);
-    float2 sun2 = float2(-0.20, hor + 0.235);
-    float d1 = length(p - sun1);
-    float d2 = length(p - sun2);
-    float3 pic;
-    if (up > 0.0)
-    {
-        // Evening sky, two suns, a far range of hills.
-        pic = lerp(float3(0.95, 0.62, 0.34), float3(0.20, 0.17, 0.24), saturate(pow(up/0.67, 0.6)));
-        pic += float3(1.0, 0.72, 0.40)*(0.55*exp(-d1*5.0) + 0.25*exp(-d2*9.0));
-        pic = lerp(pic, float3(1.0, 0.86, 0.60), smoothstep(0.092, 0.086, d1));
-        pic = lerp(pic, float3(1.0, 0.97, 0.90), smoothstep(0.034, 0.030, d2));
-        float ridge = 0.035 + 0.050*vnoise(float2(p.x*2.1 + 4.0, 0.0)) + 0.018*vnoise(float2(p.x*7.0, 3.0));
-        ridge *= smoothstep(-0.15, 0.55, p.x);
-        pic = lerp(pic, float3(0.34, 0.24, 0.26), smoothstep(ridge + 0.003, ridge - 0.003, up));
-    }
-    else
-    {
-        // Still water, with the suns' light lying on it.
-        float dn = -up;
-        pic = lerp(float3(0.62, 0.40, 0.26), float3(0.10, 0.09, 0.13), saturate(pow(dn/0.33, 0.55)));
-        float ripple = 0.55 + 0.45*step(0.5, frac(dn*90.0/(0.3 + dn*6.0) + hash21(float2(floor(dn*400.0), 1.0))));
-        pic += float3(1.0, 0.74, 0.42)*exp(-abs(p.x - sun1.x)*(9.0 + 30.0*dn))*0.55*ripple;
-        pic += float3(1.0, 0.90, 0.75)*exp(-abs(p.x - sun2.x)*(22.0 + 50.0*dn))*0.30*ripple;
-    }
-    // The near shore on the right, and the towers standing on it and out in the shallows.
-    float shore = 0.20 + 0.13*smoothstep(0.15, 1.1, p.x) + 0.012*vnoise(float2(p.x*9.0, 7.0));
-    float dark = smoothstep(shore + 0.004, shore - 0.004, p.y)*smoothstep(0.02, 0.22, p.x);
-    dark = max(dark, tower(p - float2(0.36, 0.235), 0.46, 0.030));
-    dark = max(dark, tower(p - float2(0.52, 0.255), 0.33, -0.022));
-    dark = max(dark, tower(p - float2(0.66, 0.275), 0.55, 0.018));
-    dark = max(dark, tower(p - float2(0.83, 0.295), 0.26, 0.016));
-    dark = max(dark, tower(p - float2(0.13, 0.300), 0.19, -0.010));
-    dark = max(dark, tower(p - float2(-0.70, 0.318), 0.105, 0.006));
-    dark = max(dark, tower(p - float2(-0.78, 0.320), 0.075, -0.004));
-    pic = lerp(pic, float3(0.085, 0.060, 0.070), dark);
-    // Faded the way a picture kept a long time fades: toward one brown, grainy, dark at the edges.
-    float grey = dot(pic, float3(0.35, 0.45, 0.20));
-    pic = lerp(pic, grey*float3(1.05, 0.90, 0.72), 0.55);
-    pic *= 0.86 + 0.28*hash21(floor(p*float2(700.0, 700.0)));
-    return pic;
-}
-
 shader_body
 {
-    float2 p = float2((uv.x - 0.5)/q9, 1.0 - uv.y);
-    float2 c = float2(p.x, p.y - 0.5);
-
-    // The stars, with a halo.
-    float3 stars = tex2D(sampler_main, uv).xyz*1.5 + GetBlur1(uv)*1.6 + GetBlur2(uv)*0.9;
-
-    // Home, in the dark around them. It is dimmest in the middle, where the ship is looking.
-    float edge = smoothstep(0.02, 0.60, length(c*float2(0.80, 1.0)));
-    float framing = 1.0 - 0.75*smoothstep(0.35, 0.95, length(c*float2(0.62, 1.15)));
-    float3 col = home_picture(p)*q11*lerp(1.0, 0.30 + 0.70*edge, q12)*framing;
-
-    // Space is not quite black.
-    col += float3(0.004, 0.005, 0.010);
-    col += stars;
+    float2 c = float2((uv.x - 0.5)/q9, 0.5 - uv.y);
+    float3 lines = tex2D(sampler_main, uv).xyz;
+    float3 glow1 = GetBlur1(uv);
+    float3 glow2 = GetBlur2(uv);
+    float3 glow3 = GetBlur3(uv);
+    float3 col = lines*1.15 + glow1*0.75 + glow2*0.40 + glow3*0.22;
+    // Nothing else is there: no stars, no ground. A little depth in the dark, deepest in the middle.
+    col += float3(0.010, 0.008, 0.022)*(1.0 - 0.7*saturate(length(c)*1.1));
+    // Bright places go toward white, not past it.
+    col = col/(1.0 + 0.60*col);
+    float2 vg = uv - 0.5;
+    col *= 1.0 - 0.9*dot(vg, vg);
     ret = col;
 }
