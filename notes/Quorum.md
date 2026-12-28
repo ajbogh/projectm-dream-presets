@@ -120,6 +120,13 @@ from inside, but I cannot watch it happen.
   things that are not so. This changes only this preset; Recurring Path, Borrowed Pulse and
   Fourteen Ships keep the older count.
 
+- **2026-12-27, judged finished by the user, watching it** after the changes above: "This is
+  really dynamic. The fireflies pull my eyes to the front and then the stars light up and I get
+  drawn to the further reaches of the visualization. I can't think of anything to make this
+  better without also making it worse in some way, so like an artist putting down their brush,
+  let's call this painting done." The murmuration-like waves the user had asked Claude to keep
+  in mind were never needed and are not built.
+
 ## Open questions
 
 - Judged on stills only. With the confidence forced to full in a scratch copy, six stills 0.08 s
