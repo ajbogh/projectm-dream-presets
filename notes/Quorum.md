@@ -96,6 +96,30 @@ from inside, but I cannot watch it happen.
   "No, the star size was fine. They were probably too small for you to read", and the size and
   number were put back as they were.
 
+- **2026-12-27, the count no longer believes in beats that are not there** (by Claude, after
+  the user reported: "I'm listening to Mr. Sandman by SYML and it's a fairly slow song but
+  sometimes the fireflies decide to bounce to a beat that doesn't exist."). Measured on two
+  sounds made for the purpose, the count was wrong both ways: a slow piece of irregular single
+  notes reached a confidence of 0.3 to 0.4 (enough, with the lowered thresholds, to gather most
+  of the meadow), and a plain steady drum beat with hi-hats between the beats could not get
+  above 0.13. Causes and changes:
+  - Two hits used to set the confidence to 0.25 at once. Now 0.13, below every threshold.
+  - A hit counted as "on the beat" anywhere within 0.3 of a beat either side, and earned
+    confidence across that whole width. Now it must be within 0.25 to count and within an
+    eighth of a beat to earn anything.
+  - A hit half-way between beats was held against the tempo. It is now ignored (it is an
+    off-beat, not a contradiction).
+  - A beat the clock expected and the music did not play now costs 15 % of the confidence.
+    Before, silence between hits cost nothing until two and a half beats had gone by.
+  - The slowest tempo that can be counted is 40 beats a minute (was 60), so a slow song is not
+    forced to double time.
+  - Thresholds are now 0.22 to 0.70.
+  After the change the steady beat reaches full confidence in about ten seconds and the
+  irregular piece stays near 0.1, with one brief rise to 0.33. **Intent:** the dream is that
+  the meadow shows how sure the count is. That is only honest if the count is not sure of
+  things that are not so. This changes only this preset; Recurring Path, Borrowed Pulse and
+  Fourteen Ships keep the older count.
+
 ## Open questions
 
 - Judged on stills only. With the confidence forced to full in a scratch copy, six stills 0.08 s
@@ -105,8 +129,9 @@ from inside, but I cannot watch it happen.
   confidence of 0.2 to 0.5 should give, but a still cannot show whether the lit ones are in
   time with the music. That, the pace at which fireflies join and leave, and whether a joint
   flash every beat is too busy at a fast tempo, are for the user to say.
-- The count's confidence never came near 1 on the test clips. If a steady song still leaves
-  much of the meadow out of step, the thresholds should come down further.
+- On the two older test clips (melodies without a drum beat) the confidence now stays between
+  0.1 and 0.25, so few fireflies join. Whether real songs with a clear beat gather the meadow,
+  and real slow songs leave it alone, is for the user to say.
 - The flash runs from the trees to the viewer in a third of a beat. The user asked Claude to
   keep "the pulsing waves of the murmuration" in mind in case something like them is needed;
   nothing of that kind is built yet. The place for it is the line that sets where in the beat

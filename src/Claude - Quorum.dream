@@ -31,6 +31,7 @@ gmegabuf(200) = 1; gmegabuf(201) = 2; gmegabuf(202) = 3; gmegabuf(203) = 5; gmeg
 gmegabuf(205) = 12; gmegabuf(206) = 18; gmegabuf(207) = 27; gmegabuf(208) = 40; gmegabuf(209) = 60;
 gmegabuf(210) = 90; gmegabuf(211) = 135; gmegabuf(212) = 200;
 bi = 0; loop(12, gmegabuf(220 + bi) = 0.002; gmegabuf(240 + bi) = 0; bi = bi + 1);
+landed = 1; duewas = 0;
 sure = 0; benv = 0; gust = 0; drift = 0; glowx = 0.3; lit = 0;
 // The fireflies: how far away (0 near, 1 far), where across the view (-1 to 1), how high above
 // the grass in metres, the length of its own blink in seconds, how sure the count must be before
@@ -42,7 +43,7 @@ loop(1100,
   hr = rand(10001)*0.0001;
   gmegabuf(30000 + i) = 0.15 + 1.9*hr*hr;
   gmegabuf(40000 + i) = 1.1 + rand(10001)*0.00022;
-  gmegabuf(50000 + i) = 0.06 + rand(10001)*0.000046;
+  gmegabuf(50000 + i) = 0.22 + rand(10001)*0.000048;
   gmegabuf(60000 + i) = rand(10001)*0.0001;
   gmegabuf(70000 + i) = rand(10001)*0.0001;
   i = i + 1);
@@ -73,17 +74,29 @@ usable = beat*below(gap, 2.0);
 gf = if(above(gap, per*1.6), gap*0.5, gap);
 gf = if(below(gf, per*0.62), gf*2, gf);
 err = clk - int(clk + 0.5);
-close = below(abs(err), 0.30);
+close = below(abs(err), 0.25);
+// A hit near the middle between two beats is an off-beat (a hi-hat, a strum): it says nothing
+// against the tempo and is left out of the count.
+offbeat = above(abs(err), 0.38);
 fresh = usable*below(conf, 0.12);
-per = if(fresh, min(max(gf, 0.33), 1.0), per);
-conf = if(fresh, 0.25, conf);
+per = if(fresh, min(max(gf, 0.33), 1.5), per);
+// Two hits are only a guess at a tempo: too little for any firefly to follow.
+conf = if(fresh, 0.13, conf);
 follow = usable*close*(1 - fresh);
-per = if(follow, min(max(per*(1 + 0.25*err), 0.33), 1.0), per);
-conf = if(follow, conf + ((1 - min(abs(err)*4, 1)) - conf)*0.30, conf);
-conf = if(usable*(1 - close)*(1 - fresh), conf*0.80, conf);
+per = if(follow, min(max(per*(1 + 0.25*err), 0.33), 1.5), per);
+conf = if(follow, conf + ((1 - min(abs(err)*8, 1)) - conf)*0.30, conf);
+conf = if(usable*(1 - close)*(1 - offbeat)*(1 - fresh), conf*0.80, conf);
 adj = if(fresh + follow, adj - 0.5*err, adj);
 last = if(beat, time, last);
 conf = if(above(time - last, per*2.5), conf*pow(0.5, dt/2.0), conf);
+// A beat the clock expected and the music did not play costs a sixth of the confidence. It is
+// checked a third of a beat after each expected beat.
+landed = max(landed, beat*close);
+due = int(clk + 0.7);
+missed = above(due, duewas)*(1 - landed);
+conf = if(missed, conf*0.85, conf);
+landed = if(above(due, duewas), 0, landed);
+duewas = due;
 pace = dt/per;
 give = max(adj*min(dt*6, 1), -0.7*pace);
 adj = adj - give;
