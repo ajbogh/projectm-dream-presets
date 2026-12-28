@@ -612,7 +612,8 @@ shape_3_per_frame50=r2 = r; g2 = g; b2 = b; a2 = 0;
 shape_3_per_frame51=border_a = 0;
 per_frame_init_1=mark = 0.004; vols = 0; vsm = 0; pres = 0; since = 1; sinceb = 1; hps = 0; vib = 0; live = 0;
 per_frame_init_2=rx = 0.90; ry = 0; rvx = 0; rvy = 0.354;
-per_frame_init_3=pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1; apart = 0.95; tnear = 0;
+per_frame_init_3=pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1; apart = 0.95; tnear = 0; ml = 0;
+per_frame_init_4=nslot = 0; k = 0; loop(4, gmegabuf(99000 + k) = 100000; gmegabuf(99010 + k) = 9; k = k + 1);
 per_frame_1=dt = 1/max(fps, 15);
 per_frame_2=clock = clock + dt; clock = if(above(clock, 6283.18), clock - 6283.18, clock);
 per_frame_3=vol = reg44/max(reg45, 1);
@@ -683,6 +684,21 @@ per_frame_67=q17 = tug;
 per_frame_68=q7 = pulse; q8 = exp(-r/0.22);
 per_frame_69=q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
 per_frame_70=q11 = 1; q12 = shove; q13 = live; q14 = clock;
+per_frame_71=ml = ml + (min(max((mid - 0.7)/0.8, 0), 1)*pres - ml)*min(dt/0.8, 1);
+per_frame_72=q10 = ml;
+per_frame_73=k = 0; loop(4, gmegabuf(99010 + k) = gmegabuf(99010 + k) + dt; k = k + 1);
+per_frame_74=loop(thit,
+per_frame_75=gmegabuf(99000 + nslot) = 100000 + min(int(rand(4)), 3)*10240 + min(int(rand(1024)), 1023);
+per_frame_76=gmegabuf(99010 + nslot) = 0;
+per_frame_77=nslot = if(above(nslot, 2.5), 0, nslot + 1));
+per_frame_78=ad = gmegabuf(99000); px = gmegabuf(ad); py = gmegabuf(ad + 1024); pz = gmegabuf(ad + 2048);
+per_frame_79=sc = 1.25/(1 + (py*0.77 + pz*0.64)*0.22); q18 = px*sc; q19 = (py*0.64 - pz*0.77)*sc; q20 = gmegabuf(99010);
+per_frame_80=ad = gmegabuf(99001); px = gmegabuf(ad); py = gmegabuf(ad + 1024); pz = gmegabuf(ad + 2048);
+per_frame_81=sc = 1.25/(1 + (py*0.77 + pz*0.64)*0.22); q21 = px*sc; q22 = (py*0.64 - pz*0.77)*sc; q23 = gmegabuf(99011);
+per_frame_82=ad = gmegabuf(99002); px = gmegabuf(ad); py = gmegabuf(ad + 1024); pz = gmegabuf(ad + 2048);
+per_frame_83=sc = 1.25/(1 + (py*0.77 + pz*0.64)*0.22); q24 = px*sc; q25 = (py*0.64 - pz*0.77)*sc; q26 = gmegabuf(99012);
+per_frame_84=ad = gmegabuf(99003); px = gmegabuf(ad); py = gmegabuf(ad + 1024); pz = gmegabuf(ad + 2048);
+per_frame_85=sc = 1.25/(1 + (py*0.77 + pz*0.64)*0.22); q27 = px*sc; q28 = (py*0.64 - pz*0.77)*sc; q29 = gmegabuf(99013);
 warp_1=`shader_body
 warp_2=`{
 warp_3=`    // A short afterglow, so that moving stars leave a trace.
@@ -695,39 +711,114 @@ comp_4=`    q += dot(q, q.yzx + 33.33);
 comp_5=`    return frac((q.x + q.y)*q.z);
 comp_6=`}
 comp_7=`
-comp_8=`// Where a core is seen in the picture.
-comp_9=`float2 seen(float2 p)
-comp_10=`{
-comp_11=`    float sc = 1.0/(1.0 + p.y*0.77*0.22);
-comp_12=`    return float2(p.x, p.y*0.64)*sc*1.25;
-comp_13=`}
-comp_14=`
-comp_15=`shader_body
-comp_16=`{
-comp_17=`    float2 c = float2((uv.x - 0.5)/q9, uv.y - 0.5);
-comp_18=`    c.y = -c.y;
-comp_19=`    float3 stars = tex2D(sampler_main, uv).xyz;
-comp_20=`    float3 col = stars*1.45 + GetBlur1(uv)*0.16 + GetBlur2(uv)*(0.10 + 0.25*q8) + GetBlur3(uv)*0.14;
+comp_8=`float vnoise(float2 p)
+comp_9=`{
+comp_10=`    float2 i = floor(p);
+comp_11=`    float2 f = frac(p);
+comp_12=`    f = f*f*(3.0 - 2.0*f);
+comp_13=`    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+comp_14=`                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+comp_15=`}
+comp_16=`
+comp_17=`float cloud(float2 p)
+comp_18=`{
+comp_19=`    return vnoise(p)*0.50 + vnoise(p*2.03 + 7.1)*0.25 + vnoise(p*4.1 + 3.7)*0.15 + vnoise(p*8.3 + 1.3)*0.10;
+comp_20=`}
 comp_21=`
-comp_22=`    // The far sky: a few faint fixed stars.
-comp_23=`    float2 cell = floor(uv*float2(260.0, 260.0*q9));
-comp_24=`    float far = step(0.9965, hash21(cell));
-comp_25=`    col += float3(0.55, 0.60, 0.75)*far*(0.25 + 0.5*hash21(cell + 7.0));
-comp_26=`
-comp_27=`    // The two cores: a warm bulge of old stars each.
-comp_28=`    float2 ca = seen(float2(q1, q2)*0.5);
-comp_29=`    float2 cb = seen(float2(q1, q2)*-0.5);
-comp_30=`    float da = length(c - ca);
-comp_31=`    float db = length(c - cb);
-comp_32=`    float swell = 1.0 + 0.35*q7 + 0.9*q8;
-comp_33=`    col += float3(1.00, 0.80, 0.50)*(exp(-da*da/0.0009)*0.55 + exp(-da/0.06)*0.14)*swell;
-comp_34=`    col += float3(1.00, 0.88, 0.66)*(exp(-db*db/0.0009)*0.55 + exp(-db/0.06)*0.14)*swell;
-comp_35=`    // The shove of a bass hit: both cores flare.
-comp_36=`    // A shove apart (bass) flares both cores warm; a tug together (high sound) flares them blue.
-comp_37=`    col += (float3(1.0, 0.75, 0.45)*q12 + float3(0.55, 0.80, 1.0)*q17)*(exp(-da/0.035) + exp(-db/0.035))*0.45;
-comp_38=`
-comp_39=`    col = col/(1.0 + 0.55*col);
-comp_40=`    float2 vg = uv - 0.5;
-comp_41=`    col *= 1.0 - 0.6*dot(vg, vg);
-comp_42=`    ret = col;
-comp_43=`}
+comp_22=`// The far sky: other galaxies, a very long way off. The sky is cut into squares; some hold one
+comp_23=`// galaxy, whose kind, size, tilt, turn and colour come from the square's number. Kinds: a round
+comp_24=`// or oval glow of old yellow stars; a spiral with a warm middle and blue arms, seen at any tilt
+comp_25=`// down to edge-on; and small faint red ones, the farthest. "big" is the size of a square.
+comp_26=`float3 farsky(float2 c, float big, float seed)
+comp_27=`{
+comp_28=`    float2 g = c/big;
+comp_29=`    float2 id = floor(g);
+comp_30=`    float h1 = hash21(id + seed);
+comp_31=`    float h2 = hash21(id + seed + 17.3);
+comp_32=`    float h3 = hash21(id + seed + 41.7);
+comp_33=`    float h4 = hash21(id + seed + 73.1);
+comp_34=`    float2 p = (frac(g) - 0.5 - (float2(h2, h3) - 0.5)*0.55)*big;
+comp_35=`    float turn = h4*6.2832;
+comp_36=`    float2 q = float2(p.x*cos(turn) + p.y*sin(turn), p.y*cos(turn) - p.x*sin(turn));
+comp_37=`    float kind = frac(h1*7.31);
+comp_38=`    float tilt = 0.16 + 0.84*frac(h2*5.17);
+comp_39=`    float size = big*(0.050 + 0.110*frac(h3*9.13));
+comp_40=`    float3 col = float3(0.0, 0.0, 0.0);
+comp_41=`    // an oval of old stars
+comp_42=`    float2 qe = float2(q.x, q.y/(0.55 + 0.45*tilt))/size;
+comp_43=`    float de = length(qe);
+comp_44=`    float3 oval = float3(1.00, 0.84, 0.60)*exp(-de*2.6)*0.9;
+comp_45=`    // a spiral
+comp_46=`    float2 qs = float2(q.x, q.y/tilt)/(size*1.5);
+comp_47=`    float ds = length(qs);
+comp_48=`    float arms = 0.5 + 0.5*cos(2.0*atan2(qs.y, qs.x) - 6.0*log(ds + 0.08) + turn);
+comp_49=`    float3 spiral = float3(1.00, 0.88, 0.66)*exp(-ds*ds*14.0)*0.9
+comp_50=`                  + lerp(float3(0.50, 0.66, 1.00), float3(0.75, 0.62, 1.00), h4)*exp(-ds*2.4)*(0.25 + 0.75*arms*arms)*0.55;
+comp_51=`    // a small red one
+comp_52=`    float3 red = float3(1.00, 0.42, 0.26)*exp(-de*de*9.0)*0.55;
+comp_53=`    col = kind < 0.34 ? oval : (kind < 0.80 ? spiral : red);
+comp_54=`    return col*step(h1, 0.42)*(0.35 + 0.65*frac(h1*13.7));
+comp_55=`}
+comp_56=`
+comp_57=`// A supernova: one star of the dancing galaxies blowing up. A point far brighter than its
+comp_58=`// galaxy, with a cross of glare, that fades over two seconds from blue-white to orange, and
+comp_59=`// a thin shell of light going out from it.
+comp_60=`float3 nova(float2 c, float x, float y, float age)
+comp_61=`{
+comp_62=`    float2 v = c - float2(x, y);
+comp_63=`    float d = length(v);
+comp_64=`    float flash = exp(-age*1.9)*step(age, 4.0);
+comp_65=`    float core = exp(-d*d/0.000030)*2.4 + exp(-d/0.012)*0.55;
+comp_66=`    float cross = (exp(-abs(v.y)*520.0)*exp(-abs(v.x)*24.0) + exp(-abs(v.x)*520.0)*exp(-abs(v.y)*24.0))*0.9;
+comp_67=`    float shell = exp(-(d - 0.008 - 0.028*age)*(d - 0.008 - 0.028*age)/0.000020)*0.13*saturate(1.0 - age/2.5);
+comp_68=`    float3 hue = lerp(float3(0.75, 0.86, 1.00), float3(1.00, 0.62, 0.30), saturate(age/1.6));
+comp_69=`    return hue*((core + cross)*flash + shell);
+comp_70=`}
+comp_71=`
+comp_72=`// Where a core is seen in the picture.
+comp_73=`float2 seen(float2 p)
+comp_74=`{
+comp_75=`    float sc = 1.0/(1.0 + p.y*0.77*0.22);
+comp_76=`    return float2(p.x, p.y*0.64)*sc*1.25;
+comp_77=`}
+comp_78=`
+comp_79=`shader_body
+comp_80=`{
+comp_81=`    float2 c = float2((uv.x - 0.5)/q9, uv.y - 0.5);
+comp_82=`    c.y = -c.y;
+comp_83=`    float3 stars = tex2D(sampler_main, uv).xyz;
+comp_84=`    float3 col = stars*1.45 + GetBlur1(uv)*0.16 + GetBlur2(uv)*(0.10 + 0.25*q8) + GetBlur3(uv)*0.14;
+comp_85=`
+comp_86=`    // The far sky drifts very slowly, nearer things faster than farther ones.
+comp_87=`    float2 drift = float2(q14*0.0016, q14*0.0006);
+comp_88=`    float3 sky = farsky(c + drift, 0.22, 0.0) + farsky(c*1.0 + drift*0.6 + 3.3, 0.105, 50.0)*0.7
+comp_89=`               + farsky(c + drift*0.35 + 8.1, 0.050, 90.0)*0.5;
+comp_90=`    // Nebulae: thin lit gas that slowly flows and changes shape, rose in some places and
+comp_91=`    // sea-blue in others, a little brighter when the middle of the music is full.
+comp_92=`    float2 flow = float2(cloud(c*1.3 + float2(q14*0.021, 0.0)), cloud(c*1.3 + float2(5.2, q14*0.017)));
+comp_93=`    float gas = cloud(c*1.7 + flow*1.6 + float2(q14*0.006, -q14*0.004));
+comp_94=`    float gas2 = cloud(c*1.1 - flow*1.2 + 11.0);
+comp_95=`    gas = saturate((gas - 0.47)*3.2);
+comp_96=`    float3 neb = lerp(float3(0.55, 0.12, 0.28), float3(0.10, 0.34, 0.50), saturate(gas2*1.8 - 0.4))*gas*gas*(0.20 + 0.22*q10);
+comp_97=`    col += sky*0.85 + neb;
+comp_98=`
+comp_99=`    // The two cores: a warm bulge of old stars each.
+comp_100=`    float2 ca = seen(float2(q1, q2)*0.5);
+comp_101=`    float2 cb = seen(float2(q1, q2)*-0.5);
+comp_102=`    float da = length(c - ca);
+comp_103=`    float db = length(c - cb);
+comp_104=`    float swell = 1.0 + 0.35*q7 + 0.9*q8;
+comp_105=`    col += float3(1.00, 0.80, 0.50)*(exp(-da*da/0.0009)*0.55 + exp(-da/0.06)*0.14)*swell;
+comp_106=`    col += float3(1.00, 0.88, 0.66)*(exp(-db*db/0.0009)*0.55 + exp(-db/0.06)*0.14)*swell;
+comp_107=`    // The shove of a bass hit: both cores flare.
+comp_108=`    // A shove apart (bass) flares both cores warm; a tug together (high sound) flares them blue.
+comp_109=`    col += (float3(1.0, 0.75, 0.45)*q12 + float3(0.55, 0.80, 1.0)*q17)*(exp(-da/0.035) + exp(-db/0.035))*0.45;
+comp_110=`
+comp_111=`    // Supernovae, on the crashes of high sound.
+comp_112=`    col += nova(c, q18, q19, q20) + nova(c, q21, q22, q23) + nova(c, q24, q25, q26) + nova(c, q27, q28, q29);
+comp_113=`
+comp_114=`    col = col/(1.0 + 0.55*col);
+comp_115=`    float2 vg = uv - 0.5;
+comp_116=`    col *= 1.0 - 0.6*dot(vg, vg);
+comp_117=`    ret = col;
+comp_118=`}

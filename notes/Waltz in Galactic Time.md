@@ -55,6 +55,9 @@ music comes first):
 | Streamers of stars between and behind the galaxies | The bridge and tails thrown out by a close pass |
 | The whole scene tilted away from you | The plane the two galaxies dance in, seen from above and to one side |
 | A white brightening of everything as they meet | The pass itself |
+| Small ovals, spirals at every tilt, and faint red smudges, drifting very slowly | Other galaxies, far behind: old yellow ones, blue-armed spirals, and the farthest, reddened |
+| Thin rose and sea-blue haze that flows and changes shape | Nebulae; a little brighter when the middle of the music is full |
+| A point brighter than its whole galaxy, with a cross of glare and a faint shell going out | A supernova: one star of the two galaxies blowing up, on a crash of high sound. It stays with its star and fades blue-white to orange over two seconds. Up to four at once. |
 
 ## How the music drives it
 
@@ -119,6 +122,24 @@ music comes first):
   every six seconds. **Intent** unchanged: the user's, bass apart and highs together, far
   apart being the natural state.
 
+- **2026-12-28, judged by the user, watching it** after the collisions were fixed: "The
+  complexity of this is amazing. Quite possibly one of the best examples of galaxies colliding
+  that I've ever seen, and this is quite possibly because of the pure randomness that music
+  adds to it. You get to see every possible type of collision in one great song. Consider
+  MCR's "The Black Parade" for its complexity in speed."
+- **2026-12-28, the far sky** (by Claude, at the user's direction in the same message: "The
+  next piece I want to work on it the background lights. They are too static, we need
+  something better than squares. Rememember that most background light sources at this scale
+  are galaxies, and there are many different types and colors to choose from. There's also
+  nebula that can move and morph, or even supernovae within the galaxies as stars erupt with
+  the crashing cymbals."). The square points are gone. In their place: far galaxies of three
+  kinds in three sizes, drifting slowly, the nearer faster; nebulae that flow and change
+  shape; and supernovae among the stars of the two dancing galaxies on high hits. The
+  supernova and the inward tug share the same trigger (a high hit), so a cymbal does both.
+  The far galaxies and nebulae do not answer the music, except that the nebulae brighten
+  with the middle of the sound. (A nebula as large as a galaxy is not real; it is there
+  because the user asked for it and it gives the dark some depth.)
+
 ## Open questions
 
 - Claude saw stills only (steady drums, nine seconds of silence, drums again). Seen there:
@@ -133,3 +154,4 @@ music comes first):
 - Claude's first idea, arms as a wave driven by the bass, is not in this. The arms here are
   raised by the passes alone.
 - The layout assumes a wide window. In a square one the pair swings off the left and right edges.
+- Whether a supernova lands on a cymbal crash and not on every hi-hat was not judged; the test sounds have few high hits.

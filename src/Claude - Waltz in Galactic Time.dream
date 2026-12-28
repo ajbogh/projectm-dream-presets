@@ -19,6 +19,8 @@
 // q6 how strongly stars are drawn home   q7 a bass hit, fading   q8 how close the cores are (0 far, 1 touching)
 // q15 q16 the change of a core's speed this frame that was not gravity
 // q17 a tug just given, fading
+// q18-q29 four supernovae: where each is seen (x, y) and its age in seconds
+// q10 how much middle sound there is (0 to 1)
 // q9 window height over width   q11 the mark   q12 a shove just given, fading   q13 liveliness   q14 a clock
 
 [settings]
@@ -32,7 +34,8 @@ warp=0.000
 [per_frame_init]
 mark = 0.004; vols = 0; vsm = 0; pres = 0; since = 1; sinceb = 1; hps = 0; vib = 0; live = 0;
 rx = 0.90; ry = 0; rvx = 0; rvy = 0.354;
-pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1; apart = 0.95; tnear = 0;
+pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1; apart = 0.95; tnear = 0; ml = 0;
+nslot = 0; k = 0; loop(4, gmegabuf(99000 + k) = 100000; gmegabuf(99010 + k) = 9; k = k + 1);
 
 [per_frame]
 dt = 1/max(fps, 15);
@@ -136,6 +139,24 @@ q17 = tug;
 q7 = pulse; q8 = exp(-r/0.22);
 q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q11 = 1; q12 = shove; q13 = live; q14 = clock;
+
+// Supernovae. A crash of high sound makes one star of the two galaxies blow up. Up to four at a
+// time; each stays with its star (gmegabuf(99000+k) says where that star is kept).
+ml = ml + (min(max((mid - 0.7)/0.8, 0), 1)*pres - ml)*min(dt/0.8, 1);
+q10 = ml;
+k = 0; loop(4, gmegabuf(99010 + k) = gmegabuf(99010 + k) + dt; k = k + 1);
+loop(thit,
+  gmegabuf(99000 + nslot) = 100000 + min(int(rand(4)), 3)*10240 + min(int(rand(1024)), 1023);
+  gmegabuf(99010 + nslot) = 0;
+  nslot = if(above(nslot, 2.5), 0, nslot + 1));
+ad = gmegabuf(99000); px = gmegabuf(ad); py = gmegabuf(ad + 1024); pz = gmegabuf(ad + 2048);
+sc = 1.25/(1 + (py*0.77 + pz*0.64)*0.22); q18 = px*sc; q19 = (py*0.64 - pz*0.77)*sc; q20 = gmegabuf(99010);
+ad = gmegabuf(99001); px = gmegabuf(ad); py = gmegabuf(ad + 1024); pz = gmegabuf(ad + 2048);
+sc = 1.25/(1 + (py*0.77 + pz*0.64)*0.22); q21 = px*sc; q22 = (py*0.64 - pz*0.77)*sc; q23 = gmegabuf(99011);
+ad = gmegabuf(99002); px = gmegabuf(ad); py = gmegabuf(ad + 1024); pz = gmegabuf(ad + 2048);
+sc = 1.25/(1 + (py*0.77 + pz*0.64)*0.22); q24 = px*sc; q25 = (py*0.64 - pz*0.77)*sc; q26 = gmegabuf(99012);
+ad = gmegabuf(99003); px = gmegabuf(ad); py = gmegabuf(ad + 1024); pz = gmegabuf(ad + 2048);
+sc = 1.25/(1 + (py*0.77 + pz*0.64)*0.22); q27 = px*sc; q28 = (py*0.64 - pz*0.77)*sc; q29 = gmegabuf(99013);
 
 
 [wave0]
@@ -667,6 +688,70 @@ float hash21(float2 p)
     return frac((q.x + q.y)*q.z);
 }
 
+float vnoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f*f*(3.0 - 2.0*f);
+    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+float cloud(float2 p)
+{
+    return vnoise(p)*0.50 + vnoise(p*2.03 + 7.1)*0.25 + vnoise(p*4.1 + 3.7)*0.15 + vnoise(p*8.3 + 1.3)*0.10;
+}
+
+// The far sky: other galaxies, a very long way off. The sky is cut into squares; some hold one
+// galaxy, whose kind, size, tilt, turn and colour come from the square's number. Kinds: a round
+// or oval glow of old yellow stars; a spiral with a warm middle and blue arms, seen at any tilt
+// down to edge-on; and small faint red ones, the farthest. "big" is the size of a square.
+float3 farsky(float2 c, float big, float seed)
+{
+    float2 g = c/big;
+    float2 id = floor(g);
+    float h1 = hash21(id + seed);
+    float h2 = hash21(id + seed + 17.3);
+    float h3 = hash21(id + seed + 41.7);
+    float h4 = hash21(id + seed + 73.1);
+    float2 p = (frac(g) - 0.5 - (float2(h2, h3) - 0.5)*0.55)*big;
+    float turn = h4*6.2832;
+    float2 q = float2(p.x*cos(turn) + p.y*sin(turn), p.y*cos(turn) - p.x*sin(turn));
+    float kind = frac(h1*7.31);
+    float tilt = 0.16 + 0.84*frac(h2*5.17);
+    float size = big*(0.050 + 0.110*frac(h3*9.13));
+    float3 col = float3(0.0, 0.0, 0.0);
+    // an oval of old stars
+    float2 qe = float2(q.x, q.y/(0.55 + 0.45*tilt))/size;
+    float de = length(qe);
+    float3 oval = float3(1.00, 0.84, 0.60)*exp(-de*2.6)*0.9;
+    // a spiral
+    float2 qs = float2(q.x, q.y/tilt)/(size*1.5);
+    float ds = length(qs);
+    float arms = 0.5 + 0.5*cos(2.0*atan2(qs.y, qs.x) - 6.0*log(ds + 0.08) + turn);
+    float3 spiral = float3(1.00, 0.88, 0.66)*exp(-ds*ds*14.0)*0.9
+                  + lerp(float3(0.50, 0.66, 1.00), float3(0.75, 0.62, 1.00), h4)*exp(-ds*2.4)*(0.25 + 0.75*arms*arms)*0.55;
+    // a small red one
+    float3 red = float3(1.00, 0.42, 0.26)*exp(-de*de*9.0)*0.55;
+    col = kind < 0.34 ? oval : (kind < 0.80 ? spiral : red);
+    return col*step(h1, 0.42)*(0.35 + 0.65*frac(h1*13.7));
+}
+
+// A supernova: one star of the dancing galaxies blowing up. A point far brighter than its
+// galaxy, with a cross of glare, that fades over two seconds from blue-white to orange, and
+// a thin shell of light going out from it.
+float3 nova(float2 c, float x, float y, float age)
+{
+    float2 v = c - float2(x, y);
+    float d = length(v);
+    float flash = exp(-age*1.9)*step(age, 4.0);
+    float core = exp(-d*d/0.000030)*2.4 + exp(-d/0.012)*0.55;
+    float cross = (exp(-abs(v.y)*520.0)*exp(-abs(v.x)*24.0) + exp(-abs(v.x)*520.0)*exp(-abs(v.y)*24.0))*0.9;
+    float shell = exp(-(d - 0.008 - 0.028*age)*(d - 0.008 - 0.028*age)/0.000020)*0.13*saturate(1.0 - age/2.5);
+    float3 hue = lerp(float3(0.75, 0.86, 1.00), float3(1.00, 0.62, 0.30), saturate(age/1.6));
+    return hue*((core + cross)*flash + shell);
+}
+
 // Where a core is seen in the picture.
 float2 seen(float2 p)
 {
@@ -681,10 +766,18 @@ shader_body
     float3 stars = tex2D(sampler_main, uv).xyz;
     float3 col = stars*1.45 + GetBlur1(uv)*0.16 + GetBlur2(uv)*(0.10 + 0.25*q8) + GetBlur3(uv)*0.14;
 
-    // The far sky: a few faint fixed stars.
-    float2 cell = floor(uv*float2(260.0, 260.0*q9));
-    float far = step(0.9965, hash21(cell));
-    col += float3(0.55, 0.60, 0.75)*far*(0.25 + 0.5*hash21(cell + 7.0));
+    // The far sky drifts very slowly, nearer things faster than farther ones.
+    float2 drift = float2(q14*0.0016, q14*0.0006);
+    float3 sky = farsky(c + drift, 0.22, 0.0) + farsky(c*1.0 + drift*0.6 + 3.3, 0.105, 50.0)*0.7
+               + farsky(c + drift*0.35 + 8.1, 0.050, 90.0)*0.5;
+    // Nebulae: thin lit gas that slowly flows and changes shape, rose in some places and
+    // sea-blue in others, a little brighter when the middle of the music is full.
+    float2 flow = float2(cloud(c*1.3 + float2(q14*0.021, 0.0)), cloud(c*1.3 + float2(5.2, q14*0.017)));
+    float gas = cloud(c*1.7 + flow*1.6 + float2(q14*0.006, -q14*0.004));
+    float gas2 = cloud(c*1.1 - flow*1.2 + 11.0);
+    gas = saturate((gas - 0.47)*3.2);
+    float3 neb = lerp(float3(0.55, 0.12, 0.28), float3(0.10, 0.34, 0.50), saturate(gas2*1.8 - 0.4))*gas*gas*(0.20 + 0.22*q10);
+    col += sky*0.85 + neb;
 
     // The two cores: a warm bulge of old stars each.
     float2 ca = seen(float2(q1, q2)*0.5);
@@ -697,6 +790,9 @@ shader_body
     // The shove of a bass hit: both cores flare.
     // A shove apart (bass) flares both cores warm; a tug together (high sound) flares them blue.
     col += (float3(1.0, 0.75, 0.45)*q12 + float3(0.55, 0.80, 1.0)*q17)*(exp(-da/0.035) + exp(-db/0.035))*0.45;
+
+    // Supernovae, on the crashes of high sound.
+    col += nova(c, q18, q19, q20) + nova(c, q21, q22, q23) + nova(c, q24, q25, q26) + nova(c, q27, q28, q29);
 
     col = col/(1.0 + 0.55*col);
     float2 vg = uv - 0.5;
