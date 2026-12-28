@@ -124,6 +124,15 @@ what humans could consider." This version is the answer to that.
   One cost: the lines are made by the points' trails, so when the points are slow a circle shows
   as a row of dots.
 
+- **2026-12-27, judged by the user, watching it**: "Fusion physicists would love this visual",
+  and then, "I think the aliens that travel near the speed of light and visit other worlds
+  would dream of nuclear fusion like it's child's play. Nice job." The likeness is real and
+  was not planned: a fusion reactor holds its plasma on nested toroidal surfaces with field
+  lines winding round them, and particles run along the lines, which is what the four rings,
+  their circles and the running points look like. The user's reading adds something the notes
+  did not have: for a people who travel like this, the hardest thing we are trying to build
+  would be a shape they doodle.
+
 ## Open questions
 
 - Judged on stills only (the test clip at 5, 12, 20 and 31 s): each shows the woven rings in a
