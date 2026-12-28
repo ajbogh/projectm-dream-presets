@@ -9,15 +9,17 @@
 //   gmegabuf(1000+n), (2000+n) its place   (3000+n), (4000+n) its speed
 //   (5000+n) how many particles are in it (0 = the slot is empty)   (6000+n) 1 while it is being drawn to a partner
 //   (7000+n) how far it has turned   (8000+n) a glow left by its last fusion
+//   (9000+n) seconds since it was thrown out of a larger nucleus (it cannot fuse again at once)
 // Pairs being drawn together (up to 24): (9500+p), (9600+p) the two slots, (9700+p) for how long.
 // Flashes (8): (9800+f) (9810+f) place, (9820+f) age, (9830+f) size.
 // Neutrinos (16): (9900+k) (9920+k) where it started, (9940+k) (9960+k) its direction, (9980+k) age.
 // What is drawn: particle d (0 to 223) at (20000+d), (21000+d), kind (22000+d: 1 proton, 0 neutron),
-//   shade (23000+d), glow (24000+d). Electron e belongs to nucleus (30000+e), or to none (-1).
+//   shade (23000+d), glow (24000+d). Electron e belongs to nucleus (30000+e), or to none (-1), and is
+//   number (31000+e) among that nucleus's electrons; (40000+e), (41000+e) its place, (44000+e) how far round it is.
 //
 // q1 heat (0 to 1)   q2 the great flash of a collapse, fading   q4 seconds since the last frame
 // q9 window height over width   q10 half the window's width in window heights
-// q12 a fusion just happened, fading   q13 how firmly electrons are held (1 cold, 0 hot)   q14 a clock
+// q12 a fusion just happened, fading   q14 a clock
 
 [settings]
 fDecay=1.000
@@ -30,7 +32,7 @@ warp=0.000
 [per_frame_init]
 mark = 0.004; vols = 0; vsm = 0; pres = 0; since = 1; hps = 0; vib = 0;
 temp = 0; tpeak = 0; cool = 9; collapsing = 0; ncomp = 0; np = 0; fs = 0; ns = 0;
-great = 0; kick = 0; owed = 0; clock = 0;
+great = 0; kick = 0; owed = 0; clock = 0; throb = 0;
 n = 0;
 loop(224,
   gmegabuf(1000 + n) = (rand(2001) - 1000)*0.00090;
@@ -39,7 +41,7 @@ loop(224,
   gmegabuf(5000 + n) = 1; gmegabuf(6000 + n) = 0;
   gmegabuf(7000 + n) = rand(6283)*0.001; gmegabuf(8000 + n) = 0;
   gmegabuf(40000 + n) = gmegabuf(1000 + n); gmegabuf(41000 + n) = gmegabuf(2000 + n);
-  gmegabuf(42000 + n) = 0; gmegabuf(43000 + n) = 0;
+  gmegabuf(44000 + n) = rand(6283)*0.001; gmegabuf(9000 + n) = 9;
   n = n + 1);
 n = 0; loop(8, gmegabuf(9820 + n) = 9; n = n + 1);
 n = 0; loop(16, gmegabuf(9980 + n) = 9; n = n + 1);
@@ -114,6 +116,34 @@ loop(224*collapsing,
       s = s + 1));
   n = n + 1);
 
+// The dream's own rule, not physics: a heavy nucleus does not sit still. Every beat the nuclei
+// swell and are knocked about, and one heavy one (two when very hot) throws out a helium (four
+// particles), which flies off, and after a second or so can fuse again. So while the music
+// plays, building and breaking go on together.
+throb = max(throb*pow(0.5, dt/0.10), beat);
+shedn = beat*(1 - collapsing)*above(temp, 0.2)*(1 + above(temp, 0.6));
+loop(shedn,
+  pick = -1; best = 0; s = 0;
+  loop(224,
+    as = gmegabuf(5000 + s);
+    score = above(as, 11.5)*equal(gmegabuf(6000 + s), 0)*(1 + rand(100));
+    take = above(score, best);
+    pick = if(take, s, pick); best = if(take, score, best);
+    s = s + 1);
+  slot = -1; s = 0;
+  loop(224, slot = if(equal(gmegabuf(5000 + s), 0)*below(slot, -0.5), s, slot); s = s + 1);
+  loop(above(pick, -0.5)*above(slot, -0.5),
+    an = gmegabuf(5000 + pick);
+    bx = gmegabuf(1000 + pick); by = gmegabuf(2000 + pick);
+    th = rand(6283)*0.001; edge = 0.013*sqrt(an);
+    gmegabuf(5000 + pick) = an - 4; gmegabuf(8000 + pick) = 0.6;
+    gmegabuf(3000 + pick) = gmegabuf(3000 + pick) - cos(th)*1.6/an; gmegabuf(4000 + pick) = gmegabuf(4000 + pick) - sin(th)*1.6/an;
+    gmegabuf(1000 + slot) = bx + cos(th)*edge; gmegabuf(2000 + slot) = by + sin(th)*edge;
+    gmegabuf(3000 + slot) = cos(th)*0.55; gmegabuf(4000 + slot) = sin(th)*0.55;
+    gmegabuf(5000 + slot) = 4; gmegabuf(6000 + slot) = 0; gmegabuf(8000 + slot) = 1; gmegabuf(9000 + slot) = 0;
+    gmegabuf(9800 + fs) = bx + cos(th)*edge; gmegabuf(9810 + fs) = by + sin(th)*edge; gmegabuf(9820 + fs) = 0; gmegabuf(9830 + fs) = 0.030;
+    fs = if(above(fs, 6.5), 0, fs + 1)));
+
 // New fusions: on a beat, and a few between beats, when it is hot enough and nothing is collapsing.
 owed = owed + beat*(2 + int(temp*9)) + dt*temp*7;
 owed = owed*above(temp, 0.10)*(1 - collapsing)*above(cool, 1.5);
@@ -122,7 +152,7 @@ tries = int(owed); owed = owed - tries; done = 0;
 loop(tries*3,
   pi = min(int(rand(224)), 223);
   ai = gmegabuf(5000 + pi);
-  can = above(ai, 0.5)*equal(gmegabuf(6000 + pi), 0)*below(np, 23.5)*below(done, tries - 0.5);
+  can = above(ai, 0.5)*equal(gmegabuf(6000 + pi), 0)*above(gmegabuf(9000 + pi), 1.3)*below(np, 23.5)*below(done, tries - 0.5);
   loop(can,
     xi = gmegabuf(1000 + pi); yi = gmegabuf(2000 + pi);
     fouri = equal(ai, 4*int(ai/4));
@@ -132,7 +162,7 @@ loop(tries*3,
       sum = ai + as;
       small = below(sum, 4.5);
       fours = fouri*equal(as, 4*int(as/4))*above(as, 3.5);
-      ok = above(as, 0.5)*(1 - equal(s, pi))*equal(gmegabuf(6000 + s), 0)*below(sum, amax + 0.5)*min(small + fours, 1);
+      ok = above(as, 0.5)*(1 - equal(s, pi))*equal(gmegabuf(6000 + s), 0)*above(gmegabuf(9000 + s), 1.3)*below(sum, amax + 0.5)*min(small + fours, 1);
       ddx = gmegabuf(1000 + s) - xi; ddy = gmegabuf(2000 + s) - yi;
       dd = ddx*ddx + ddy*ddy;
       take = ok*below(dd, bestd);
@@ -191,8 +221,10 @@ loop(224,
     vt = (0.015 + 0.40*temp)/sqrt(an);
     slowing = 1 - min(dt*1.6, 1);
     jolt = vt*sqrt(min(dt*3.2, 1))*0.0017;
-    vx = gmegabuf(3000 + n)*slowing + (rand(2001) - 1000)*jolt;
-    vy = gmegabuf(4000 + n)*slowing + (rand(2001) - 1000)*jolt;
+    gmegabuf(9000 + n) = gmegabuf(9000 + n) + dt;
+    knock = beat*(0.05 + 0.25*temp)/sqrt(sqrt(an))*0.001;
+    vx = gmegabuf(3000 + n)*slowing + (rand(2001) - 1000)*(jolt + knock);
+    vy = gmegabuf(4000 + n)*slowing + (rand(2001) - 1000)*(jolt + knock);
     px = gmegabuf(1000 + n) + vx*dt; py = gmegabuf(2000 + n) + vy*dt;
     size = 0.016 + 0.0130*sqrt(an);
     vx = if(above(abs(px), hw - size), -abs(vx)*sign(px), vx);
@@ -204,7 +236,7 @@ loop(224,
     gl = gmegabuf(8000 + n)*pow(0.5, dt/0.35); gmegabuf(8000 + n) = gl;
     k = an - 1;
     loop(an,
-      rk = 0.0130*sqrt(k);
+      rk = 0.0130*sqrt(k)*(1 + 0.20*throb*above(an, 1.5));
       ak = k*2.39996 + turn;
       gmegabuf(20000 + dn) = px + rk*cos(ak); gmegabuf(21000 + dn) = py + rk*sin(ak);
       gmegabuf(22000 + dn) = equal(k, 2*int(k/2));
@@ -212,13 +244,14 @@ loop(224,
       gmegabuf(24000 + dn) = gl;
       dn = dn + 1; k = k - 1);
     zn = if(below(an, 2.5), 1, int((an + 1)/2));
-    loop(zn, gmegabuf(30000 + en) = n; en = en + 1));
+    j = 0;
+    loop(zn, gmegabuf(30000 + en) = n; gmegabuf(31000 + en) = j; en = en + 1; j = j + 1));
   n = n + 1);
 loop(max(224 - en, 0), gmegabuf(30000 + en) = -1; en = en + 1);
 
 q1 = temp; q2 = great; q4 = dt;
 q9 = 1/(2*hw); q10 = hw;
-q12 = kick; q13 = min(max((0.15 - temp)/0.07, 0), 1); q14 = clock;
+q12 = kick; q14 = clock;
 
 // Wave 0 draws nothing; it measures the true volume.
 [wave0]
@@ -254,23 +287,31 @@ additive=1
 num_inst=224
 
 [shape1_per_frame]
-// One electron. Cold, it circles the nucleus it belongs to; hot, it flies loose.
+// One electron. It always circles the nucleus it belongs to: the first two close in, the next
+// eight farther out, the rest farther still, each on its own tilted oval, faster when hotter.
 e = instance;
 host = gmegabuf(30000 + e);
-ex = gmegabuf(40000 + e); ey = gmegabuf(41000 + e);
-evx = gmegabuf(42000 + e); evy = gmegabuf(43000 + e);
-fast = 0.10 + 0.9*q1;
-evx = evx*0.94 + (rand(2001) - 1000)*0.00016*fast; evy = evy*0.94 + (rand(2001) - 1000)*0.00016*fast;
-ex = ex + evx*q4*8; ey = ey + evy*q4*8;
-ex = if(above(abs(ex), q10), -ex*0.98, ex); ey = if(above(abs(ey), 0.5), -ey*0.98, ey);
+j = gmegabuf(31000 + e);
 hh = max(host, 0);
-ha = gmegabuf(5000 + hh);
-orbit = 0.028 + 0.0130*sqrt(max(ha, 1)) + 0.006*sin(q14*3.1 + e*1.9);
-phase = q14*(5.5 + 2.5*sin(e*7.7)) + e*2.4;
-tx = gmegabuf(1000 + hh) + orbit*cos(phase); ty = gmegabuf(2000 + hh) + orbit*sin(phase);
-hold = q13*above(host, -0.5)*min(q4*7, 1);
+ha = max(gmegabuf(5000 + hh), 1);
+shell = above(j, 1.5) + above(j, 9.5);
+way = if(equal(j, 2*int(j/2)), 1, -1);
+ph = gmegabuf(44000 + e) + q4*way*(6.5 - 1.7*shell)*(0.55 + 1.0*q1);
+ph = if(above(abs(ph), 6283.18), 0, ph);
+gmegabuf(44000 + e) = ph;
+orbit = 0.0130*sqrt(ha)*1.2 + 0.020 + 0.017*shell;
+tilt = j*2.39996 + hh;
+oval = 0.40 + 0.60*(j*0.618 - int(j*0.618));
+ox = orbit*cos(ph + e); oy = orbit*oval*sin(ph + e);
+tx = gmegabuf(1000 + hh) + ox*cos(tilt) - oy*sin(tilt);
+ty = gmegabuf(2000 + hh) + ox*sin(tilt) + oy*cos(tilt);
+ex = gmegabuf(40000 + e); ey = gmegabuf(41000 + e);
+// The electrons are shared out afresh each frame, so one may find itself belonging to a nucleus
+// far away. It does not fly across the window; it is simply there (electrons are all alike).
+far = above((tx - ex)*(tx - ex) + (ty - ey)*(ty - ey), 0.012);
+hold = above(host, -0.5)*max(min(q4*9, 1), far);
 ex = ex + (tx - ex)*hold; ey = ey + (ty - ey)*hold;
-gmegabuf(40000 + e) = ex; gmegabuf(41000 + e) = ey; gmegabuf(42000 + e) = evx; gmegabuf(43000 + e) = evy;
+gmegabuf(40000 + e) = ex; gmegabuf(41000 + e) = ey;
 x = 0.5 + ex*q9; y = 0.5 + ey;
 rad = 0.0085;
 ang = 0;

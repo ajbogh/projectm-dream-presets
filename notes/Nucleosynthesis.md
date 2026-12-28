@@ -84,6 +84,28 @@ Not true, and why:
   reached in some 20 seconds of steady loud music; and the neutrinos, first drawn as lines,
   came out as bent parallel strokes and are now rows of points.
 
+- **2026-12-27, electrons orbit; heavy nuclei keep breaking and rebuilding** (by Claude, after
+  the user watched it and said: "Too many free electrons. I was kind of thinking they would
+  orbit the atoms in a simulated way, but maybe I'm over-imagining. When the music starts the
+  big atoms form and then just get stuck floating around. Nothing really happens until the
+  music really slows again. We don't have to strictly adhere to what an atom does in fusion
+  and decay, remember that this is a "dream" of sorts which gives us the freedom to work our
+  imaginary scenmario into the music.").
+  - Electrons now always circle their nucleus, in three shells (2, 8, the rest), each on its
+    own tilted oval, faster when hotter. None fly loose. When a nucleus fuses or bursts its
+    electrons are handed on; one handed to a far nucleus appears there at once and does not
+    fly across the window (in the first try they did, and the middle filled with strays). **This departs from the physics** on the user's
+    word: at fusion heat real electrons are stripped off.
+  - Every beat, the nuclei swell and are knocked about, and one heavy nucleus (two when very hot) throws
+    out a helium, which may fuse again after 1.3 s. So building and breaking go on together
+    for as long as the music plays. **Also not physics** (a real nucleus below iron does not
+    do this); it is the dream's rule, so that the picture keeps answering the music.
+  - The tables above still describe the rest. "Flying loose when it is hot" no longer applies
+    to electrons.
+
+  - Measured on the steady test after this change: helium by 8 s, silicon (28) by 30 s, with
+    about 26 nuclei of mixed sizes alive at 39 s where before there were 16 that never changed.
+
 ## Open questions
 
 - Claude saw stills only, on a test of steady drums, nine seconds of silence, then drums again.
