@@ -1,0 +1,293 @@
+// Claude - Orbital
+//
+// A ringing ball: Nodal Lines in three dimensions. The bass note sets the shape the ball rings in,
+// and the shape is shown the way the shape of an atom's electron is shown: by thousands of points,
+// each put where the ringing is likely to be found. 4096 points are each drawn again every frame.
+// See notes/Orbital.md.
+//
+// q1 q2 the turn of the whole ball (cosine, sine)   q3 q4 its tilt (cosine, sine)
+// q8 high notes   q9 window height over width   q10 how much sound   q12 bass loudness   q13 a bass hit, fading
+// q14 how far a point steps when it is drawn again
+// q20 to q27 how much the ball is ringing in each of its eight shapes (two at most are not zero)
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+bmark = 0.02; drive = 0; pulse = 0; pitch = 0.2; was = 0; lo = 3.2; hi = 3.8; spin = 0; gust = 0; pres = 0; hmark = 0.008;
+// How strong each shape's formula has to be made so that all eight ring equally hard.
+gmegabuf(100) = 1.0000; gmegabuf(101) = 1.0000; gmegabuf(102) = 0.5000; gmegabuf(103) = 1.0000; gmegabuf(104) = 0.5000; gmegabuf(105) = 2.6052; gmegabuf(106) = 0.1250; gmegabuf(107) = 1.0000;
+// The points, scattered through the ball.
+i = 0;
+loop(4096, gmegabuf(10000 + i) = (rand(2001) - 1000)*0.00045; gmegabuf(20000 + i) = (rand(2001) - 1000)*0.00045; gmegabuf(30000 + i) = (rand(2001) - 1000)*0.00045; i = i + 1);
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// The bass, from wave 1: how strong it is and what note it is (as in Nodal Lines). The note is
+// the strongest single place in the low spectrum, found to a fraction of a sample.
+be = sqrt(reg71);
+he = sqrt(reg75);
+reg71 = 0; reg75 = 0;
+best = 1; k = 1; bestv = 0;
+loop(16, kv = gmegabuf(300 + k)*(1 - 0.05*max(k - 8, 0)); best = if(above(kv, bestv), k, best); bestv = max(kv, bestv); k = k + 1);
+la = log(max(gmegabuf(299 + best), 0.0000001));
+lb = log(max(gmegabuf(300 + best), 0.0000001));
+lc = log(max(gmegabuf(301 + best), 0.0000001));
+bend = la - 2*lb + lc;
+cen = best + if(below(bend, -0.0001), min(max(0.5*(la - lc)/bend, -0.5), 0.5), 0);
+bmark = max(max(bmark*pow(0.5, dt/12), be), 0.02);
+brel = min(be/bmark, 1);
+sounding = min(max((brel - 0.001)*6, 0), 1);
+pres = pres + (above(brel, 0.02) - pres)*min(dt*2.5, 1);
+
+// The note is placed within the range of notes heard in about the last twenty seconds.
+lo = if(sounding, min(lo + (cen - lo)*min(dt/20, 1), cen), lo);
+hi = if(sounding, max(hi + (cen - hi)*min(dt/20, 1), cen), hi);
+span = max(hi - lo, 0.6);
+target = min(max((cen - (lo + hi)*0.5)/span + 0.5, 0), 1);
+pitch = pitch + (target - pitch)*min(dt*5, 1)*sounding;
+
+drive = max(drive*pow(0.5, dt/0.25), brel*sounding);
+rise = max(brel - was, 0); was = was + (brel - was)*min(dt*12, 1);
+pulse = max(pulse*pow(0.5, dt/0.10), min(rise*3, 1)*sounding);
+hmark = max(max(hmark*pow(0.5, dt/12), he), 0.008);
+gust = gust + (min(he/hmark, 1) - gust)*min(dt*10, 1);
+
+// Which shapes the ball is ringing in. The note picks a place among the eight; between two
+// shapes it rings in both, and it lingers near each whole shape.
+u = pitch*7;
+ia = min(int(u), 6); t = u - ia;
+t = t*t*(3 - 2*t); t = t*t*(3 - 2*t);
+k = 0;
+loop(8, gmegabuf(120 + k) = gmegabuf(100 + k)*(equal(k, ia)*(1 - t) + equal(k, ia + 1)*t); k = k + 1);
+q20 = gmegabuf(120); q21 = gmegabuf(121); q22 = gmegabuf(122); q23 = gmegabuf(123);
+q24 = gmegabuf(124); q25 = gmegabuf(125); q26 = gmegabuf(126); q27 = gmegabuf(127);
+
+spin = spin + dt*(0.10 + 0.12*drive);
+spin = if(above(spin, 6283.18), spin - 6283.18, spin);
+tilt = 0.95 + 0.30*sin(spin*0.23);
+q1 = cos(spin); q2 = sin(spin); q3 = cos(tilt); q4 = sin(tilt);
+q8 = gust; q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
+q10 = pres; q12 = drive; q13 = pulse;
+q14 = 0.010 + 0.050*drive + 0.03*pulse;
+
+// Wave 0 is not used.
+[wave0]
+samples=8
+bSpectrum=0
+bAdditive=1
+
+[wave0_per_point]
+x = -1; y = -1; a = 0;
+
+// Wave 1 draws nothing; it listens to the spectrum (one sample is about 43 Hz).
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+k = int(sample*511 + 0.5);
+reg71 = reg71 + value1*value1*below(k, 17.5);
+reg75 = reg75 + value1*value1*above(k, 23.5)*below(k, 116.5);
+gmegabuf(300 + k) = abs(value1);
+x = -1; y = -1; a = 0;
+
+[shape0]
+sides=8
+additive=1
+num_inst=1024
+
+[shape0_per_frame]
+// One point. It is drawn again: a new place is tried, a small step away (or, about one time in
+// six, a large one), and it is kept more often the stronger the ringing is there.
+i = instance + 0;
+x0 = gmegabuf(10000 + i); y0 = gmegabuf(20000 + i); z0 = gmegabuf(30000 + i);
+st = if(below(rand(100), 16), 0.24, q14);
+x1 = x0 + (rand(2001) - 1000)*0.001*st; y1 = y0 + (rand(2001) - 1000)*0.001*st; z1 = z0 + (rand(2001) - 1000)*0.001*st;
+rr = x0*x0 + y0*y0 + z0*z0; rd = sqrt(rr); ir = 1/max(rd, 0.05);
+ux = x0*ir; uy = y0*ir; uz = z0*ir; x2 = ux*ux; y2 = uy*uy; z2 = uz*uz; d2 = x2 - y2;
+sh = exp(-(rd - 0.60)*(rd - 0.60)*25);
+f0 = q20*exp(-rr*9.0909) + sh*(q21*uz + q22*(3*z2 - 1) + q23*d2 + uz*(q24*(5*z2 - 3) + q25*d2) + q26*(35*z2*z2 - 30*z2 + 3) + q27*(d2*d2 - 4*x2*y2));
+rr = x1*x1 + y1*y1 + z1*z1; rd = sqrt(rr); ir = 1/max(rd, 0.05);
+ux = x1*ir; uy = y1*ir; uz = z1*ir; x2 = ux*ux; y2 = uy*uy; z2 = uz*uz; d2 = x2 - y2;
+sh = exp(-(rd - 0.60)*(rd - 0.60)*25);
+f1 = q20*exp(-rr*9.0909) + sh*(q21*uz + q22*(3*z2 - 1) + q23*d2 + uz*(q24*(5*z2 - 3) + q25*d2) + q26*(35*z2*z2 - 30*z2 + 3) + q27*(d2*d2 - 4*x2*y2));
+ratio = min(f1*f1/max(f0*f0, 0.0000000001), 1);
+take = above(ratio*ratio*sqrt(ratio), rand(1001)*0.001)*below(x1*x1 + y1*y1 + z1*z1, 0.72);
+x0 = if(take, x1, x0); y0 = if(take, y1, y0); z0 = if(take, z1, z0); f0 = if(take, f1, f0);
+gmegabuf(10000 + i) = x0; gmegabuf(20000 + i) = y0; gmegabuf(30000 + i) = z0;
+// Seen: the ball's own axis is tilted toward the viewer, and the whole turns about the upright.
+yy = y0*q3 - z0*q4; up = y0*q4 + z0*q3;
+ax = x0*q1 + yy*q2; dp = yy*q1 - x0*q2;
+dz = 3.2 + dp;
+sc = 1.75/dz;
+x = 0.5 + ax*sc*q9; y = 0.5 + up*sc;
+rad = 0.0200/dz*(0.85 + 0.3*sin(i*3.7));
+ang = 0;
+str = min(abs(f0), 1);
+glint = q8*0.35*above(sin(i*12.9898 + time*9), 0.6);
+pos = above(f0, 0);
+// (A colour above 1 wraps round to dark, so each is held to 1.)
+r = min(if(pos, 1.00, 0.25) + 0.20*str, 1); g = min(if(pos, 0.55, 0.55) + 0.22*str, 1); b = min(if(pos, 0.15, 1.00) + 0.20*str, 1);
+a = min((0.40 + 0.50*str + glint)*(0.6 + 0.4*min(3.2/dz, 1.4)), 1);
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[shape1]
+sides=8
+additive=1
+num_inst=1024
+
+[shape1_per_frame]
+// One point. It is drawn again: a new place is tried, a small step away (or, about one time in
+// six, a large one), and it is kept more often the stronger the ringing is there.
+i = instance + 1024;
+x0 = gmegabuf(10000 + i); y0 = gmegabuf(20000 + i); z0 = gmegabuf(30000 + i);
+st = if(below(rand(100), 16), 0.24, q14);
+x1 = x0 + (rand(2001) - 1000)*0.001*st; y1 = y0 + (rand(2001) - 1000)*0.001*st; z1 = z0 + (rand(2001) - 1000)*0.001*st;
+rr = x0*x0 + y0*y0 + z0*z0; rd = sqrt(rr); ir = 1/max(rd, 0.05);
+ux = x0*ir; uy = y0*ir; uz = z0*ir; x2 = ux*ux; y2 = uy*uy; z2 = uz*uz; d2 = x2 - y2;
+sh = exp(-(rd - 0.60)*(rd - 0.60)*25);
+f0 = q20*exp(-rr*9.0909) + sh*(q21*uz + q22*(3*z2 - 1) + q23*d2 + uz*(q24*(5*z2 - 3) + q25*d2) + q26*(35*z2*z2 - 30*z2 + 3) + q27*(d2*d2 - 4*x2*y2));
+rr = x1*x1 + y1*y1 + z1*z1; rd = sqrt(rr); ir = 1/max(rd, 0.05);
+ux = x1*ir; uy = y1*ir; uz = z1*ir; x2 = ux*ux; y2 = uy*uy; z2 = uz*uz; d2 = x2 - y2;
+sh = exp(-(rd - 0.60)*(rd - 0.60)*25);
+f1 = q20*exp(-rr*9.0909) + sh*(q21*uz + q22*(3*z2 - 1) + q23*d2 + uz*(q24*(5*z2 - 3) + q25*d2) + q26*(35*z2*z2 - 30*z2 + 3) + q27*(d2*d2 - 4*x2*y2));
+ratio = min(f1*f1/max(f0*f0, 0.0000000001), 1);
+take = above(ratio*ratio*sqrt(ratio), rand(1001)*0.001)*below(x1*x1 + y1*y1 + z1*z1, 0.72);
+x0 = if(take, x1, x0); y0 = if(take, y1, y0); z0 = if(take, z1, z0); f0 = if(take, f1, f0);
+gmegabuf(10000 + i) = x0; gmegabuf(20000 + i) = y0; gmegabuf(30000 + i) = z0;
+// Seen: the ball's own axis is tilted toward the viewer, and the whole turns about the upright.
+yy = y0*q3 - z0*q4; up = y0*q4 + z0*q3;
+ax = x0*q1 + yy*q2; dp = yy*q1 - x0*q2;
+dz = 3.2 + dp;
+sc = 1.75/dz;
+x = 0.5 + ax*sc*q9; y = 0.5 + up*sc;
+rad = 0.0200/dz*(0.85 + 0.3*sin(i*3.7));
+ang = 0;
+str = min(abs(f0), 1);
+glint = q8*0.35*above(sin(i*12.9898 + time*9), 0.6);
+pos = above(f0, 0);
+// (A colour above 1 wraps round to dark, so each is held to 1.)
+r = min(if(pos, 1.00, 0.25) + 0.20*str, 1); g = min(if(pos, 0.55, 0.55) + 0.22*str, 1); b = min(if(pos, 0.15, 1.00) + 0.20*str, 1);
+a = min((0.40 + 0.50*str + glint)*(0.6 + 0.4*min(3.2/dz, 1.4)), 1);
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[shape2]
+sides=8
+additive=1
+num_inst=1024
+
+[shape2_per_frame]
+// One point. It is drawn again: a new place is tried, a small step away (or, about one time in
+// six, a large one), and it is kept more often the stronger the ringing is there.
+i = instance + 2048;
+x0 = gmegabuf(10000 + i); y0 = gmegabuf(20000 + i); z0 = gmegabuf(30000 + i);
+st = if(below(rand(100), 16), 0.24, q14);
+x1 = x0 + (rand(2001) - 1000)*0.001*st; y1 = y0 + (rand(2001) - 1000)*0.001*st; z1 = z0 + (rand(2001) - 1000)*0.001*st;
+rr = x0*x0 + y0*y0 + z0*z0; rd = sqrt(rr); ir = 1/max(rd, 0.05);
+ux = x0*ir; uy = y0*ir; uz = z0*ir; x2 = ux*ux; y2 = uy*uy; z2 = uz*uz; d2 = x2 - y2;
+sh = exp(-(rd - 0.60)*(rd - 0.60)*25);
+f0 = q20*exp(-rr*9.0909) + sh*(q21*uz + q22*(3*z2 - 1) + q23*d2 + uz*(q24*(5*z2 - 3) + q25*d2) + q26*(35*z2*z2 - 30*z2 + 3) + q27*(d2*d2 - 4*x2*y2));
+rr = x1*x1 + y1*y1 + z1*z1; rd = sqrt(rr); ir = 1/max(rd, 0.05);
+ux = x1*ir; uy = y1*ir; uz = z1*ir; x2 = ux*ux; y2 = uy*uy; z2 = uz*uz; d2 = x2 - y2;
+sh = exp(-(rd - 0.60)*(rd - 0.60)*25);
+f1 = q20*exp(-rr*9.0909) + sh*(q21*uz + q22*(3*z2 - 1) + q23*d2 + uz*(q24*(5*z2 - 3) + q25*d2) + q26*(35*z2*z2 - 30*z2 + 3) + q27*(d2*d2 - 4*x2*y2));
+ratio = min(f1*f1/max(f0*f0, 0.0000000001), 1);
+take = above(ratio*ratio*sqrt(ratio), rand(1001)*0.001)*below(x1*x1 + y1*y1 + z1*z1, 0.72);
+x0 = if(take, x1, x0); y0 = if(take, y1, y0); z0 = if(take, z1, z0); f0 = if(take, f1, f0);
+gmegabuf(10000 + i) = x0; gmegabuf(20000 + i) = y0; gmegabuf(30000 + i) = z0;
+// Seen: the ball's own axis is tilted toward the viewer, and the whole turns about the upright.
+yy = y0*q3 - z0*q4; up = y0*q4 + z0*q3;
+ax = x0*q1 + yy*q2; dp = yy*q1 - x0*q2;
+dz = 3.2 + dp;
+sc = 1.75/dz;
+x = 0.5 + ax*sc*q9; y = 0.5 + up*sc;
+rad = 0.0200/dz*(0.85 + 0.3*sin(i*3.7));
+ang = 0;
+str = min(abs(f0), 1);
+glint = q8*0.35*above(sin(i*12.9898 + time*9), 0.6);
+pos = above(f0, 0);
+// (A colour above 1 wraps round to dark, so each is held to 1.)
+r = min(if(pos, 1.00, 0.25) + 0.20*str, 1); g = min(if(pos, 0.55, 0.55) + 0.22*str, 1); b = min(if(pos, 0.15, 1.00) + 0.20*str, 1);
+a = min((0.40 + 0.50*str + glint)*(0.6 + 0.4*min(3.2/dz, 1.4)), 1);
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[shape3]
+sides=8
+additive=1
+num_inst=1024
+
+[shape3_per_frame]
+// One point. It is drawn again: a new place is tried, a small step away (or, about one time in
+// six, a large one), and it is kept more often the stronger the ringing is there.
+i = instance + 3072;
+x0 = gmegabuf(10000 + i); y0 = gmegabuf(20000 + i); z0 = gmegabuf(30000 + i);
+st = if(below(rand(100), 16), 0.24, q14);
+x1 = x0 + (rand(2001) - 1000)*0.001*st; y1 = y0 + (rand(2001) - 1000)*0.001*st; z1 = z0 + (rand(2001) - 1000)*0.001*st;
+rr = x0*x0 + y0*y0 + z0*z0; rd = sqrt(rr); ir = 1/max(rd, 0.05);
+ux = x0*ir; uy = y0*ir; uz = z0*ir; x2 = ux*ux; y2 = uy*uy; z2 = uz*uz; d2 = x2 - y2;
+sh = exp(-(rd - 0.60)*(rd - 0.60)*25);
+f0 = q20*exp(-rr*9.0909) + sh*(q21*uz + q22*(3*z2 - 1) + q23*d2 + uz*(q24*(5*z2 - 3) + q25*d2) + q26*(35*z2*z2 - 30*z2 + 3) + q27*(d2*d2 - 4*x2*y2));
+rr = x1*x1 + y1*y1 + z1*z1; rd = sqrt(rr); ir = 1/max(rd, 0.05);
+ux = x1*ir; uy = y1*ir; uz = z1*ir; x2 = ux*ux; y2 = uy*uy; z2 = uz*uz; d2 = x2 - y2;
+sh = exp(-(rd - 0.60)*(rd - 0.60)*25);
+f1 = q20*exp(-rr*9.0909) + sh*(q21*uz + q22*(3*z2 - 1) + q23*d2 + uz*(q24*(5*z2 - 3) + q25*d2) + q26*(35*z2*z2 - 30*z2 + 3) + q27*(d2*d2 - 4*x2*y2));
+ratio = min(f1*f1/max(f0*f0, 0.0000000001), 1);
+take = above(ratio*ratio*sqrt(ratio), rand(1001)*0.001)*below(x1*x1 + y1*y1 + z1*z1, 0.72);
+x0 = if(take, x1, x0); y0 = if(take, y1, y0); z0 = if(take, z1, z0); f0 = if(take, f1, f0);
+gmegabuf(10000 + i) = x0; gmegabuf(20000 + i) = y0; gmegabuf(30000 + i) = z0;
+// Seen: the ball's own axis is tilted toward the viewer, and the whole turns about the upright.
+yy = y0*q3 - z0*q4; up = y0*q4 + z0*q3;
+ax = x0*q1 + yy*q2; dp = yy*q1 - x0*q2;
+dz = 3.2 + dp;
+sc = 1.75/dz;
+x = 0.5 + ax*sc*q9; y = 0.5 + up*sc;
+rad = 0.0200/dz*(0.85 + 0.3*sin(i*3.7));
+ang = 0;
+str = min(abs(f0), 1);
+glint = q8*0.35*above(sin(i*12.9898 + time*9), 0.6);
+pos = above(f0, 0);
+// (A colour above 1 wraps round to dark, so each is held to 1.)
+r = min(if(pos, 1.00, 0.25) + 0.20*str, 1); g = min(if(pos, 0.55, 0.55) + 0.22*str, 1); b = min(if(pos, 0.15, 1.00) + 0.20*str, 1);
+a = min((0.40 + 0.50*str + glint)*(0.6 + 0.4*min(3.2/dz, 1.4)), 1);
+r2 = r; g2 = g; b2 = b; a2 = 0;
+border_a = 0;
+
+[warp]
+shader_body
+{
+    // Nothing is kept: every point is drawn afresh from where it now is.
+    ret = float3(0.0, 0.0, 0.0);
+}
+
+[comp]
+shader_body
+{
+    float2 c = float2((uv.x - 0.5)/q9, 0.5 - uv.y);
+    float d = length(c);
+    float3 dots = tex2D(sampler_main, uv).xyz;
+    float3 col = dots*1.3 + GetBlur1(uv)*1.3 + GetBlur2(uv)*1.1 + GetBlur3(uv)*0.8;
+    // The ball itself: a faint shell of glass, a little brighter at its rim, and brighter on a bass hit.
+    float ball = 0.47;
+    float inside = smoothstep(ball, ball - 0.004, d);
+    float rim = inside*pow(saturate(d/ball), 9.0) + smoothstep(0.012, 0.0, abs(d - ball))*0.5;
+    col += float3(0.10, 0.13, 0.20)*rim*(0.35 + 0.9*q13 + 0.3*q12);
+    col += float3(0.010, 0.012, 0.022)*inside;
+    col += float3(0.008, 0.008, 0.016)*(1.0 - saturate(d));
+    col = col/(1.0 + 0.45*col);
+    float2 vg = uv - 0.5;
+    col *= 1.0 - 0.8*dot(vg, vg);
+    ret = col;
+}
