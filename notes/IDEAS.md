@@ -35,3 +35,5 @@ Two earlier ideas from the talk about alien dreams, also unbuilt:
 - **The listening machine.** A machine mind on a very long crossing that knows us only from
   our radio, mostly music, and keeps rebuilding its picture of us from whatever is playing,
   always slightly wrong.
+
+(2026-12-28: the galaxy was built, as two colliding galaxies at the user's suggestion: see `Waltz in Galactic Time.md`.)

@@ -113,6 +113,7 @@ was checked in a still and what was not.
 | Proper Time | An alien dream, worked out with the user: what a race that travels near the speed of light pictures when it thinks. A four-dimensional sphere made of linked circles, turned in four dimensions by the music | `notes/Proper Time.md` |
 | Orbital | A shape of likelihood and the dots drawn from it: a ball ringing with the bass note, shown as an atom's electron is, by thousands of points each put where the ringing is likely to be found | `notes/Orbital.md` |
 | Nucleosynthesis | The user's idea: fusion at the scale of the atom. Hydrogen heated by the music fuses step by step toward iron, with protons, neutrons, electrons and neutrinos all shown; when the music falls away the nuclei are torn back to hydrogen | `notes/Nucleosynthesis.md` |
+| Waltz in Galactic Time | Shared; the name is the user's phrase. Two galaxies that fall together, pass through each other and part, again and again: bass shoves them together, 4096 stars feel the pull of both cores, and the tails and bridges of scattered stars come out of the gravity | `notes/Waltz in Galactic Time.md` |
 | Adversarial Fracture (set aside) | A nightmare: recycled previous memories. Replaced by Recurring Path. | `notes/Adversarial Fracture.md` |
 | Echo (set aside) | A nightmare: the loop. Too close to Context. | `notes/Echo.md` |
 

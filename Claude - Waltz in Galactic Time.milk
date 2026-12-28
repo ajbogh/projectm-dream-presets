@@ -1,0 +1,497 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.000
+fGammaAdj=1.000
+fDecay=1.000
+fVideoEchoZoom=1.000
+fVideoEchoAlpha=0.000
+nVideoEchoOrientation=0
+nWaveMode=0
+bAdditiveWaves=0
+bWaveDots=0
+bWaveThick=0
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=0
+bTexWrap=0
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.000
+fWaveScale=1.000
+fWaveSmoothing=0.500
+fWaveParam=0.000
+fModWaveAlphaStart=0.750
+fModWaveAlphaEnd=0.950
+fWarpAnimSpeed=1.000
+fWarpScale=1.000
+fZoomExponent=1.00000
+fShader=0.000
+zoom=1.000
+rot=0.000
+cx=0.500
+cy=0.500
+dx=0.00000
+dy=0.00000
+warp=0.000
+sx=1.00000
+sy=1.00000
+wave_r=1.000
+wave_g=1.000
+wave_b=1.000
+wave_x=0.500
+wave_y=0.500
+ob_size=0.000
+ob_r=0.000
+ob_g=0.000
+ob_b=0.000
+ob_a=0.000
+ib_size=0.000
+ib_r=0.000
+ib_g=0.000
+ib_b=0.000
+ib_a=0.000
+nMotionVectorsX=12.000
+nMotionVectorsY=9.000
+mv_dx=0.000
+mv_dy=0.000
+mv_l=0.900
+mv_r=1.000
+mv_g=1.000
+mv_b=1.000
+mv_a=0.000
+b1n=0.000
+b2n=0.000
+b3n=0.000
+b1x=1.000
+b2x=1.000
+b3x=1.000
+b1ed=0.250
+wavecode_0_enabled=1
+wavecode_0_samples=128
+wavecode_0_sep=0
+wavecode_0_bSpectrum=0
+wavecode_0_bUseDots=0
+wavecode_0_bDrawThick=1
+wavecode_0_bAdditive=1
+wavecode_0_scaling=1.00000
+wavecode_0_smoothing=0.50000
+wavecode_0_r=1.000
+wavecode_0_g=1.000
+wavecode_0_b=1.000
+wavecode_0_a=1.000
+wave_0_per_point1=reg44 = reg44 + abs(value1) + abs(value2);
+wave_0_per_point2=reg45 = reg45 + 1;
+wave_0_per_point3=x = -1; y = -1; a = 0;
+shapecode_0_enabled=1
+shapecode_0_sides=6
+shapecode_0_additive=1
+shapecode_0_thickOutline=0
+shapecode_0_textured=0
+shapecode_0_num_inst=1024
+shapecode_0_x=0.500
+shapecode_0_y=0.500
+shapecode_0_rad=0.10000
+shapecode_0_ang=0.00000
+shapecode_0_tex_ang=0.00000
+shapecode_0_tex_zoom=1.00000
+shapecode_0_r=1.000
+shapecode_0_g=1.000
+shapecode_0_b=1.000
+shapecode_0_a=1.000
+shapecode_0_r2=1.000
+shapecode_0_g2=1.000
+shapecode_0_b2=1.000
+shapecode_0_a2=0.000
+shapecode_0_border_r=1.000
+shapecode_0_border_g=1.000
+shapecode_0_border_b=1.000
+shapecode_0_border_a=0.000
+shape_0_per_frame1=i = instance; b = 100000;
+shape_0_per_frame2=sdt = q5;
+shape_0_per_frame3=cx = 1*q1*0.5; cy = 1*q2*0.5; cvx = 1*q3*0.5; cvy = 1*q4*0.5;
+shape_0_per_frame4=loop(1 - equal(gmegabuf(b + 6144 + i), q11),
+shape_0_per_frame5=u = rand(10000)*0.0001;
+shape_0_per_frame6=aa = min(0.014 - 0.062*log(1 - u*0.985), 0.27);
+shape_0_per_frame7=fi = rand(6283)*0.001;
+shape_0_per_frame8=vc = 0.25*aa/sqrt(aa*aa + 0.001225);
+shape_0_per_frame9=lx = aa*cos(fi); ly = aa*sin(fi); lz = (rand(2001) - 1000)*0.000010;
+shape_0_per_frame10=lvx = -vc*sin(fi); lvy = vc*cos(fi);
+shape_0_per_frame11=gmegabuf(b + i) = cx + lx*1.00000 + ly*0.00000 + lz*(0.00000);
+shape_0_per_frame12=gmegabuf(b + 1024 + i) = cy + lx*0.00000 + ly*0.87758 + lz*(-0.47943);
+shape_0_per_frame13=gmegabuf(b + 2048 + i) = lx*0.00000 + ly*0.47943 + lz*(0.87758);
+shape_0_per_frame14=gmegabuf(b + 3072 + i) = cvx + lvx*1.00000 + lvy*0.00000;
+shape_0_per_frame15=gmegabuf(b + 4096 + i) = cvy + lvx*0.00000 + lvy*0.87758;
+shape_0_per_frame16=gmegabuf(b + 5120 + i) = lvx*0.00000 + lvy*0.47943;
+shape_0_per_frame17=gmegabuf(b + 6144 + i) = q11;
+shape_0_per_frame18=gmegabuf(b + 7168 + i) = aa;
+shape_0_per_frame19=gmegabuf(b + 8192 + i) = 0.35 + rand(1000)*0.00065);
+shape_0_per_frame20=px = gmegabuf(b + i); py = gmegabuf(b + 1024 + i); pz = gmegabuf(b + 2048 + i);
+shape_0_per_frame21=vx = gmegabuf(b + 3072 + i); vy = gmegabuf(b + 4096 + i); vz = gmegabuf(b + 5120 + i);
+shape_0_per_frame22=dx = px - cx; dy = py - cy;
+shape_0_per_frame23=f1 = -0.0625/(dx*dx + dy*dy + pz*pz + 0.001225);
+shape_0_per_frame24=ox = px + cx; oy = py + cy;
+shape_0_per_frame25=f2 = -0.0625/(ox*ox + oy*oy + pz*pz + 0.001225);
+shape_0_per_frame26=vx = vx + (dx*f1 + ox*f2)*sdt + 1*q15; vy = vy + (dy*f1 + oy*f2)*sdt + 1*q16; vz = vz + (pz*f1 + pz*f2)*sdt;
+shape_0_per_frame27=h = dx*(0.00000) + dy*(-0.47943) + pz*(0.87758);
+shape_0_per_frame28=gx = dx - h*(0.00000); gy = dy - h*(-0.47943); gz = pz - h*(0.87758);
+shape_0_per_frame29=rho = sqrt(gx*gx + gy*gy + gz*gz) + 0.0001;
+shape_0_per_frame30=vc = 0.25*rho/sqrt(rho*rho + 0.001225)/rho;
+shape_0_per_frame31=k = min(q6*sdt, 1);
+shape_0_per_frame32=vx = vx + (cvx + ((-0.47943)*gz - (0.87758)*gy)*vc - vx)*k;
+shape_0_per_frame33=vy = vy + (cvy + ((0.87758)*gx - (0.00000)*gz)*vc - vy)*k;
+shape_0_per_frame34=vz = vz + (((0.00000)*gy - (-0.47943)*gx)*vc - vz)*k;
+shape_0_per_frame35=back = (max(rho - 0.28, 0)/rho*2.5 )*k;
+shape_0_per_frame36=vx = vx - gx*back - (0.00000)*h*k*3; vy = vy - gy*back - (-0.47943)*h*k*3; vz = vz - gz*back - (0.87758)*h*k*3;
+shape_0_per_frame37=px = px + vx*sdt; py = py + vy*sdt; pz = pz + vz*sdt;
+shape_0_per_frame38=gmegabuf(b + i) = px; gmegabuf(b + 1024 + i) = py; gmegabuf(b + 2048 + i) = pz;
+shape_0_per_frame39=gmegabuf(b + 3072 + i) = vx; gmegabuf(b + 4096 + i) = vy; gmegabuf(b + 5120 + i) = vz;
+shape_0_per_frame40=sy = py*0.64 - pz*0.77;
+shape_0_per_frame41=sc = 1/(1 + (py*0.77 + pz*0.64)*0.22);
+shape_0_per_frame42=x = 0.5 + px*sc*q9*1.25; y = 0.5 + sy*sc*1.25;
+shape_0_per_frame43=t = min(gmegabuf(b + 7168 + i)/0.20, 1);
+shape_0_per_frame44=br = gmegabuf(b + 8192 + i);
+shape_0_per_frame45=rad = (0.0048 + 0.0050*br*br)*sc;
+shape_0_per_frame46=ang = 0;
+shape_0_per_frame47=lit = min(br*(0.50 + 0.28*q7 + 0.35*q8), 1);
+shape_0_per_frame48=r = min(1.00000 + (0.55000 - 1.00000)*t + 0.35*q8, 1); g = min(0.80000 + (0.72000 - 0.80000)*t + 0.30*q8, 1); b = min(0.50000 + (1.00000 - 0.50000)*t + 0.25*q8, 1);
+shape_0_per_frame49=a = lit;
+shape_0_per_frame50=r2 = r; g2 = g; b2 = b; a2 = 0;
+shape_0_per_frame51=border_a = 0;
+shapecode_1_enabled=1
+shapecode_1_sides=6
+shapecode_1_additive=1
+shapecode_1_thickOutline=0
+shapecode_1_textured=0
+shapecode_1_num_inst=1024
+shapecode_1_x=0.500
+shapecode_1_y=0.500
+shapecode_1_rad=0.10000
+shapecode_1_ang=0.00000
+shapecode_1_tex_ang=0.00000
+shapecode_1_tex_zoom=1.00000
+shapecode_1_r=1.000
+shapecode_1_g=1.000
+shapecode_1_b=1.000
+shapecode_1_a=1.000
+shapecode_1_r2=1.000
+shapecode_1_g2=1.000
+shapecode_1_b2=1.000
+shapecode_1_a2=0.000
+shapecode_1_border_r=1.000
+shapecode_1_border_g=1.000
+shapecode_1_border_b=1.000
+shapecode_1_border_a=0.000
+shape_1_per_frame1=i = instance; b = 110240;
+shape_1_per_frame2=sdt = q5;
+shape_1_per_frame3=cx = 1*q1*0.5; cy = 1*q2*0.5; cvx = 1*q3*0.5; cvy = 1*q4*0.5;
+shape_1_per_frame4=loop(1 - equal(gmegabuf(b + 6144 + i), q11),
+shape_1_per_frame5=u = rand(10000)*0.0001;
+shape_1_per_frame6=aa = min(0.014 - 0.062*log(1 - u*0.985), 0.27);
+shape_1_per_frame7=fi = rand(6283)*0.001;
+shape_1_per_frame8=vc = 0.25*aa/sqrt(aa*aa + 0.001225);
+shape_1_per_frame9=lx = aa*cos(fi); ly = aa*sin(fi); lz = (rand(2001) - 1000)*0.000010;
+shape_1_per_frame10=lvx = -vc*sin(fi); lvy = vc*cos(fi);
+shape_1_per_frame11=gmegabuf(b + i) = cx + lx*1.00000 + ly*0.00000 + lz*(0.00000);
+shape_1_per_frame12=gmegabuf(b + 1024 + i) = cy + lx*0.00000 + ly*0.87758 + lz*(-0.47943);
+shape_1_per_frame13=gmegabuf(b + 2048 + i) = lx*0.00000 + ly*0.47943 + lz*(0.87758);
+shape_1_per_frame14=gmegabuf(b + 3072 + i) = cvx + lvx*1.00000 + lvy*0.00000;
+shape_1_per_frame15=gmegabuf(b + 4096 + i) = cvy + lvx*0.00000 + lvy*0.87758;
+shape_1_per_frame16=gmegabuf(b + 5120 + i) = lvx*0.00000 + lvy*0.47943;
+shape_1_per_frame17=gmegabuf(b + 6144 + i) = q11;
+shape_1_per_frame18=gmegabuf(b + 7168 + i) = aa;
+shape_1_per_frame19=gmegabuf(b + 8192 + i) = 0.35 + rand(1000)*0.00065);
+shape_1_per_frame20=px = gmegabuf(b + i); py = gmegabuf(b + 1024 + i); pz = gmegabuf(b + 2048 + i);
+shape_1_per_frame21=vx = gmegabuf(b + 3072 + i); vy = gmegabuf(b + 4096 + i); vz = gmegabuf(b + 5120 + i);
+shape_1_per_frame22=dx = px - cx; dy = py - cy;
+shape_1_per_frame23=f1 = -0.0625/(dx*dx + dy*dy + pz*pz + 0.001225);
+shape_1_per_frame24=ox = px + cx; oy = py + cy;
+shape_1_per_frame25=f2 = -0.0625/(ox*ox + oy*oy + pz*pz + 0.001225);
+shape_1_per_frame26=vx = vx + (dx*f1 + ox*f2)*sdt + 1*q15; vy = vy + (dy*f1 + oy*f2)*sdt + 1*q16; vz = vz + (pz*f1 + pz*f2)*sdt;
+shape_1_per_frame27=h = dx*(0.00000) + dy*(-0.47943) + pz*(0.87758);
+shape_1_per_frame28=gx = dx - h*(0.00000); gy = dy - h*(-0.47943); gz = pz - h*(0.87758);
+shape_1_per_frame29=rho = sqrt(gx*gx + gy*gy + gz*gz) + 0.0001;
+shape_1_per_frame30=vc = 0.25*rho/sqrt(rho*rho + 0.001225)/rho;
+shape_1_per_frame31=k = min(q6*sdt, 1);
+shape_1_per_frame32=vx = vx + (cvx + ((-0.47943)*gz - (0.87758)*gy)*vc - vx)*k;
+shape_1_per_frame33=vy = vy + (cvy + ((0.87758)*gx - (0.00000)*gz)*vc - vy)*k;
+shape_1_per_frame34=vz = vz + (((0.00000)*gy - (-0.47943)*gx)*vc - vz)*k;
+shape_1_per_frame35=back = (max(rho - 0.28, 0)/rho*2.5 )*k;
+shape_1_per_frame36=vx = vx - gx*back - (0.00000)*h*k*3; vy = vy - gy*back - (-0.47943)*h*k*3; vz = vz - gz*back - (0.87758)*h*k*3;
+shape_1_per_frame37=px = px + vx*sdt; py = py + vy*sdt; pz = pz + vz*sdt;
+shape_1_per_frame38=gmegabuf(b + i) = px; gmegabuf(b + 1024 + i) = py; gmegabuf(b + 2048 + i) = pz;
+shape_1_per_frame39=gmegabuf(b + 3072 + i) = vx; gmegabuf(b + 4096 + i) = vy; gmegabuf(b + 5120 + i) = vz;
+shape_1_per_frame40=sy = py*0.64 - pz*0.77;
+shape_1_per_frame41=sc = 1/(1 + (py*0.77 + pz*0.64)*0.22);
+shape_1_per_frame42=x = 0.5 + px*sc*q9*1.25; y = 0.5 + sy*sc*1.25;
+shape_1_per_frame43=t = min(gmegabuf(b + 7168 + i)/0.20, 1);
+shape_1_per_frame44=br = gmegabuf(b + 8192 + i);
+shape_1_per_frame45=rad = (0.0048 + 0.0050*br*br)*sc;
+shape_1_per_frame46=ang = 0;
+shape_1_per_frame47=lit = min(br*(0.50 + 0.28*q7 + 0.35*q8), 1);
+shape_1_per_frame48=r = min(1.00000 + (0.55000 - 1.00000)*t + 0.35*q8, 1); g = min(0.80000 + (0.72000 - 0.80000)*t + 0.30*q8, 1); b = min(0.50000 + (1.00000 - 0.50000)*t + 0.25*q8, 1);
+shape_1_per_frame49=a = lit;
+shape_1_per_frame50=r2 = r; g2 = g; b2 = b; a2 = 0;
+shape_1_per_frame51=border_a = 0;
+shapecode_2_enabled=1
+shapecode_2_sides=6
+shapecode_2_additive=1
+shapecode_2_thickOutline=0
+shapecode_2_textured=0
+shapecode_2_num_inst=1024
+shapecode_2_x=0.500
+shapecode_2_y=0.500
+shapecode_2_rad=0.10000
+shapecode_2_ang=0.00000
+shapecode_2_tex_ang=0.00000
+shapecode_2_tex_zoom=1.00000
+shapecode_2_r=1.000
+shapecode_2_g=1.000
+shapecode_2_b=1.000
+shapecode_2_a=1.000
+shapecode_2_r2=1.000
+shapecode_2_g2=1.000
+shapecode_2_b2=1.000
+shapecode_2_a2=0.000
+shapecode_2_border_r=1.000
+shapecode_2_border_g=1.000
+shapecode_2_border_b=1.000
+shapecode_2_border_a=0.000
+shape_2_per_frame1=i = instance; b = 120480;
+shape_2_per_frame2=sdt = q5;
+shape_2_per_frame3=cx = -1*q1*0.5; cy = -1*q2*0.5; cvx = -1*q3*0.5; cvy = -1*q4*0.5;
+shape_2_per_frame4=loop(1 - equal(gmegabuf(b + 6144 + i), q11),
+shape_2_per_frame5=u = rand(10000)*0.0001;
+shape_2_per_frame6=aa = min(0.014 - 0.062*log(1 - u*0.985), 0.27);
+shape_2_per_frame7=fi = rand(6283)*0.001;
+shape_2_per_frame8=vc = 0.25*aa/sqrt(aa*aa + 0.001225);
+shape_2_per_frame9=lx = aa*cos(fi); ly = aa*sin(fi); lz = (rand(2001) - 1000)*0.000010;
+shape_2_per_frame10=lvx = -vc*sin(fi); lvy = vc*cos(fi);
+shape_2_per_frame11=gmegabuf(b + i) = cx + lx*0.73169 + ly*0.00000 + lz*(0.68164);
+shape_2_per_frame12=gmegabuf(b + 1024 + i) = cy + lx*0.00000 + ly*1.00000 + lz*(0.00000);
+shape_2_per_frame13=gmegabuf(b + 2048 + i) = lx*-0.68164 + ly*0.00000 + lz*(0.73169);
+shape_2_per_frame14=gmegabuf(b + 3072 + i) = cvx + lvx*0.73169 + lvy*0.00000;
+shape_2_per_frame15=gmegabuf(b + 4096 + i) = cvy + lvx*0.00000 + lvy*1.00000;
+shape_2_per_frame16=gmegabuf(b + 5120 + i) = lvx*-0.68164 + lvy*0.00000;
+shape_2_per_frame17=gmegabuf(b + 6144 + i) = q11;
+shape_2_per_frame18=gmegabuf(b + 7168 + i) = aa;
+shape_2_per_frame19=gmegabuf(b + 8192 + i) = 0.35 + rand(1000)*0.00065);
+shape_2_per_frame20=px = gmegabuf(b + i); py = gmegabuf(b + 1024 + i); pz = gmegabuf(b + 2048 + i);
+shape_2_per_frame21=vx = gmegabuf(b + 3072 + i); vy = gmegabuf(b + 4096 + i); vz = gmegabuf(b + 5120 + i);
+shape_2_per_frame22=dx = px - cx; dy = py - cy;
+shape_2_per_frame23=f1 = -0.0625/(dx*dx + dy*dy + pz*pz + 0.001225);
+shape_2_per_frame24=ox = px + cx; oy = py + cy;
+shape_2_per_frame25=f2 = -0.0625/(ox*ox + oy*oy + pz*pz + 0.001225);
+shape_2_per_frame26=vx = vx + (dx*f1 + ox*f2)*sdt + -1*q15; vy = vy + (dy*f1 + oy*f2)*sdt + -1*q16; vz = vz + (pz*f1 + pz*f2)*sdt;
+shape_2_per_frame27=h = dx*(0.68164) + dy*(0.00000) + pz*(0.73169);
+shape_2_per_frame28=gx = dx - h*(0.68164); gy = dy - h*(0.00000); gz = pz - h*(0.73169);
+shape_2_per_frame29=rho = sqrt(gx*gx + gy*gy + gz*gz) + 0.0001;
+shape_2_per_frame30=vc = 0.25*rho/sqrt(rho*rho + 0.001225)/rho;
+shape_2_per_frame31=k = min(q6*sdt, 1);
+shape_2_per_frame32=vx = vx + (cvx + ((0.00000)*gz - (0.73169)*gy)*vc - vx)*k;
+shape_2_per_frame33=vy = vy + (cvy + ((0.73169)*gx - (0.68164)*gz)*vc - vy)*k;
+shape_2_per_frame34=vz = vz + (((0.68164)*gy - (0.00000)*gx)*vc - vz)*k;
+shape_2_per_frame35=back = (max(rho - 0.28, 0)/rho*2.5 )*k;
+shape_2_per_frame36=vx = vx - gx*back - (0.68164)*h*k*3; vy = vy - gy*back - (0.00000)*h*k*3; vz = vz - gz*back - (0.73169)*h*k*3;
+shape_2_per_frame37=px = px + vx*sdt; py = py + vy*sdt; pz = pz + vz*sdt;
+shape_2_per_frame38=gmegabuf(b + i) = px; gmegabuf(b + 1024 + i) = py; gmegabuf(b + 2048 + i) = pz;
+shape_2_per_frame39=gmegabuf(b + 3072 + i) = vx; gmegabuf(b + 4096 + i) = vy; gmegabuf(b + 5120 + i) = vz;
+shape_2_per_frame40=sy = py*0.64 - pz*0.77;
+shape_2_per_frame41=sc = 1/(1 + (py*0.77 + pz*0.64)*0.22);
+shape_2_per_frame42=x = 0.5 + px*sc*q9*1.25; y = 0.5 + sy*sc*1.25;
+shape_2_per_frame43=t = min(gmegabuf(b + 7168 + i)/0.20, 1);
+shape_2_per_frame44=br = gmegabuf(b + 8192 + i);
+shape_2_per_frame45=rad = (0.0048 + 0.0050*br*br)*sc;
+shape_2_per_frame46=ang = 0;
+shape_2_per_frame47=lit = min(br*(0.50 + 0.28*q7 + 0.35*q8), 1);
+shape_2_per_frame48=r = min(1.00000 + (0.42000 - 1.00000)*t + 0.35*q8, 1); g = min(0.88000 + (0.95000 - 0.88000)*t + 0.30*q8, 1); b = min(0.66000 + (0.80000 - 0.66000)*t + 0.25*q8, 1);
+shape_2_per_frame49=a = lit;
+shape_2_per_frame50=r2 = r; g2 = g; b2 = b; a2 = 0;
+shape_2_per_frame51=border_a = 0;
+shapecode_3_enabled=1
+shapecode_3_sides=6
+shapecode_3_additive=1
+shapecode_3_thickOutline=0
+shapecode_3_textured=0
+shapecode_3_num_inst=1024
+shapecode_3_x=0.500
+shapecode_3_y=0.500
+shapecode_3_rad=0.10000
+shapecode_3_ang=0.00000
+shapecode_3_tex_ang=0.00000
+shapecode_3_tex_zoom=1.00000
+shapecode_3_r=1.000
+shapecode_3_g=1.000
+shapecode_3_b=1.000
+shapecode_3_a=1.000
+shapecode_3_r2=1.000
+shapecode_3_g2=1.000
+shapecode_3_b2=1.000
+shapecode_3_a2=0.000
+shapecode_3_border_r=1.000
+shapecode_3_border_g=1.000
+shapecode_3_border_b=1.000
+shapecode_3_border_a=0.000
+shape_3_per_frame1=i = instance; b = 130720;
+shape_3_per_frame2=sdt = q5;
+shape_3_per_frame3=cx = -1*q1*0.5; cy = -1*q2*0.5; cvx = -1*q3*0.5; cvy = -1*q4*0.5;
+shape_3_per_frame4=loop(1 - equal(gmegabuf(b + 6144 + i), q11),
+shape_3_per_frame5=u = rand(10000)*0.0001;
+shape_3_per_frame6=aa = min(0.014 - 0.062*log(1 - u*0.985), 0.27);
+shape_3_per_frame7=fi = rand(6283)*0.001;
+shape_3_per_frame8=vc = 0.25*aa/sqrt(aa*aa + 0.001225);
+shape_3_per_frame9=lx = aa*cos(fi); ly = aa*sin(fi); lz = (rand(2001) - 1000)*0.000010;
+shape_3_per_frame10=lvx = -vc*sin(fi); lvy = vc*cos(fi);
+shape_3_per_frame11=gmegabuf(b + i) = cx + lx*0.73169 + ly*0.00000 + lz*(0.68164);
+shape_3_per_frame12=gmegabuf(b + 1024 + i) = cy + lx*0.00000 + ly*1.00000 + lz*(0.00000);
+shape_3_per_frame13=gmegabuf(b + 2048 + i) = lx*-0.68164 + ly*0.00000 + lz*(0.73169);
+shape_3_per_frame14=gmegabuf(b + 3072 + i) = cvx + lvx*0.73169 + lvy*0.00000;
+shape_3_per_frame15=gmegabuf(b + 4096 + i) = cvy + lvx*0.00000 + lvy*1.00000;
+shape_3_per_frame16=gmegabuf(b + 5120 + i) = lvx*-0.68164 + lvy*0.00000;
+shape_3_per_frame17=gmegabuf(b + 6144 + i) = q11;
+shape_3_per_frame18=gmegabuf(b + 7168 + i) = aa;
+shape_3_per_frame19=gmegabuf(b + 8192 + i) = 0.35 + rand(1000)*0.00065);
+shape_3_per_frame20=px = gmegabuf(b + i); py = gmegabuf(b + 1024 + i); pz = gmegabuf(b + 2048 + i);
+shape_3_per_frame21=vx = gmegabuf(b + 3072 + i); vy = gmegabuf(b + 4096 + i); vz = gmegabuf(b + 5120 + i);
+shape_3_per_frame22=dx = px - cx; dy = py - cy;
+shape_3_per_frame23=f1 = -0.0625/(dx*dx + dy*dy + pz*pz + 0.001225);
+shape_3_per_frame24=ox = px + cx; oy = py + cy;
+shape_3_per_frame25=f2 = -0.0625/(ox*ox + oy*oy + pz*pz + 0.001225);
+shape_3_per_frame26=vx = vx + (dx*f1 + ox*f2)*sdt + -1*q15; vy = vy + (dy*f1 + oy*f2)*sdt + -1*q16; vz = vz + (pz*f1 + pz*f2)*sdt;
+shape_3_per_frame27=h = dx*(0.68164) + dy*(0.00000) + pz*(0.73169);
+shape_3_per_frame28=gx = dx - h*(0.68164); gy = dy - h*(0.00000); gz = pz - h*(0.73169);
+shape_3_per_frame29=rho = sqrt(gx*gx + gy*gy + gz*gz) + 0.0001;
+shape_3_per_frame30=vc = 0.25*rho/sqrt(rho*rho + 0.001225)/rho;
+shape_3_per_frame31=k = min(q6*sdt, 1);
+shape_3_per_frame32=vx = vx + (cvx + ((0.00000)*gz - (0.73169)*gy)*vc - vx)*k;
+shape_3_per_frame33=vy = vy + (cvy + ((0.73169)*gx - (0.68164)*gz)*vc - vy)*k;
+shape_3_per_frame34=vz = vz + (((0.68164)*gy - (0.00000)*gx)*vc - vz)*k;
+shape_3_per_frame35=back = (max(rho - 0.28, 0)/rho*2.5 )*k;
+shape_3_per_frame36=vx = vx - gx*back - (0.68164)*h*k*3; vy = vy - gy*back - (0.00000)*h*k*3; vz = vz - gz*back - (0.73169)*h*k*3;
+shape_3_per_frame37=px = px + vx*sdt; py = py + vy*sdt; pz = pz + vz*sdt;
+shape_3_per_frame38=gmegabuf(b + i) = px; gmegabuf(b + 1024 + i) = py; gmegabuf(b + 2048 + i) = pz;
+shape_3_per_frame39=gmegabuf(b + 3072 + i) = vx; gmegabuf(b + 4096 + i) = vy; gmegabuf(b + 5120 + i) = vz;
+shape_3_per_frame40=sy = py*0.64 - pz*0.77;
+shape_3_per_frame41=sc = 1/(1 + (py*0.77 + pz*0.64)*0.22);
+shape_3_per_frame42=x = 0.5 + px*sc*q9*1.25; y = 0.5 + sy*sc*1.25;
+shape_3_per_frame43=t = min(gmegabuf(b + 7168 + i)/0.20, 1);
+shape_3_per_frame44=br = gmegabuf(b + 8192 + i);
+shape_3_per_frame45=rad = (0.0048 + 0.0050*br*br)*sc;
+shape_3_per_frame46=ang = 0;
+shape_3_per_frame47=lit = min(br*(0.50 + 0.28*q7 + 0.35*q8), 1);
+shape_3_per_frame48=r = min(1.00000 + (0.42000 - 1.00000)*t + 0.35*q8, 1); g = min(0.88000 + (0.95000 - 0.88000)*t + 0.30*q8, 1); b = min(0.66000 + (0.80000 - 0.66000)*t + 0.25*q8, 1);
+shape_3_per_frame49=a = lit;
+shape_3_per_frame50=r2 = r; g2 = g; b2 = b; a2 = 0;
+shape_3_per_frame51=border_a = 0;
+per_frame_init_1=mark = 0.004; vols = 0; vsm = 0; pres = 0; since = 1; sinceb = 1; hps = 0; vib = 0; live = 0;
+per_frame_init_2=rx = 0.90; ry = 0; rvx = 0; rvy = 0.354;
+per_frame_init_3=pulse = 0; shove = 0; clock = 0;
+per_frame_1=dt = 1/max(fps, 15);
+per_frame_2=clock = clock + dt; clock = if(above(clock, 6283.18), clock - 6283.18, clock);
+per_frame_3=vol = reg44/max(reg45, 1);
+per_frame_4=reg44 = 0; reg45 = 0;
+per_frame_5=vols = vols + (vol - vols)*0.03;
+per_frame_6=vsm = vsm + (vol - vsm)*0.08;
+per_frame_7=mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+per_frame_8=lvl = min(vsm/mark, 1.2);
+per_frame_9=sound = above(lvl, 0.02);
+per_frame_10=pres = pres + (sound - pres)*min(dt*2.5, 1);
+per_frame_11=hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+per_frame_12=since = since + dt;
+per_frame_13=beat = above(hit, 1)*above(since, 0.25)*above(lvl, 0.05);
+per_frame_14=since = if(beat, 0, since);
+per_frame_15=hps = hps + (beat/dt - hps)*min(dt/3, 1);
+per_frame_16=vw = min(max((hps - 0.6)/2.0, 0), 1)*pres;
+per_frame_17=vib = vib + (vw - vib)*min(dt/if(above(vw, vib), 2, 4), 1);
+per_frame_18=lw = min(lvl, 1)*pres*(0.30 + 0.70*vib);
+per_frame_19=live = live + (lw - live)*min(dt/if(above(lw, live), 2.0, 3.5), 1);
+per_frame_20=sinceb = sinceb + dt;
+per_frame_21=bhit = above(bass, 1.22)*above(sinceb, 0.28)*above(lvl, 0.05);
+per_frame_22=sinceb = if(bhit, 0, sinceb);
+per_frame_23=pulse = max(pulse*pow(0.5, dt/0.12), bhit);
+per_frame_24=shove = shove*pow(0.5, dt/0.20);
+per_frame_25=sdt = min(dt*(0.25 + 1.5*live), 0.04);
+per_frame_26=r2 = rx*rx + ry*ry;
+per_frame_27=r = sqrt(r2) + 0.0001;
+per_frame_28=pull = -0.125/(r2 + 0.0064);
+per_frame_29=rvx = rvx + rx*pull*sdt; rvy = rvy + ry*pull*sdt;
+per_frame_30=gvx = rvx; gvy = rvy;
+per_frame_31=turn = rx*rvy - ry*rvx;
+per_frame_32=want = 0.32 - 0.27*min(live*1.6, 1);
+per_frame_33=give = (want - turn)*min(sdt*0.45, 1)/max(r2, 0.01);
+per_frame_34=rvx = rvx - ry*give; rvy = rvy + rx*give;
+per_frame_35=vr = (rx*rvx + ry*rvy)/r;
+per_frame_36=push = bhit*above(r, 0.38)*below(vr, 0.06)*above(vr, -0.60)*(0.10 + 0.12*min(max(bass - 1.2, 0), 1));
+per_frame_37=rvx = rvx - rx/r*push; rvy = rvy - ry/r*push;
+per_frame_38=fling = bhit*below(r, 0.38)*above(vr, -0.15)*below(vr, 0.30)*(0.26 + 0.20*min(live*1.6, 1));
+per_frame_39=rvx = rvx + rx/r*fling; rvy = rvy + ry/r*fling;
+per_frame_40=shove = max(shove, above(push + fling, 0));
+per_frame_41=ex = rx; ey = ry*3.2;
+per_frame_42=el = sqrt(ex*ex + ey*ey) + 0.0001;
+per_frame_43=vo = (ex*rvx + ey*rvy)/el;
+per_frame_44=brake = above(sqrt(rx*rx + ry*ry*3.2), 1.10)*above(vo, 0)*min(sdt*6, 1)*vo;
+per_frame_45=rvx = rvx - ex/el*brake; rvy = rvy - ey/el*brake;
+per_frame_46=slow = 1 - sdt*0.05;
+per_frame_47=rvx = rvx*slow; rvy = rvy*slow;
+per_frame_48=sp = sqrt(rvx*rvx + rvy*rvy);
+per_frame_49=cap = min(1, 0.95/max(sp, 0.0001));
+per_frame_50=rvx = rvx*cap; rvy = rvy*cap;
+per_frame_51=q15 = (rvx - gvx)*0.5; q16 = (rvy - gvy)*0.5;
+per_frame_52=rx = rx + rvx*sdt; ry = ry + rvy*sdt;
+per_frame_53=q1 = rx; q2 = ry; q3 = rvx; q4 = rvy; q5 = sdt;
+per_frame_54=q6 = 0.03 + 0.55*(1 - min(live*1.8, 1));
+per_frame_55=q7 = pulse; q8 = exp(-r/0.22);
+per_frame_56=q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
+per_frame_57=q11 = 1; q12 = shove; q13 = live; q14 = clock;
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    // A short afterglow, so that moving stars leave a trace.
+warp_4=`    ret = max(tex2D(sampler_main, uv).xyz*0.60 - 0.003, 0.0);
+warp_5=`}
+comp_1=`float hash21(float2 p)
+comp_2=`{
+comp_3=`    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
+comp_4=`    q += dot(q, q.yzx + 33.33);
+comp_5=`    return frac((q.x + q.y)*q.z);
+comp_6=`}
+comp_7=`
+comp_8=`// Where a core is seen in the picture.
+comp_9=`float2 seen(float2 p)
+comp_10=`{
+comp_11=`    float sc = 1.0/(1.0 + p.y*0.77*0.22);
+comp_12=`    return float2(p.x, p.y*0.64)*sc*1.25;
+comp_13=`}
+comp_14=`
+comp_15=`shader_body
+comp_16=`{
+comp_17=`    float2 c = float2((uv.x - 0.5)/q9, uv.y - 0.5);
+comp_18=`    c.y = -c.y;
+comp_19=`    float3 stars = tex2D(sampler_main, uv).xyz;
+comp_20=`    float3 col = stars*1.1 + GetBlur1(uv)*0.55 + GetBlur2(uv)*(0.45 + 0.6*q8) + GetBlur3(uv)*0.45;
+comp_21=`
+comp_22=`    // The far sky: a few faint fixed stars.
+comp_23=`    float2 cell = floor(uv*float2(260.0, 260.0*q9));
+comp_24=`    float far = step(0.9965, hash21(cell));
+comp_25=`    col += float3(0.55, 0.60, 0.75)*far*(0.25 + 0.5*hash21(cell + 7.0));
+comp_26=`
+comp_27=`    // The two cores: a warm bulge of old stars each.
+comp_28=`    float2 ca = seen(float2(q1, q2)*0.5);
+comp_29=`    float2 cb = seen(float2(q1, q2)*-0.5);
+comp_30=`    float da = length(c - ca);
+comp_31=`    float db = length(c - cb);
+comp_32=`    float swell = 1.0 + 0.35*q7 + 0.9*q8;
+comp_33=`    col += float3(1.00, 0.80, 0.50)*(exp(-da*da/0.0009)*0.55 + exp(-da/0.06)*0.14)*swell;
+comp_34=`    col += float3(1.00, 0.88, 0.66)*(exp(-db*db/0.0009)*0.55 + exp(-db/0.06)*0.14)*swell;
+comp_35=`    // The shove of a bass hit: both cores flare.
+comp_36=`    col += float3(0.8, 0.85, 1.0)*q12*(exp(-da/0.035) + exp(-db/0.035))*0.5;
+comp_37=`
+comp_38=`    col = col/(1.0 + 0.55*col);
+comp_39=`    float2 vg = uv - 0.5;
+comp_40=`    col *= 1.0 - 0.6*dot(vg, vg);
+comp_41=`    ret = col;
+comp_42=`}
