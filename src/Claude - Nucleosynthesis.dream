@@ -12,6 +12,8 @@
 //   (9000+n) seconds since it was thrown out of a larger nucleus (it cannot fuse again at once)
 // Pairs being drawn together (up to 24): (9500+p), (9600+p) the two slots, (9700+p) for how long.
 // Flashes (8): (9800+f) (9810+f) place, (9820+f) age, (9830+f) size.
+// Ripples (16): (46000+r) (46020+r) centre, (46040+r) age, (46060+r) colour (0 to 1 round the
+//   colour wheel), (46080+r) strength.
 // Neutrinos (16): (9900+k) (9920+k) where it started, (9940+k) (9960+k) its direction, (9980+k) age.
 // What is drawn: particle d (0 to 223) at (20000+d), (21000+d), kind (22000+d: 1 proton, 0 neutron),
 //   shade (23000+d), glow (24000+d). Electron e belongs to nucleus (30000+e), or to none (-1), and is
@@ -44,7 +46,8 @@ loop(224,
   gmegabuf(44000 + n) = rand(6283)*0.001; gmegabuf(9000 + n) = 9;
   n = n + 1);
 n = 0; loop(8, gmegabuf(9820 + n) = 9; n = n + 1);
-n = 0; loop(16, gmegabuf(9980 + n) = 9; n = n + 1);
+n = 0; loop(16, gmegabuf(9980 + n) = 9; gmegabuf(46040 + n) = 9; n = n + 1);
+rs = 0;
 
 [per_frame]
 dt = 1/max(fps, 15);
@@ -88,7 +91,7 @@ kick = kick*pow(0.5, dt/0.12);
 
 // Ages of flashes and neutrinos.
 n = 0; loop(8, gmegabuf(9820 + n) = gmegabuf(9820 + n) + dt; n = n + 1);
-n = 0; loop(16, gmegabuf(9980 + n) = gmegabuf(9980 + n) + dt; n = n + 1);
+n = 0; loop(16, gmegabuf(9980 + n) = gmegabuf(9980 + n) + dt; gmegabuf(46040 + n) = gmegabuf(46040 + n) + dt; n = n + 1);
 
 // While collapsing, two nuclei a frame burst into their separate particles, every one a proton.
 budget = 2; n = 0;
@@ -196,6 +199,13 @@ loop(np,
     gmegabuf(9800 + fs) = fx; gmegabuf(9810 + fs) = fy; gmegabuf(9820 + fs) = 0; gmegabuf(9830 + fs) = 0.022 + 0.011*sqrt(sum);
     fs = if(above(fs, 6.5), 0, fs + 1);
     kick = 1;
+    // The ripple: a ring of energy that spreads from the fusion like a drop in water, coloured
+    // by what was made (blue-green for the lightest, through yellow and red to violet for the
+    // heaviest) and stronger for a heavier one.
+    hue = 0.55 - 0.72*min(log(sum)/4.025, 1) + (rand(161) - 80)*0.001;
+    gmegabuf(46000 + rs) = fx; gmegabuf(46020 + rs) = fy; gmegabuf(46040 + rs) = 0;
+    gmegabuf(46060 + rs) = if(below(hue, 0), hue + 1, hue); gmegabuf(46080 + rs) = min(0.45 + 0.16*sqrt(sum), 1.5);
+    rs = if(above(rs, 14.5), 0, rs + 1);
     // A proton has turned into a neutron: a neutrino leaves.
     turned = equal(sum, 2) + equal(sum, 4)*min(equal(ai, 3) + equal(aj, 3), 1);
     loop(turned,
@@ -225,7 +235,17 @@ loop(224,
     knock = beat*(0.05 + 0.25*temp)/sqrt(sqrt(an))*0.001;
     vx = gmegabuf(3000 + n)*slowing + (rand(2001) - 1000)*(jolt + knock);
     vy = gmegabuf(4000 + n)*slowing + (rand(2001) - 1000)*(jolt + knock);
-    px = gmegabuf(1000 + n) + vx*dt; py = gmegabuf(2000 + n) + vy*dt;
+    // Each ripple pushes outward whatever its ring is passing over, lighter things more.
+    cx = gmegabuf(1000 + n); cy = gmegabuf(2000 + n); w = 0;
+    loop(16,
+      ra = gmegabuf(46040 + w);
+      ddx = cx - gmegabuf(46000 + w); ddy = cy - gmegabuf(46020 + w);
+      dd = sqrt(ddx*ddx + ddy*ddy) + 0.0001;
+      on = below(ra, 1.5)*below(abs(dd - (0.03 + ra*0.42)), 0.045)*above(dd, 0.02);
+      shove = on*gmegabuf(46080 + w)*(1 - ra/1.5)*dt*3.2/(dd*sqrt(sqrt(an)));
+      vx = vx + ddx*shove; vy = vy + ddy*shove;
+      w = w + 1);
+    px = cx + vx*dt; py = cy + vy*dt;
     size = 0.016 + 0.0130*sqrt(an);
     vx = if(above(abs(px), hw - size), -abs(vx)*sign(px), vx);
     vy = if(above(abs(py), 0.5 - size), -abs(vy)*sign(py), vy);
@@ -320,20 +340,29 @@ r2 = 0.10; g2 = 0.35; b2 = 1.0; a2 = 0;
 border_a = 0;
 
 [shape2]
-sides=24
+sides=48
 additive=1
-num_inst=8
+num_inst=24
 
 [shape2_per_frame]
-// The flash of one fusion (or of one nucleus bursting).
+// Instances 0 to 7: the flash of one fusion (or of one nucleus bursting).
+// Instances 8 to 23: the ripples, each a ring that widens and fades, clear in the middle.
 f = instance;
-age = gmegabuf(9820 + f);
-x = 0.5 + gmegabuf(9800 + f)*q9; y = 0.5 + gmegabuf(9810 + f);
-rad = gmegabuf(9830 + f)*(1.2 + age*7);
+isr = above(f, 7.5);
+w = max(f - 8, 0);
+age = if(isr, gmegabuf(46040 + w), gmegabuf(9820 + min(f, 7)));
+x = 0.5 + if(isr, gmegabuf(46000 + w), gmegabuf(9800 + min(f, 7)))*q9;
+y = 0.5 + if(isr, gmegabuf(46020 + w), gmegabuf(9810 + min(f, 7)));
+h6 = gmegabuf(46060 + w)*6;
+hr = min(max(abs(h6 - 3) - 1, 0), 1); hg = min(max(2 - abs(h6 - 2), 0), 1); hb = min(max(2 - abs(h6 - 4), 0), 1);
+fade = max(1 - age/1.5, 0); fade = fade*sqrt(fade)*gmegabuf(46080 + w)*below(age, 1.5);
+rad = if(isr, (0.03 + age*0.42)/0.55, gmegabuf(9830 + min(f, 7))*(1.2 + age*7));
 ang = 0;
-r = 1; g = 0.96; b = 0.80; a = min(exp(-age/0.09)*1.0, 1)*below(age, 1);
-r2 = 1.0; g2 = 0.55; b2 = 0.20; a2 = 0;
-border_a = 0;
+r = if(isr, hr, 1); g = if(isr, hg, 0.96); b = if(isr, hb, 0.80);
+a = if(isr, 0, min(exp(-age/0.09), 1)*below(age, 1));
+r2 = if(isr, min(hr + 0.15, 1), 1.0); g2 = if(isr, min(hg + 0.15, 1), 0.55); b2 = if(isr, min(hb + 0.15, 1), 0.20);
+a2 = if(isr, min(fade*0.13, 1), 0);
+border_r = r2; border_g = g2; border_b = b2; border_a = if(isr, min(fade*0.9, 1), 0);
 
 [shape3]
 sides=6

@@ -106,6 +106,16 @@ Not true, and why:
   - Measured on the steady test after this change: helium by 8 s, silicon (28) by 30 s, with
     about 26 nuclei of mixed sizes alive at 39 s where before there were 16 that never changed.
 
+- **2026-12-27, every fusion sends out a ripple** (by Claude, after the user said: "Let's have
+  each fusion of atoms create a colorful ripple of energy emanating from them. We have a birst
+  of light but this doesn't portray how much this affects other things. A ripple of energy can
+  push other atoms together or just be a light, like a drop in water broadcast from the
+  center."). Each fusion now sends out a ring that widens for a second and a half and fades,
+  clear in the middle. Its colour says what was made: blue-green for the lightest, through
+  yellow and red to violet for the heaviest. It is not only light: whatever the ring passes
+  over is pushed outward, lighter things more, so atoms are driven into one another. Up to 16
+  ripples at once. **Intent:** a fusion is felt by everything round it.
+
 ## Open questions
 
 - Claude saw stills only, on a test of steady drums, nine seconds of silence, then drums again.
