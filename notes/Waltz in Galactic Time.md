@@ -37,10 +37,10 @@ music comes first):
 - **The dance never ends.** Real colliding galaxies lose energy at each pass and merge into
   one within a few passes. Here the pair is kept apart and brought back for as long as the
   music plays.
-- **Sound moves galaxies.** Bass pushes the pair apart and high sounds pull it together. A
-  whole galaxy is moved, stars and all.
-- **Scattered stars are brought home.** A gentle pull returns each star toward a round orbit
-  in its own galaxy's disc, stronger when the music is calm. Real scattered stars mostly stay
+- **Sound moves galaxies.** Music draws the pair together, high sounds most, and bass throws
+  it apart after a collision. A whole galaxy is moved, stars and all.
+- **Scattered stars are brought home.** A pull returns each star toward a round orbit in its
+  own galaxy's disc, when the two are apart or the music is calm. Real scattered stars mostly stay
   scattered.
 - **Stars do not pull on stars**, so the discs cannot make spiral arms by themselves, and the
   cores are not slowed by the stars they plough through.
@@ -58,18 +58,19 @@ music comes first):
 
 ## How the music drives it
 
-(As changed on 2026-12-28 at the user's direction; see CHANGES.)
+(As it stands after the second change of 2026-12-28; see CHANGES.)
 
-- **Left alone**, the two circle each other far apart: their natural state.
-- **Bass throws them apart.** More bass lets them circle wider, and each bass hit is a shove
-  outward (the cores flare warm).
-- **High sounds draw them together.** More treble brings the circle in, down to each other's
-  arms, and each high hit is a tug inward (the cores flare blue).
-- They always circle, so they come in and go out along a spiral, round each other, and do
-  not pass straight through and swap sides.
+- **While music plays the pair always winds inward**, circling, until the two fall together.
+  More high sound makes it faster, and each high hit takes a bite out of the distance (the
+  cores flare blue).
+- **They collide**: pass through each other's arms, throwing out tails and a bridge of stars.
+- **Bass throws them apart**, once they have been together for a second (the cores flare
+  warm). Harder bass throws them farther. A bass hit while they are still far apart is only a
+  nudge.
+- **Apart, the galaxies re-form**: scattered stars are drawn home, so the next collision
+  meets two whole discs. Then they wind in again.
 - **Liveliness** (loudness times separate hits a second) sets how fast galactic time runs.
-  Calm music also draws scattered stars home, so the discs heal.
-- With no sound: two quiet discs circling slowly, far apart.
+- With no sound they drift back to far apart, their natural state, and circle slowly.
 
 ## CHANGES
 
@@ -105,6 +106,18 @@ music comes first):
   - Found while building: a custom wave's up-and-down distances are stretched by the window's
     width over its height (a shape's are not). Until that was undone each galaxy had a ghost
     twin above or below it.
+
+- **2026-12-28, they collide** (by Claude, after the user said: "the separation force is too
+  strong, they never collide. It's like they're orbiting a central point and nothing brings
+  them together into a collision."). The fault was Claude's reading of the user's rule: the
+  distance was set by the balance of bass and treble at each moment and the pair held a steady
+  circle at it, so in bass-heavy music they stayed wide. Now the distance is a thing the
+  sound pushes about: it shrinks all the time music plays (faster with high sound), so a
+  collision always comes; and bass throws them apart only after they have met. Stars are now
+  also drawn home whenever the two are apart, not only in calm music; without that the discs
+  were worn to a haze after three or four collisions. On the steady test they collide about
+  every six seconds. **Intent** unchanged: the user's, bass apart and highs together, far
+  apart being the natural state.
 
 ## Open questions
 

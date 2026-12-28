@@ -38,7 +38,7 @@ warp=0.000
 [per_frame_init]
 mark = 0.004; vols = 0; vsm = 0; pres = 0; since = 1; sinceb = 1; hps = 0; vib = 0; live = 0;
 rx = 0.90; ry = 0; rvx = 0; rvy = 0.354;
-pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1;
+pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1; apart = 0.95; tnear = 0;
 
 [per_frame]
 dt = 1/max(fps, 15);
@@ -90,20 +90,30 @@ rvx = rvx + rx*pull*sdt; rvy = rvy + ry*pull*sdt;
 // Everything from here to the end of this part is not gravity. Whatever it does to a core is
 // done to that core's stars as well (q15, q16), so that a galaxy is moved whole.
 gvx = rvx; gvy = rvy;
-// How far apart they are let to circle. Left alone they keep their distance (their natural
-// state). Bass throws them wider; high sounds draw them in, down to each other's arms.
-apart = 0.95 + pres*(0.62 + 0.60*(bl - tl) - 0.95);
-apart = min(max(apart, 0.13), 1.08);
+// How far apart they are let to circle ("apart"). It is not set by the sound of the moment;
+// it is a thing that the sound pushes about:
+//  - while music plays it shrinks steadily, faster for more high sound, and each high hit takes
+//    a bite out of it. So the pair always winds inward, and in the end falls together.
+//  - once they have been in each other's arms for a second, a bass hit throws them apart.
+//    (A bass hit while they are still far is only a nudge.)
+//  - with no sound it creeps back to far apart, their natural state.
+near = below(r, 0.40);
+tnear = if(near, tnear + dt, 0);
+throw = bhit*above(tnear, 1.0);
+apart = apart - dt*pres*(0.09 + 0.40*tl) - thit*0.06 + throw*(0.55 + 0.30*min(max(bass - 1.2, 0), 1));
+apart = apart + (0.95 - apart)*min(dt*0.3, 1)*(1 - pres);
+apart = min(max(apart, 0.08), 1.08);
+tnear = if(throw, 0, tnear);
 // They are given just the sideways speed that circles at that distance, so that gravity
 // carries them out or in to it along a spiral.
 turn = rx*rvy - ry*rvx;
 want = 0.354*apart;
 give = (want - turn)*min(sdt*1.1, 1)/max(r2, 0.02);
 rvx = rvx - ry*give; rvy = rvy + rx*give;
-// A bass hit is a shove apart; a high hit is a tug together.
-push = bhit*0.13*below(r, 1.0) - thit*0.13*above(r, 0.16);
+// The throw is also a shove outward, and a high hit a tug inward.
+push = throw*0.32 + bhit*(1 - throw)*0.03*below(r, 1.0) - thit*0.08*above(r, 0.16);
 rvx = rvx + rx/r*push; rvy = rvy + ry/r*push;
-shove = max(shove, bhit);
+shove = max(shove, max(throw, bhit*0.35));
 tug = max(tug*pow(0.5, dt/0.20), thit);
 // Their in-and-out motion dies away, so that they settle on the circle and do not swing
 // through each other for ever.
@@ -124,7 +134,10 @@ q15 = (rvx - gvx)*0.5; q16 = (rvy - gvy)*0.5;
 rx = rx + rvx*sdt; ry = ry + rvy*sdt;
 
 q1 = rx; q2 = ry; q3 = rvx; q4 = rvy; q5 = sdt;
-q6 = 0.03 + 0.55*(1 - min(live*1.8, 1));
+// Stars are drawn home when the music is calm, and whenever the two are well apart, so that
+// each collision meets two whole galaxies. While they are close the stars are left to scatter.
+wide = min(max((r - 0.42)/0.30, 0), 1);
+q6 = 0.03 + max(0.55*(1 - min(live*1.8, 1)), 0.75*wide);
 q17 = tug;
 q7 = pulse; q8 = exp(-r/0.22);
 q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
