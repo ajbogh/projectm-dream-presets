@@ -87,7 +87,8 @@ what humans could consider." This version is the answer to that.
 - Each family of circles belongs to a part of the spectrum (bass for the first, up to the
   highest notes for the fourth), and each circle lights with one of its family's three
   registers. A bass hit brightens everything a little.
-- Loudness sets how fast the points run round their circles.
+- How lively the music is (hits per second over the last few seconds), together with
+  loudness, sets how fast the points run round their circles.
 
 ## CHANGES
 
@@ -109,6 +110,19 @@ what humans could consider." This version is the answer to that.
   think. Two adjustments were made on the first stills: where the flattening crowds the points
   together they are drawn fainter (the middle was burning out to white), and the figure was
   made larger. **Intent:** see "The dream".
+
+- **2026-12-27, the points run slowly when little is playing** (by Claude, at the user's
+  request: "Let's slow down the rotation when the song is slow or off and then keep the fast
+  rotation when it's vibrant", then, correcting Claude's first reading, "by rotation I mean the
+  dots flying through the tubes. They travel really fast when very little is playing"). The
+  points' speed followed loudness measured against the music's own recent loudest, so a quiet
+  slow song still drove them fast. The preset now counts separate hits per second over the
+  last few seconds (under one a second is slow, three or more is lively) and the points go fast
+  only when the music is both lively and loud. In silence they drift at about a seventh of the
+  old slowest speed. The turning of the whole figure is unchanged; Claude had first slowed that
+  and undid it. **Intent:** none beyond the user's; the speed of the points stands for nothing.
+  One cost: the lines are made by the points' trails, so when the points are slow a circle shows
+  as a row of dots.
 
 ## Open questions
 
