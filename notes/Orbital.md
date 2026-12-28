@@ -83,6 +83,14 @@ likely to be" is the whole point of the dream. The still surfaces are the dark g
   goes. (The light outside is flat: it follows the shape as seen edge-on from the viewer's
   side, not the full solid.)
 
+- **2026-12-27, the rings travel** (by Claude, after the user said "The rings are pretty
+  static. They get more or less depending on the music, but they look more like standing waves
+  than traveling light."). A fault in the first try: the ripples moved outward about a tenth
+  as fast as the notes' brightness passed over them, and their spacing changed with the pitch,
+  so the eye saw fixed bands growing and fading. The ripples now move outward at exactly the
+  notes' speed (half a window height a second, slower than before so it can be followed) and
+  keep one spacing. Lost: the spacing no longer shows the pitch. No new intent.
+
 ## Open questions
 
 - Judged on stills only (the test clip at 5, 12, 20 and 31 s): two amber lobes with a blue
