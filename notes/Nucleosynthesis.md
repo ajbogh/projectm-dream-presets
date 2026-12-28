@@ -122,6 +122,19 @@ Not true, and why:
   ring at a steady speed for a second and a half). Colours are paler. The push follows the
   outer ring and is gentler, being spread over a longer time. No new intent.
 
+- **2026-12-27, the ripples are water** (by Claude, after the user said: "What's with you using
+  discs of light here and not simulating water? Transparent, luminous on the peaks and flowing
+  outward like waves emanating from a rock dropped in water."). The user was right: the rings
+  were flat shapes laid over the picture. They are gone. Each fusion now raises a train of
+  waves on a clear surface over the whole scene: the crests travel outward, the front slowing
+  and the train lengthening behind it; where two ripples cross they add or cancel; the atoms
+  beneath are seen bent through the slopes; the crests shine in the ripple's colour and the
+  slopes facing the light catch a white glint; the troughs are a little darker. The waves are
+  worked out exactly for each point of the picture and are not a full simulation of a water
+  surface (they do not bounce off the edges or off atoms). **Cost:** only six ripples can be
+  on the water at once (before: 16), so in a crowd of small fusions not every one makes a
+  ripple; a stronger one may replace a half-spent weaker one. The push on atoms stays.
+
 ## Open questions
 
 - Claude saw stills only, on a test of steady drums, nine seconds of silence, then drums again.

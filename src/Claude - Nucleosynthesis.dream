@@ -12,7 +12,7 @@
 //   (9000+n) seconds since it was thrown out of a larger nucleus (it cannot fuse again at once)
 // Pairs being drawn together (up to 24): (9500+p), (9600+p) the two slots, (9700+p) for how long.
 // Flashes (8): (9800+f) (9810+f) place, (9820+f) age, (9830+f) size.
-// Ripples (16): (46000+r) (46020+r) centre, (46040+r) age, (46060+r) colour (0 to 1 round the
+// Ripples (6): (46000+r) (46020+r) centre, (46040+r) age, (46060+r) colour (0 to 1 round the
 //   colour wheel), (46080+r) strength.
 // Neutrinos (16): (9900+k) (9920+k) where it started, (9940+k) (9960+k) its direction, (9980+k) age.
 // What is drawn: particle d (0 to 223) at (20000+d), (21000+d), kind (22000+d: 1 proton, 0 neutron),
@@ -22,6 +22,8 @@
 // q1 heat (0 to 1)   q2 the great flash of a collapse, fading   q4 seconds since the last frame
 // q9 window height over width   q10 half the window's width in window heights
 // q12 a fusion just happened, fading   q14 a clock
+// Six ripples, four numbers each (x, y, age, and strength*10 rounded down plus colour):
+//   q3 q5 q6 q7 / q8 q11 q13 q15 / q16-q19 / q20-q23 / q24-q27 / q28-q31
 
 [settings]
 fDecay=1.000
@@ -199,13 +201,21 @@ loop(np,
     gmegabuf(9800 + fs) = fx; gmegabuf(9810 + fs) = fy; gmegabuf(9820 + fs) = 0; gmegabuf(9830 + fs) = 0.022 + 0.011*sqrt(sum);
     fs = if(above(fs, 6.5), 0, fs + 1);
     kick = 1;
-    // The ripple: a ring of energy that spreads from the fusion like a drop in water, coloured
+    // The ripple: waves that spread from the fusion as from a stone dropped in water, coloured
     // by what was made (blue-green for the lightest, through yellow and red to violet for the
     // heaviest) and stronger for a heavier one.
     hue = 0.55 - 0.72*min(log(sum)/4.025, 1) + (rand(161) - 80)*0.001;
-    gmegabuf(46000 + rs) = fx; gmegabuf(46020 + rs) = fy; gmegabuf(46040 + rs) = 0;
-    gmegabuf(46060 + rs) = if(below(hue, 0), hue + 1, hue); gmegabuf(46080 + rs) = min(0.45 + 0.16*sqrt(sum), 1.5);
-    rs = if(above(rs, 14.5), 0, rs + 1);
+    hue = min(max(if(below(hue, 0), hue + 1, hue), 0), 0.99);
+    str = min(0.45 + 0.16*sqrt(sum), 1.5);
+    // Only six ripples can be on the water at once. A new one takes the place of the oldest, if
+    // that one is nearly spent, or is half spent and weaker.
+    old = 0; w = 0;
+    loop(6, old = if(above(gmegabuf(46040 + w), gmegabuf(46040 + old)), w, old); w = w + 1);
+    oa = gmegabuf(46040 + old);
+    room = min(above(oa, 2.2) + above(oa, 0.8)*above(str, gmegabuf(46080 + old)*1.25), 1);
+    loop(room,
+      gmegabuf(46000 + old) = fx; gmegabuf(46020 + old) = fy; gmegabuf(46040 + old) = 0;
+      gmegabuf(46060 + old) = hue; gmegabuf(46080 + old) = str);
     // A proton has turned into a neutron: a neutrino leaves.
     turned = equal(sum, 2) + equal(sum, 4)*min(equal(ai, 3) + equal(aj, 3), 1);
     loop(turned,
@@ -237,7 +247,7 @@ loop(224,
     vy = gmegabuf(4000 + n)*slowing + (rand(2001) - 1000)*(jolt + knock);
     // Each ripple pushes outward whatever its ring is passing over, lighter things more.
     cx = gmegabuf(1000 + n); cy = gmegabuf(2000 + n); w = 0;
-    loop(16,
+    loop(6,
       ra = gmegabuf(46040 + w);
       ddx = cx - gmegabuf(46000 + w); ddy = cy - gmegabuf(46020 + w);
       dd = sqrt(ddx*ddx + ddy*ddy) + 0.0001;
@@ -272,6 +282,12 @@ loop(max(224 - en, 0), gmegabuf(30000 + en) = -1; en = en + 1);
 q1 = temp; q2 = great; q4 = dt;
 q9 = 1/(2*hw); q10 = hw;
 q12 = kick; q14 = clock;
+q3 = gmegabuf(46000); q5 = gmegabuf(46020); q6 = gmegabuf(46040); q7 = int(gmegabuf(46080)*10) + gmegabuf(46060);
+q8 = gmegabuf(46001); q11 = gmegabuf(46021); q13 = gmegabuf(46041); q15 = int(gmegabuf(46081)*10) + gmegabuf(46061);
+q16 = gmegabuf(46002); q17 = gmegabuf(46022); q18 = gmegabuf(46042); q19 = int(gmegabuf(46082)*10) + gmegabuf(46062);
+q20 = gmegabuf(46003); q21 = gmegabuf(46023); q22 = gmegabuf(46043); q23 = int(gmegabuf(46083)*10) + gmegabuf(46063);
+q24 = gmegabuf(46004); q25 = gmegabuf(46024); q26 = gmegabuf(46044); q27 = int(gmegabuf(46084)*10) + gmegabuf(46064);
+q28 = gmegabuf(46005); q29 = gmegabuf(46025); q30 = gmegabuf(46045); q31 = int(gmegabuf(46085)*10) + gmegabuf(46065);
 
 // Wave 0 draws nothing; it measures the true volume.
 [wave0]
@@ -340,33 +356,20 @@ r2 = 0.10; g2 = 0.35; b2 = 1.0; a2 = 0;
 border_a = 0;
 
 [shape2]
-sides=48
+sides=24
 additive=1
-num_inst=56
+num_inst=8
 
 [shape2_per_frame]
-// Instances 0 to 7: the flash of one fusion (or of one nucleus bursting).
-// Instances 8 to 55: the ripples, as a drop makes in still water. Each ripple is three rings, one
-// inside the other, that start fast, slow as they widen, and fade over three seconds.
+// The flash of one fusion (or of one nucleus bursting).
 f = instance;
-isr = above(f, 7.5);
-w = int(max(f - 8, 0)/3); ringno = max(f - 8, 0) - w*3;
-age = if(isr, gmegabuf(46040 + w), gmegabuf(9820 + min(f, 7)));
-x = 0.5 + if(isr, gmegabuf(46000 + w), gmegabuf(9800 + min(f, 7)))*q9;
-y = 0.5 + if(isr, gmegabuf(46020 + w), gmegabuf(9810 + min(f, 7)));
-h6 = gmegabuf(46060 + w)*6;
-hr = min(max(abs(h6 - 3) - 1, 0), 1); hg = min(max(2 - abs(h6 - 2), 0), 1); hb = min(max(2 - abs(h6 - 4), 0), 1);
-// A later ring is the same ring a little behind in time.
-rage = max(age - ringno*0.38, 0);
-size = 0.02 + 0.17*sqrt(rage);
-fade = max(1 - age/3.2, 0); fade = fade*sqrt(fade)*gmegabuf(46080 + w)*below(age, 3.2)*above(age, ringno*0.38)*(1 - ringno*0.28);
-rad = if(isr, size/0.55, gmegabuf(9830 + min(f, 7))*(1.2 + age*7));
+age = gmegabuf(9820 + f);
+x = 0.5 + gmegabuf(9800 + f)*q9; y = 0.5 + gmegabuf(9810 + f);
+rad = gmegabuf(9830 + f)*(1.2 + age*7);
 ang = 0;
-r = if(isr, hr, 1); g = if(isr, hg, 0.96); b = if(isr, hb, 0.80);
-a = if(isr, 0, min(exp(-age/0.09), 1)*below(age, 1));
-r2 = if(isr, min(hr*0.7 + 0.35, 1), 1.0); g2 = if(isr, min(hg*0.7 + 0.35, 1), 0.55); b2 = if(isr, min(hb*0.7 + 0.35, 1), 0.20);
-a2 = if(isr, min(fade*0.09, 1), 0);
-border_r = r2; border_g = g2; border_b = b2; border_a = if(isr, min(fade*0.85, 1), 0);
+r = 1; g = 0.96; b = 0.80; a = min(exp(-age/0.09)*1.0, 1)*below(age, 1);
+r2 = 1.0; g2 = 0.55; b2 = 0.20; a2 = 0;
+border_a = 0;
 
 [shape3]
 sides=6
@@ -411,11 +414,52 @@ float vnoise(float2 p)
                 lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
 }
 
+// One ripple on the water: a train of waves travelling out from where a fusion happened. The
+// front slows as it widens, the train grows longer behind it, and all of it sinks back over
+// three seconds. Gives the slope of the water (x, y) and its height (z).
+float3 drop(float2 c, float px, float py, float age, float hs)
+{
+    float str = floor(hs)*0.1;
+    float2 v = c - float2(px, py);
+    float d = length(v) + 0.0001;
+    float front = 0.02 + 0.17*sqrt(age);
+    float wide = 0.022 + 0.030*age;
+    float u = d - front + wide*0.8;
+    float life = saturate(1.0 - age/3.2);
+    float env = exp(-u*u/(wide*wide))*str*life*sqrt(life)*step(age, 3.2);
+    float ph = (d - front)*105.0;
+    float h = env*cos(ph);
+    float dh = env*(-sin(ph)*105.0 - cos(ph)*2.0*u/(wide*wide));
+    return float3(v/d*dh, h);
+}
+
+float3 wheel(float hs)
+{
+    float h6 = frac(hs)*6.0;
+    return saturate(float3(abs(h6 - 3.0) - 1.0, 2.0 - abs(h6 - 2.0), 2.0 - abs(h6 - 4.0)))*0.75 + 0.25;
+}
+
 shader_body
 {
     float2 c = float2((uv.x - 0.5)/q9, 0.5 - uv.y);
-    float3 things = tex2D(sampler_main, uv).xyz;
-    float3 glow = GetBlur1(uv)*0.55 + GetBlur2(uv)*(0.25 + 0.5*q1);
+
+    // The water. Six ripples are added up; where they cross they add or cancel, as waves do.
+    float3 w0 = drop(c, q3, q5, q6, q7);
+    float3 w1 = drop(c, q8, q11, q13, q15);
+    float3 w2 = drop(c, q16, q17, q18, q19);
+    float3 w3 = drop(c, q20, q21, q22, q23);
+    float3 w4 = drop(c, q24, q25, q26, q27);
+    float3 w5 = drop(c, q28, q29, q30, q31);
+    float3 water = w0 + w1 + w2 + w3 + w4 + w5;
+    float3 t0 = wheel(q7); float3 t1 = wheel(q15); float3 t2 = wheel(q19);
+    float3 t3 = wheel(q23); float3 t4 = wheel(q27); float3 t5 = wheel(q31);
+    float3 wtint = t0*abs(w0.z) + t1*abs(w1.z) + t2*abs(w2.z) + t3*abs(w3.z) + t4*abs(w4.z) + t5*abs(w5.z);
+    wtint = wtint/(abs(w0.z) + abs(w1.z) + abs(w2.z) + abs(w3.z) + abs(w4.z) + abs(w5.z) + 0.0001);
+    // The water is clear: what lies under a slope is seen shifted, as through a lens.
+    float2 bent = uv + float2(water.x*q9, -water.y)*0.00016;
+
+    float3 things = tex2D(sampler_main, bent).xyz;
+    float3 glow = GetBlur1(bent)*0.55 + GetBlur2(bent)*(0.25 + 0.5*q1);
 
     // The heat: a slow haze, blue-black when cold, toward orange and violet when hot.
     float haze = vnoise(c*2.2 + float2(q14*0.05, -q14*0.03))*0.6 + vnoise(c*5.1 - float2(q14*0.07, q14*0.04))*0.4;
@@ -425,6 +469,12 @@ shader_body
     col += float3(0.10, 0.07, 0.04)*q12*(0.4 + 0.6*haze)*0.6;
 
     col += things + glow;
+    // Light on the water: the crests shine in the ripple's colour, and the slopes that face
+    // the light (upper left) catch a white glint.
+    float crest = max(water.z, 0.0);
+    float glint = saturate(dot(water.xy, float2(0.6, -0.8))*0.011);
+    col += wtint*(crest*crest*1.5 + crest*0.30) + float3(1.0, 0.97, 0.90)*glint*glint*1.3;
+    col *= 1.0 - 0.25*saturate(-water.z);
     // The collapse: one flash over everything.
     col += float3(1.0, 0.93, 0.80)*q2*(0.40 + 0.30*haze);
     col = col/(1.0 + 0.25*col);
