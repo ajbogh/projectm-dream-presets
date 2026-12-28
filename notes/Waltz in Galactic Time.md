@@ -163,6 +163,20 @@ music comes first):
 - The user also said of the supernova shells: "The old supernova are fine, they erupt from a
   supernova and then disappear shortly after. This is perfect for me."
 
+- **2026-12-28, far-flung stars are pulled home** (by Claude, after the user said: "can we make
+  the stars a tiny bit more attracted to returning to their galaxy? When there's a very active
+  song with a lot of cymbals they go everywhere and get flung off screen, never able to
+  return. Even at the end as the galaxies settle the small stars are still trying to get back
+  to their original starting point when the next song starts. We don't have to make them
+  faster, just maybe a tiny bit more gravity or attraction to their home galaxy"). A star
+  beyond the edge of its disc (0.26 of a window height from its core) now feels a further
+  pull home that grows with distance, is slowed toward its galaxy's own speed, and is carried
+  a little way home outright. Stars inside the disc are untouched, so collisions scatter as
+  before. Two causes of what the user saw: the old pull home was weak whenever the music was
+  lively and the galaxies close; and galactic time itself slows in quiet, which slowed the
+  journey home just when there was time for it. The new pull runs on its own clock and does
+  not slow in silence. No new intent.
+
 ## Open questions
 
 - Claude saw stills only (steady drums, nine seconds of silence, drums again). Seen there:

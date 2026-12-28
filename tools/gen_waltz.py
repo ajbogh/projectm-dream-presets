@@ -24,7 +24,7 @@ HEAD = r'''// Claude - Waltz in Galactic Time
 // q1 q2 from one core to the other   q3 q4 how fast that is changing   q5 the time step
 // q6 how strongly stars are drawn home   q7 a bass hit, fading   q8 how close the cores are (0 far, 1 touching)
 // q15 q16 the change of a core's speed this frame that was not gravity
-// q17 a tug just given, fading
+// q17 the time step for the pull home on far-flung stars (it does not slow down in silence)
 // q18-q29 four supernovae: where each is seen (x, y) and its age in seconds
 // q10 how much middle sound there is (0 to 1)   q30 the clock the nebulae flow by
 // q31 bass against high sound, slowly (-1 to 1)   q32 how much bass, slowly
@@ -142,10 +142,11 @@ q1 = rx; q2 = ry; q3 = rvx; q4 = rvy; q5 = sdt;
 // each collision meets two whole galaxies. While they are close the stars are left to scatter.
 wide = min(max((r - 0.42)/0.30, 0), 1);
 q6 = 0.03 + max(0.55*(1 - min(live*1.8, 1)), 0.75*wide);
-q17 = tug;
+// (The shove and the tug share q12: the shove in hundredths before the point, the tug after it.)
+q17 = min(dt*(0.9 + 0.9*live), 0.04);
 q7 = pulse; q8 = exp(-r/0.22);
 q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
-q11 = 1; q12 = shove; q13 = live; q14 = clock;
+q11 = 1; q12 = int(min(shove, 1)*100) + min(tug, 1)*0.98; q13 = live; q14 = clock;
 
 // Supernovae. A crash of high sound makes one star of the two galaxies blow up. Up to four at a
 // time; each stays with its star (gmegabuf(99000+k) says where that star is kept).
@@ -214,7 +215,18 @@ vy = vy + (cvy + ({NZ}*gx - {NX}*gz)*vc - vy)*k;
 vz = vz + (({NX}*gy - {NY}*gx)*vc - vz)*k;
 back = (max(rho - 0.30, 0)/rho*2.5)*k;
 vx = vx - gx*back - {NX}*h*k*3; vy = vy - gy*back - {NY}*h*k*3; vz = vz - gz*back - {NZ}*h*k*3;
-px = px + vx*sdt; py = py + vy*sdt; pz = pz + vz*sdt;
+// A star flung far from its galaxy feels a further pull home, stronger the farther it has
+// gone (none inside the disc): it is drawn back, slowed to its galaxy's own speed, and carried
+// a little way home outright, so that none is lost off the edge of the picture for good. This
+// pull keeps its strength when the music stops.
+dh = sqrt(dx*dx + dy*dy + pz*pz) + 0.0001;
+far = min(max(dh - 0.26, 0), 1.5);
+hp = far*0.55*q17/dh;
+vx = vx - dx*hp; vy = vy - dy*hp; vz = vz - pz*hp;
+hs = min(far*4, 1)*0.9*q17;
+vx = vx + (cvx - vx)*hs; vy = vy + (cvy - vy)*hs; vz = vz - vz*hs;
+hc = far*0.20*q17/dh;
+px = px + vx*sdt - dx*hc; py = py + vy*sdt - dy*hc; pz = pz + vz*sdt - pz*hc;
 gmegabuf(bs + i) = px; gmegabuf(bs + 1024 + i) = py; gmegabuf(bs + 2048 + i) = pz;
 gmegabuf(bs + 3072 + i) = vx; gmegabuf(bs + 4096 + i) = vy; gmegabuf(bs + 5120 + i) = vz;
 // Seen from above and to one side.
@@ -381,7 +393,7 @@ shader_body
     col += float3(1.00, 0.88, 0.66)*(exp(-db*db/0.0009)*0.55 + exp(-db/0.06)*0.14)*swell;
     // The shove of a bass hit: both cores flare.
     // A shove apart (bass) flares both cores warm; a tug together (high sound) flares them blue.
-    col += (float3(1.0, 0.75, 0.45)*q12 + float3(0.55, 0.80, 1.0)*q17)*(exp(-da/0.035) + exp(-db/0.035))*0.45;
+    col += (float3(1.0, 0.75, 0.45)*floor(q12)*0.01 + float3(0.55, 0.80, 1.0)*frac(q12)/0.98)*(exp(-da/0.035) + exp(-db/0.035))*0.45;
 
     // Supernovae, on the crashes of high sound.
     col += nova(c, q18, q19, q20) + nova(c, q21, q22, q23) + nova(c, q24, q25, q26) + nova(c, q27, q28, q29);
