@@ -140,6 +140,10 @@ Not true, and why:
   better one than water: the ripples as space itself shaken by each fusion, which is why the
   atoms seen through them bend.
 
+  The user then explained that gravity waves were the idea all along, and water was how to
+  say it: "it's harder to visualize a gravity wave than a water droplet though, so in an
+  effort to explain the idea to you I had to mix the concept."
+
 ## Open questions
 
 - Claude saw stills only, on a test of steady drums, nine seconds of silence, then drums again.
