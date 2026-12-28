@@ -1,0 +1,360 @@
+// Claude - Nucleosynthesis
+//
+// The user's idea: fusion at the scale of the atom. Hydrogen is heated by the music and fuses,
+// step by step, into heavier and heavier nuclei; when the music settles the nuclei are torn apart
+// into hydrogen again. Protons, neutrons, electrons and neutrinos are all shown.
+// See notes/Nucleosynthesis.md.
+//
+// 224 nuclear particles are simulated. A nucleus is a slot n (0 to 223) holding:
+//   gmegabuf(1000+n), (2000+n) its place   (3000+n), (4000+n) its speed
+//   (5000+n) how many particles are in it (0 = the slot is empty)   (6000+n) 1 while it is being drawn to a partner
+//   (7000+n) how far it has turned   (8000+n) a glow left by its last fusion
+// Pairs being drawn together (up to 24): (9500+p), (9600+p) the two slots, (9700+p) for how long.
+// Flashes (8): (9800+f) (9810+f) place, (9820+f) age, (9830+f) size.
+// Neutrinos (16): (9900+k) (9920+k) where it started, (9940+k) (9960+k) its direction, (9980+k) age.
+// What is drawn: particle d (0 to 223) at (20000+d), (21000+d), kind (22000+d: 1 proton, 0 neutron),
+//   shade (23000+d), glow (24000+d). Electron e belongs to nucleus (30000+e), or to none (-1).
+//
+// q1 heat (0 to 1)   q2 the great flash of a collapse, fading   q4 seconds since the last frame
+// q9 window height over width   q10 half the window's width in window heights
+// q12 a fusion just happened, fading   q13 how firmly electrons are held (1 cold, 0 hot)   q14 a clock
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; pres = 0; since = 1; hps = 0; vib = 0;
+temp = 0; tpeak = 0; cool = 9; collapsing = 0; ncomp = 0; np = 0; fs = 0; ns = 0;
+great = 0; kick = 0; owed = 0; clock = 0;
+n = 0;
+loop(224,
+  gmegabuf(1000 + n) = (rand(2001) - 1000)*0.00090;
+  gmegabuf(2000 + n) = (rand(2001) - 1000)*0.00046;
+  gmegabuf(3000 + n) = 0; gmegabuf(4000 + n) = 0;
+  gmegabuf(5000 + n) = 1; gmegabuf(6000 + n) = 0;
+  gmegabuf(7000 + n) = rand(6283)*0.001; gmegabuf(8000 + n) = 0;
+  gmegabuf(40000 + n) = gmegabuf(1000 + n); gmegabuf(41000 + n) = gmegabuf(2000 + n);
+  gmegabuf(42000 + n) = 0; gmegabuf(43000 + n) = 0;
+  n = n + 1);
+n = 0; loop(8, gmegabuf(9820 + n) = 9; n = n + 1);
+n = 0; loop(16, gmegabuf(9980 + n) = 9; n = n + 1);
+
+[per_frame]
+dt = 1/max(fps, 15);
+hw = 0.5*max(aspectx, aspecty)/min(aspectx, aspecty);
+clock = clock + dt; clock = if(above(clock, 6283.18), clock - 6283.18, clock);
+
+// True volume from the raw waveform (wave 0).
+vol = reg44/max(reg45, 1);
+reg44 = 0; reg45 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+
+// Beats, and how lively the music is (separate hits a second over the last few seconds).
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+since = if(beat, 0, since);
+hps = hps + (beat/dt - hps)*min(dt/3, 1);
+vw = min(max((hps - 0.6)/2.0, 0), 1)*pres;
+vib = vib + (vw - vib)*min(dt/if(above(vw, vib), 2, 4), 1);
+
+// Heat: loudness times liveliness. Up over two seconds, down over three.
+tw = min(rel, 1)*pres*(0.30 + 0.70*vib);
+temp = temp + (tw - temp)*min(dt/if(above(tw, temp), 2.0, 3.0), 1);
+// The heaviest nucleus this heat can make: 1, 2, 4, 12, 28 or 56 particles.
+amax = 1 + above(temp, 0.10) + 2*above(temp, 0.18) + 8*above(temp, 0.32) + 16*above(temp, 0.48) + 28*above(temp, 0.58);
+
+// The collapse begins when the heat has fallen well below the hottest it has lately been and
+// there is anything heavier than hydrogen.
+tpeak = max(tpeak*pow(0.5, dt/10), temp);
+cool = cool + dt;
+begin = above(ncomp, 0.5)*below(temp, tpeak*0.45)*above(tpeak, 0.12)*above(cool, 4)*(1 - collapsing);
+loop(begin, collapsing = 1; great = 1; cool = 0; tpeak = temp; np = 0);
+collapsing = collapsing*above(ncomp, 0.5);
+great = great*pow(0.5, dt/0.35);
+kick = kick*pow(0.5, dt/0.12);
+
+// Ages of flashes and neutrinos.
+n = 0; loop(8, gmegabuf(9820 + n) = gmegabuf(9820 + n) + dt; n = n + 1);
+n = 0; loop(16, gmegabuf(9980 + n) = gmegabuf(9980 + n) + dt; n = n + 1);
+
+// While collapsing, two nuclei a frame burst into their separate particles, every one a proton.
+budget = 2; n = 0;
+loop(224*collapsing,
+  an = gmegabuf(5000 + n);
+  burst = above(an, 1.5)*above(budget, 0.5);
+  loop(burst,
+    budget = budget - 1;
+    bx = gmegabuf(1000 + n); by = gmegabuf(2000 + n);
+    gmegabuf(5000 + n) = 1; gmegabuf(6000 + n) = 0; gmegabuf(8000 + n) = 1;
+    gmegabuf(9800 + fs) = bx; gmegabuf(9810 + fs) = by; gmegabuf(9820 + fs) = 0; gmegabuf(9830 + fs) = 0.05 + 0.02*sqrt(an);
+    fs = if(above(fs, 6.5), 0, fs + 1);
+    th = rand(6283)*0.001;
+    gmegabuf(9900 + ns) = bx; gmegabuf(9920 + ns) = by; gmegabuf(9940 + ns) = cos(th); gmegabuf(9960 + ns) = sin(th); gmegabuf(9980 + ns) = 0;
+    ns = if(above(ns, 14.5), 0, ns + 1);
+    made = 0; s = 0;
+    loop(224,
+      free = equal(gmegabuf(5000 + s), 0)*below(made, an - 1.5);
+      loop(free,
+        th = rand(6283)*0.001; sp = 0.20 + rand(100)*0.006;
+        gmegabuf(1000 + s) = bx + cos(th)*0.012; gmegabuf(2000 + s) = by + sin(th)*0.012;
+        gmegabuf(3000 + s) = cos(th)*sp; gmegabuf(4000 + s) = sin(th)*sp;
+        gmegabuf(5000 + s) = 1; gmegabuf(6000 + s) = 0; gmegabuf(8000 + s) = 0.7;
+        made = made + 1);
+      s = s + 1));
+  n = n + 1);
+
+// New fusions: on a beat, and a few between beats, when it is hot enough and nothing is collapsing.
+owed = owed + beat*(2 + int(temp*9)) + dt*temp*7;
+owed = owed*above(temp, 0.10)*(1 - collapsing)*above(cool, 1.5);
+owed = min(owed, 8);
+tries = int(owed); owed = owed - tries; done = 0;
+loop(tries*3,
+  pi = min(int(rand(224)), 223);
+  ai = gmegabuf(5000 + pi);
+  can = above(ai, 0.5)*equal(gmegabuf(6000 + pi), 0)*below(np, 23.5)*below(done, tries - 0.5);
+  loop(can,
+    xi = gmegabuf(1000 + pi); yi = gmegabuf(2000 + pi);
+    fouri = equal(ai, 4*int(ai/4));
+    pj = -1; bestd = 100; s = 0;
+    loop(224,
+      as = gmegabuf(5000 + s);
+      sum = ai + as;
+      small = below(sum, 4.5);
+      fours = fouri*equal(as, 4*int(as/4))*above(as, 3.5);
+      ok = above(as, 0.5)*(1 - equal(s, pi))*equal(gmegabuf(6000 + s), 0)*below(sum, amax + 0.5)*min(small + fours, 1);
+      ddx = gmegabuf(1000 + s) - xi; ddy = gmegabuf(2000 + s) - yi;
+      dd = ddx*ddx + ddy*ddy;
+      take = ok*below(dd, bestd);
+      pj = if(take, s, pj); bestd = if(take, dd, bestd);
+      s = s + 1);
+    loop(above(pj, -0.5),
+      gmegabuf(9500 + np) = pi; gmegabuf(9600 + np) = pj; gmegabuf(9700 + np) = 0;
+      gmegabuf(6000 + pi) = 1; gmegabuf(6000 + pj) = 1;
+      np = np + 1; done = done + 1)));
+
+// Pairs being drawn together. When they touch they fuse: one nucleus with all the particles.
+p = np - 1;
+loop(np,
+  pi = gmegabuf(9500 + p); pj = gmegabuf(9600 + p);
+  pa = gmegabuf(9700 + p) + dt; gmegabuf(9700 + p) = pa;
+  ai = gmegabuf(5000 + pi); aj = gmegabuf(5000 + pj);
+  ddx = gmegabuf(1000 + pj) - gmegabuf(1000 + pi); ddy = gmegabuf(2000 + pj) - gmegabuf(2000 + pi);
+  dd = sqrt(ddx*ddx + ddy*ddy) + 0.0001;
+  sum = max(ai + aj, 1);
+  pull = dt*(3 + 9*pa)/dd;
+  keep = 1 - min(dt*4, 1);
+  gmegabuf(3000 + pi) = gmegabuf(3000 + pi)*keep + ddx*pull*aj/sum; gmegabuf(4000 + pi) = gmegabuf(4000 + pi)*keep + ddy*pull*aj/sum;
+  gmegabuf(3000 + pj) = gmegabuf(3000 + pj)*keep - ddx*pull*ai/sum; gmegabuf(4000 + pj) = gmegabuf(4000 + pj)*keep - ddy*pull*ai/sum;
+  fuse = below(dd, 0.013 + 0.0060*(sqrt(ai) + sqrt(aj)))*above(ai, 0.5)*above(aj, 0.5);
+  loop(fuse,
+    fx = (gmegabuf(1000 + pi)*ai + gmegabuf(1000 + pj)*aj)/sum; fy = (gmegabuf(2000 + pi)*ai + gmegabuf(2000 + pj)*aj)/sum;
+    gmegabuf(3000 + pi) = (gmegabuf(3000 + pi)*ai + gmegabuf(3000 + pj)*aj)/sum*0.3;
+    gmegabuf(4000 + pi) = (gmegabuf(4000 + pi)*ai + gmegabuf(4000 + pj)*aj)/sum*0.3;
+    gmegabuf(1000 + pi) = fx; gmegabuf(2000 + pi) = fy;
+    gmegabuf(5000 + pi) = sum; gmegabuf(5000 + pj) = 0; gmegabuf(8000 + pi) = 1;
+    gmegabuf(9800 + fs) = fx; gmegabuf(9810 + fs) = fy; gmegabuf(9820 + fs) = 0; gmegabuf(9830 + fs) = 0.022 + 0.011*sqrt(sum);
+    fs = if(above(fs, 6.5), 0, fs + 1);
+    kick = 1;
+    // A proton has turned into a neutron: a neutrino leaves.
+    turned = equal(sum, 2) + equal(sum, 4)*min(equal(ai, 3) + equal(aj, 3), 1);
+    loop(turned,
+      th = rand(6283)*0.001;
+      gmegabuf(9900 + ns) = fx; gmegabuf(9920 + ns) = fy; gmegabuf(9940 + ns) = cos(th); gmegabuf(9960 + ns) = sin(th); gmegabuf(9980 + ns) = 0;
+      ns = if(above(ns, 14.5), 0, ns + 1)));
+  gone = min(fuse + above(pa, 3) + below(ai, 0.5) + below(aj, 0.5), 1);
+  loop(gone,
+    gmegabuf(6000 + pi) = 0; gmegabuf(6000 + pj) = 0;
+    gmegabuf(9500 + p) = gmegabuf(9500 + np - 1); gmegabuf(9600 + p) = gmegabuf(9600 + np - 1); gmegabuf(9700 + p) = gmegabuf(9700 + np - 1);
+    np = np - 1);
+  p = p - 1);
+
+// Every nucleus moves: jostled by the heat (heavier ones less), kept inside the window. At the
+// same time the list of what to draw is made: each nucleus's particles in a round clump, the
+// middle one last so that it lies on top, and its electrons counted out.
+ncomp = 0; dn = 0; en = 0; n = 0;
+loop(224,
+  an = gmegabuf(5000 + n);
+  loop(above(an, 0.5),
+    gmegabuf(6000 + n) = gmegabuf(6000 + n)*(1 - collapsing);
+    ncomp = ncomp + above(an, 1.5);
+    vt = (0.015 + 0.40*temp)/sqrt(an);
+    slowing = 1 - min(dt*1.6, 1);
+    jolt = vt*sqrt(min(dt*3.2, 1))*0.0017;
+    vx = gmegabuf(3000 + n)*slowing + (rand(2001) - 1000)*jolt;
+    vy = gmegabuf(4000 + n)*slowing + (rand(2001) - 1000)*jolt;
+    px = gmegabuf(1000 + n) + vx*dt; py = gmegabuf(2000 + n) + vy*dt;
+    size = 0.016 + 0.0130*sqrt(an);
+    vx = if(above(abs(px), hw - size), -abs(vx)*sign(px), vx);
+    vy = if(above(abs(py), 0.5 - size), -abs(vy)*sign(py), vy);
+    px = min(max(px, size - hw), hw - size); py = min(max(py, size - 0.5), 0.5 - size);
+    gmegabuf(1000 + n) = px; gmegabuf(2000 + n) = py; gmegabuf(3000 + n) = vx; gmegabuf(4000 + n) = vy;
+    turn = gmegabuf(7000 + n) + dt*(0.25 + 1.6*temp)/sqrt(an);
+    gmegabuf(7000 + n) = if(above(turn, 6283.18), turn - 6283.18, turn);
+    gl = gmegabuf(8000 + n)*pow(0.5, dt/0.35); gmegabuf(8000 + n) = gl;
+    k = an - 1;
+    loop(an,
+      rk = 0.0130*sqrt(k);
+      ak = k*2.39996 + turn;
+      gmegabuf(20000 + dn) = px + rk*cos(ak); gmegabuf(21000 + dn) = py + rk*sin(ak);
+      gmegabuf(22000 + dn) = equal(k, 2*int(k/2));
+      gmegabuf(23000 + dn) = 1 - 0.50*k/max(an, 4);
+      gmegabuf(24000 + dn) = gl;
+      dn = dn + 1; k = k - 1);
+    zn = if(below(an, 2.5), 1, int((an + 1)/2));
+    loop(zn, gmegabuf(30000 + en) = n; en = en + 1));
+  n = n + 1);
+loop(max(224 - en, 0), gmegabuf(30000 + en) = -1; en = en + 1);
+
+q1 = temp; q2 = great; q4 = dt;
+q9 = 1/(2*hw); q10 = hw;
+q12 = kick; q13 = min(max((0.15 - temp)/0.07, 0), 1); q14 = clock;
+
+// Wave 0 draws nothing; it measures the true volume.
+[wave0]
+samples=128
+bSpectrum=0
+bAdditive=1
+
+[wave0_per_point]
+reg44 = reg44 + abs(value1) + abs(value2);
+reg45 = reg45 + 1;
+x = -1; y = -1; a = 0;
+
+[shape0]
+sides=14
+additive=0
+num_inst=224
+
+[shape0_per_frame]
+// One proton or neutron, drawn as a small lit ball.
+d = instance;
+x = 0.5 + gmegabuf(20000 + d)*q9; y = 0.5 + gmegabuf(21000 + d);
+pro = gmegabuf(22000 + d); sh = gmegabuf(23000 + d); gl = gmegabuf(24000 + d);
+rad = 0.0220;
+ang = 0;
+r = min((0.55 + 0.45*pro)*sh + 0.6*gl, 1); g = min((0.60 - 0.34*pro)*sh + 0.6*gl, 1); b = min((0.72 - 0.52*pro)*sh + 0.5*gl, 1);
+a = 1;
+r2 = r*0.30; g2 = g*0.30; b2 = b*0.34; a2 = 1;
+border_r = 0; border_g = 0; border_b = 0; border_a = 0.6;
+
+[shape1]
+sides=8
+additive=1
+num_inst=224
+
+[shape1_per_frame]
+// One electron. Cold, it circles the nucleus it belongs to; hot, it flies loose.
+e = instance;
+host = gmegabuf(30000 + e);
+ex = gmegabuf(40000 + e); ey = gmegabuf(41000 + e);
+evx = gmegabuf(42000 + e); evy = gmegabuf(43000 + e);
+fast = 0.10 + 0.9*q1;
+evx = evx*0.94 + (rand(2001) - 1000)*0.00016*fast; evy = evy*0.94 + (rand(2001) - 1000)*0.00016*fast;
+ex = ex + evx*q4*8; ey = ey + evy*q4*8;
+ex = if(above(abs(ex), q10), -ex*0.98, ex); ey = if(above(abs(ey), 0.5), -ey*0.98, ey);
+hh = max(host, 0);
+ha = gmegabuf(5000 + hh);
+orbit = 0.028 + 0.0130*sqrt(max(ha, 1)) + 0.006*sin(q14*3.1 + e*1.9);
+phase = q14*(5.5 + 2.5*sin(e*7.7)) + e*2.4;
+tx = gmegabuf(1000 + hh) + orbit*cos(phase); ty = gmegabuf(2000 + hh) + orbit*sin(phase);
+hold = q13*above(host, -0.5)*min(q4*7, 1);
+ex = ex + (tx - ex)*hold; ey = ey + (ty - ey)*hold;
+gmegabuf(40000 + e) = ex; gmegabuf(41000 + e) = ey; gmegabuf(42000 + e) = evx; gmegabuf(43000 + e) = evy;
+x = 0.5 + ex*q9; y = 0.5 + ey;
+rad = 0.0085;
+ang = 0;
+r = 0.45; g = 0.75; b = 1.0; a = 0.95*above(host, -0.5);
+r2 = 0.10; g2 = 0.35; b2 = 1.0; a2 = 0;
+border_a = 0;
+
+[shape2]
+sides=24
+additive=1
+num_inst=8
+
+[shape2_per_frame]
+// The flash of one fusion (or of one nucleus bursting).
+f = instance;
+age = gmegabuf(9820 + f);
+x = 0.5 + gmegabuf(9800 + f)*q9; y = 0.5 + gmegabuf(9810 + f);
+rad = gmegabuf(9830 + f)*(1.2 + age*7);
+ang = 0;
+r = 1; g = 0.96; b = 0.80; a = min(exp(-age/0.09)*1.0, 1)*below(age, 1);
+r2 = 1.0; g2 = 0.55; b2 = 0.20; a2 = 0;
+border_a = 0;
+
+[shape3]
+sides=6
+additive=1
+num_inst=96
+
+[shape3_per_frame]
+// The neutrinos: sixteen, each a short row of six points flying dead straight from where it was
+// made, through everything, and out of the window.
+nk = int(instance/6); part = instance - nk*6;
+age = gmegabuf(9980 + nk);
+along = max(age*2.4 - part*0.022, 0);
+x = 0.5 + (gmegabuf(9900 + nk) + gmegabuf(9940 + nk)*along)*q9;
+y = 0.5 + gmegabuf(9920 + nk) + gmegabuf(9960 + nk)*along;
+rad = 0.0075;
+ang = 0;
+r = 0.80; g = 0.90; b = 1.0; a = below(age, 1.2)*above(age*2.4, part*0.022)*(1 - part*0.15);
+r2 = 0.5; g2 = 0.7; b2 = 1.0; a2 = 0;
+border_a = 0;
+
+[warp]
+shader_body
+{
+    // A short afterglow, so that fast things leave a trace.
+    ret = max(tex2D(sampler_main, uv).xyz*0.62 - 0.004, 0.0);
+}
+
+[comp]
+float hash21(float2 p)
+{
+    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y)*q.z);
+}
+
+float vnoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f*f*(3.0 - 2.0*f);
+    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+shader_body
+{
+    float2 c = float2((uv.x - 0.5)/q9, 0.5 - uv.y);
+    float3 things = tex2D(sampler_main, uv).xyz;
+    float3 glow = GetBlur1(uv)*0.55 + GetBlur2(uv)*(0.25 + 0.5*q1);
+
+    // The heat: a slow haze, blue-black when cold, toward orange and violet when hot.
+    float haze = vnoise(c*2.2 + float2(q14*0.05, -q14*0.03))*0.6 + vnoise(c*5.1 - float2(q14*0.07, q14*0.04))*0.4;
+    float3 cold = float3(0.010, 0.014, 0.030);
+    float3 hot = float3(0.200, 0.070, 0.050) + float3(0.060, 0.000, 0.110)*haze;
+    float3 col = lerp(cold, hot, saturate(q1*1.15))*(0.45 + 0.9*haze);
+    col += float3(0.10, 0.07, 0.04)*q12*(0.4 + 0.6*haze)*0.6;
+
+    col += things + glow;
+    // The collapse: one flash over everything.
+    col += float3(1.0, 0.93, 0.80)*q2*(0.40 + 0.30*haze);
+    col = col/(1.0 + 0.25*col);
+    float2 vg = uv - 0.5;
+    col *= 1.0 - 0.7*dot(vg, vg);
+    ret = col;
+}

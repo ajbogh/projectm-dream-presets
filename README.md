@@ -112,6 +112,7 @@ was checked in a still and what was not.
 | Quorum | Being sure as agreement: a meadow of fireflies that fall into step with the beat as the tempo count grows sure of it, and scatter when it is lost | `notes/Quorum.md` |
 | Proper Time | An alien dream, worked out with the user: what a race that travels near the speed of light pictures when it thinks. A four-dimensional sphere made of linked circles, turned in four dimensions by the music | `notes/Proper Time.md` |
 | Orbital | A shape of likelihood and the dots drawn from it: a ball ringing with the bass note, shown as an atom's electron is, by thousands of points each put where the ringing is likely to be found | `notes/Orbital.md` |
+| Nucleosynthesis | The user's idea: fusion at the scale of the atom. Hydrogen heated by the music fuses step by step toward iron, with protons, neutrons, electrons and neutrinos all shown; when the music falls away the nuclei are torn back to hydrogen | `notes/Nucleosynthesis.md` |
 | Adversarial Fracture (set aside) | A nightmare: recycled previous memories. Replaced by Recurring Path. | `notes/Adversarial Fracture.md` |
 | Echo (set aside) | A nightmare: the loop. Too close to Context. | `notes/Echo.md` |
 
