@@ -8,6 +8,8 @@
 // q1 q2 the turn of the whole ball (cosine, sine)   q3 q4 its tilt (cosine, sine)
 // q8 high notes   q9 window height over width   q10 how much sound   q12 bass loudness   q13 a bass hit, fading
 // q14 how far a point steps when it is drawn again
+// q5 seconds since the last reading of the bass was kept   q6 a clock for the ripples   q7 the note (0 low, 1 high)
+// q12 q15 q16 q17 q18 q19 q28 q29 q30 q31  bass loudness now and at nine moments before (0.11 s apart)
 // q20 to q27 how much the ball is ringing in each of its eight shapes (two at most are not zero)
 
 [settings]
@@ -20,6 +22,7 @@ warp=0.000
 
 [per_frame_init]
 bmark = 0.02; drive = 0; pulse = 0; pitch = 0.2; was = 0; lo = 3.2; hi = 3.8; spin = 0; gust = 0; pres = 0; hmark = 0.008;
+pk = 0; tss = 0; h1 = 0; h2 = 0; h3 = 0; h4 = 0; h5 = 0; h6 = 0; h7 = 0; h8 = 0; h9 = 0; ripple = 0;
 // How strong each shape's formula has to be made so that all eight ring equally hard.
 gmegabuf(100) = 1.0000; gmegabuf(101) = 1.0000; gmegabuf(102) = 0.5000; gmegabuf(103) = 1.0000; gmegabuf(104) = 0.5000; gmegabuf(105) = 2.6052; gmegabuf(106) = 0.1250; gmegabuf(107) = 1.0000;
 // The points, scattered through the ball.
@@ -76,6 +79,22 @@ q1 = cos(spin); q2 = sin(spin); q3 = cos(tilt); q4 = sin(tilt);
 q8 = gust; q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q10 = pres; q12 = drive; q13 = pulse;
 q14 = 0.010 + 0.050*drive + 0.03*pulse;
+
+// The sound the ball gives off. The last second of bass loudness is kept (ten readings, 0.11 s
+// apart, each the loudest moment of its interval) so that the picture can send each note outward
+// from the ball as a ring.
+pk = max(pk, drive);
+tss = tss + dt;
+shift = above(tss, 0.11);
+h9 = if(shift, h8, h9); h8 = if(shift, h7, h8); h7 = if(shift, h6, h7); h6 = if(shift, h5, h6);
+h5 = if(shift, h4, h5); h4 = if(shift, h3, h4); h3 = if(shift, h2, h3); h2 = if(shift, h1, h2);
+h1 = if(shift, pk, h1);
+pk = if(shift, drive, pk);
+tss = if(shift, tss - 0.11, tss);
+ripple = ripple + dt*(5 + 6*pitch);
+ripple = if(above(ripple, 6283.18), ripple - 6283.18, ripple);
+q5 = max(tss, 0.001); q6 = ripple; q7 = pitch;
+q15 = h1; q16 = h2; q17 = h3; q18 = h4; q19 = h5; q28 = h6; q29 = h7; q30 = h8; q31 = h9;
 
 // Wave 0 is not used.
 [wave0]
@@ -273,6 +292,22 @@ shader_body
 }
 
 [comp]
+// How loud the bass was a given number of readings ago (0 is now, 9 the oldest kept).
+float bass_then(float n)
+{
+    float v = q12*saturate(1.0 - abs(n));
+    v += q15*saturate(1.0 - abs(n - 1.0));
+    v += q16*saturate(1.0 - abs(n - 2.0));
+    v += q17*saturate(1.0 - abs(n - 3.0));
+    v += q18*saturate(1.0 - abs(n - 4.0));
+    v += q19*saturate(1.0 - abs(n - 5.0));
+    v += q28*saturate(1.0 - abs(n - 6.0));
+    v += q29*saturate(1.0 - abs(n - 7.0));
+    v += q30*saturate(1.0 - abs(n - 8.0));
+    v += q31*saturate(1.0 - abs(n - 9.0));
+    return v;
+}
+
 shader_body
 {
     float2 c = float2((uv.x - 0.5)/q9, 0.5 - uv.y);
@@ -286,6 +321,27 @@ shader_body
     col += float3(0.10, 0.13, 0.20)*rim*(0.35 + 0.9*q13 + 0.3*q12);
     col += float3(0.010, 0.012, 0.022)*inside;
     col += float3(0.008, 0.008, 0.016)*(1.0 - saturate(d));
+
+    // The sound going out. Outside the ball, each direction is as loud as the ball's ringing on
+    // the side that faces it, and takes that side's colour; each bass note travels outward as a
+    // ring, with fine ripples that are closer together for a higher note.
+    float2 dir = c/max(d, 0.001);
+    float yy = dir.x*q2;
+    float3 n = float3(dir.x*q1, yy*q3 + dir.y*q4, dir.y*q3 - yy*q4);
+    float x2 = n.x*n.x;
+    float y2 = n.y*n.y;
+    float z2 = n.z*n.z;
+    float d2 = x2 - y2;
+    float ring = q20 + q21*n.z + q22*(3.0*z2 - 1.0) + q23*d2 + n.z*(q24*(5.0*z2 - 3.0) + q25*d2)
+               + q26*(35.0*z2*z2 - 30.0*z2 + 3.0) + q27*(d2*d2 - 4.0*x2*y2);
+    float out_d = max(d - ball, 0.0);
+    float age = out_d/0.085 + q5/0.11 - 1.0;
+    float loud = bass_then(clamp(age, 0.0, 9.0))*step(age, 9.0);
+    float fine = 0.62 + 0.38*sin(out_d*(55.0 + 95.0*q7) - q6);
+    float3 tint = ring > 0.0 ? float3(1.00, 0.58, 0.20) : float3(0.25, 0.55, 1.00);
+    float reach = (1.0 - inside)*ball/(ball + out_d*1.3);
+    col += tint*min(abs(ring), 1.0)*loud*fine*reach*0.75;
+    col += float3(0.05, 0.06, 0.10)*loud*reach*0.70;
     col = col/(1.0 + 0.45*col);
     float2 vg = uv - 0.5;
     col *= 1.0 - 0.8*dot(vg, vg);

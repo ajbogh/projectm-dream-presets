@@ -72,6 +72,17 @@ likely to be" is the whole point of the dream. The still surfaces are the dark g
     round instead of stopping at 1. Each is now held to 1.
   - Points were made larger and brighter, with more glow.
 
+- **2026-12-27, the ball gives off its sound** (by Claude, after the user wrote "The
+  blackness is a bit empty. What do you think we can add? Background light? pulsing smoke? what
+  would be best?"). Claude's answer was neither: a ringing ball radiates, and how loud it is in
+  each direction follows the shape it is ringing in. Each bass note now leaves the ball as a
+  ring of light that travels to the edge of the window in about a second, amber or blue to
+  match the lobe facing that way and dark opposite the still places, with fine ripples that are
+  closer together for a higher note. **Intent:** the shape of likelihood is not sealed in the
+  ball. What goes out into the world carries the shape it came from, thinner the farther it
+  goes. (The light outside is flat: it follows the shape as seen edge-on from the viewer's
+  side, not the full solid.)
+
 ## Open questions
 
 - Judged on stills only (the test clip at 5, 12, 20 and 31 s): two amber lobes with a blue
