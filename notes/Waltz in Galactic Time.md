@@ -177,6 +177,18 @@ music comes first):
   journey home just when there was time for it. The new pull runs on its own clock and does
   not slow in silence. No new intent.
 
+- **2026-12-28, judged by the user, watching it** with the pull home: "That's very interesting.
+  You added dark matter to the equation and it pulls perfectly. The interesting part is that
+  now it adds filaments of stars that get shot out together and try to catch up to the
+  galaxies when they're dancing quickly. As they finally return they can form filaments of
+  transferring stars between the galaxies. I think this is mostly accurate if I remember my
+  physics and galaxy images correctly." The user's name for the pull is the right one: a
+  halo of unseen mass reaching beyond the disc is what keeps real flung-out stars bound.
+  Claude's answer on accuracy: thin streams, bridges of transferred stars, shells and late
+  fall-back are all real; the tight curls and closed loops are crisper than nature's,
+  because this pull also slows far stars to their galaxy's speed and carries them home, which
+  a real halo does not. Left as it is.
+
 ## Open questions
 
 - Claude saw stills only (steady drums, nine seconds of silence, drums again). Seen there:
