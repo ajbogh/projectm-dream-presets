@@ -20,7 +20,8 @@
 // q15 q16 the change of a core's speed this frame that was not gravity
 // q17 a tug just given, fading
 // q18-q29 four supernovae: where each is seen (x, y) and its age in seconds
-// q10 how much middle sound there is (0 to 1)
+// q10 how much middle sound there is (0 to 1)   q30 the clock the nebulae flow by
+// q31 bass against high sound, slowly (-1 to 1)   q32 how much bass, slowly
 // q9 window height over width   q11 the mark   q12 a shove just given, fading   q13 liveliness   q14 a clock
 
 [settings]
@@ -34,7 +35,7 @@ warp=0.000
 [per_frame_init]
 mark = 0.004; vols = 0; vsm = 0; pres = 0; since = 1; sinceb = 1; hps = 0; vib = 0; live = 0;
 rx = 0.90; ry = 0; rvx = 0; rvy = 0.354;
-pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1; apart = 0.95; tnear = 0; ml = 0;
+pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1; apart = 0.95; tnear = 0; ml = 0; gasclock = 0; warm = 0; swell = 0;
 nslot = 0; k = 0; loop(4, gmegabuf(99000 + k) = 100000; gmegabuf(99010 + k) = 9; k = k + 1);
 
 [per_frame]
@@ -144,6 +145,14 @@ q11 = 1; q12 = shove; q13 = live; q14 = clock;
 // time; each stays with its star (gmegabuf(99000+k) says where that star is kept).
 ml = ml + (min(max((mid - 0.7)/0.8, 0), 1)*pres - ml)*min(dt/0.8, 1);
 q10 = ml;
+// The nebulae answer the sound, more slowly than the galaxies do: their gas flows faster for
+// livelier music (and all but stops in silence), leans rose when bass leads and sea-blue when
+// high sound leads, and swells a little with the bass.
+gasclock = gasclock + dt*(0.12 + 2.4*live);
+gasclock = if(above(gasclock, 6000), gasclock - 6000, gasclock);
+warm = warm + ((bl - tl)*pres - warm)*min(dt/2.5, 1);
+swell = swell + (bl*pres - swell)*min(dt/0.9, 1);
+q30 = gasclock; q31 = warm; q32 = swell;
 k = 0; loop(4, gmegabuf(99010 + k) = gmegabuf(99010 + k) + dt; k = k + 1);
 loop(thit,
   gmegabuf(99000 + nslot) = 100000 + min(int(rand(4)), 3)*10240 + min(int(rand(1024)), 1023);
@@ -766,17 +775,19 @@ shader_body
     float3 stars = tex2D(sampler_main, uv).xyz;
     float3 col = stars*1.45 + GetBlur1(uv)*0.16 + GetBlur2(uv)*(0.10 + 0.25*q8) + GetBlur3(uv)*0.14;
 
-    // The far sky drifts very slowly, nearer things faster than farther ones.
+    // The far galaxies are the still part of the picture: too far off to be seen to move. They
+    // drift only very slowly, nearer ones a little faster than farther ones.
     float2 drift = float2(q14*0.0016, q14*0.0006);
     float3 sky = farsky(c + drift, 0.22, 0.0) + farsky(c*1.0 + drift*0.6 + 3.3, 0.105, 50.0)*0.7
                + farsky(c + drift*0.35 + 8.1, 0.050, 90.0)*0.5;
-    // Nebulae: thin lit gas that slowly flows and changes shape, rose in some places and
-    // sea-blue in others, a little brighter when the middle of the music is full.
-    float2 flow = float2(cloud(c*1.3 + float2(q14*0.021, 0.0)), cloud(c*1.3 + float2(5.2, q14*0.017)));
-    float gas = cloud(c*1.7 + flow*1.6 + float2(q14*0.006, -q14*0.004));
+    // Nebulae: thin lit gas that flows and changes shape, rose in some places and sea-blue in
+    // others. Its flow, its colour and its brightness follow the sound (see q30 to q32).
+    float2 flow = float2(cloud(c*1.3 + float2(q30*0.021, 0.0)), cloud(c*1.3 + float2(5.2, q30*0.017)));
+    float gas = cloud(c*1.7 + flow*1.6 + float2(q30*0.006, -q30*0.004));
     float gas2 = cloud(c*1.1 - flow*1.2 + 11.0);
-    gas = saturate((gas - 0.47)*3.2);
-    float3 neb = lerp(float3(0.55, 0.12, 0.28), float3(0.10, 0.34, 0.50), saturate(gas2*1.8 - 0.4))*gas*gas*(0.20 + 0.22*q10);
+    gas = saturate((gas - 0.47 + 0.05*q32)*3.2);
+    float lean = saturate(gas2*1.8 - 0.4 - q31*0.9);
+    float3 neb = lerp(float3(0.55, 0.12, 0.28), float3(0.10, 0.34, 0.50), lean)*gas*gas*(0.20 + 0.20*q10 + 0.14*q32);
     col += sky*0.85 + neb;
 
     // The two cores: a warm bulge of old stars each.

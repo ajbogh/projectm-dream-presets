@@ -56,7 +56,7 @@ music comes first):
 | The whole scene tilted away from you | The plane the two galaxies dance in, seen from above and to one side |
 | A white brightening of everything as they meet | The pass itself |
 | Small ovals, spirals at every tilt, and faint red smudges, drifting very slowly | Other galaxies, far behind: old yellow ones, blue-armed spirals, and the farthest, reddened |
-| Thin rose and sea-blue haze that flows and changes shape | Nebulae; a little brighter when the middle of the music is full |
+| Thin rose and sea-blue haze that flows and changes shape | Nebulae. They flow faster for livelier music, lean rose under bass and sea-blue under high sound, and brighten with the middle of the sound and the bass. |
 | A point brighter than its whole galaxy, with a cross of glare and a faint shell going out | A supernova: one star of the two galaxies blowing up, on a crash of high sound. It stays with its star and fades blue-white to orange over two seconds. Up to four at once. |
 
 ## How the music drives it
@@ -144,6 +144,24 @@ music comes first):
   beautiful. The flashes really make it look like diamonds. The filaments of stars look
   organic, and the gravity is wonderful. The background galaxies are great, and the nebulae
   are subtley changing. This is great. Very dynamic."
+
+- **2026-12-28, the nebulae answer the sound** (by Claude, at the user's direction). The user
+  asked whether the nebulae were controlled by anything; Claude said the brightness was and
+  the flow was not, and offered three ways to tie them in. The user set the order of things
+  instead: "The background galaxies are the calm bit, they don't move because they are too far
+  away. The foreground galaxies dance around eachother because they're in front, the stars
+  within them are the most active because they're the smallest thing. The nebula can be less
+  active than the galaxies, but they can be tied to the sound so they're dynamic." So the
+  nebulae now flow by a clock that runs with the music's liveliness (nearly stopped in
+  silence), lean rose when bass leads and sea-blue when high sound leads (over two and a half
+  seconds), and swell a little with the bass. All of it is slower than the galaxies' dance.
+  **Intent (the user's):** four layers, each quicker than the one behind it: far galaxies
+  still, nebulae slow, the two galaxies dancing, their stars quickest.
+  (Not changed: the far galaxies still drift very slowly. The user said they "don't move";
+  the drift was left because the same user had found the first, fixed background "too
+  static", and is slow enough to pass for stillness. To be stopped if the user says so.)
+- The user also said of the supernova shells: "The old supernova are fine, they erupt from a
+  supernova and then disappear shortly after. This is perfect for me."
 
 ## Open questions
 
