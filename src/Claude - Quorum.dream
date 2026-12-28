@@ -13,7 +13,7 @@
 // q5 loudness   q6 bass, fading   q7 a slow clock for drifting   q8 high notes
 // q9 window height over width   q10 how much sound there is
 // q11 how much of the meadow flashed together on the last frame   q12 where the glow behind the trees is
-// q13 q14, q15 q16, q17 q18  the last three hits heard: how long ago, in crossings of the sky, and how strong
+// q20 to q31  the sound in twelve registers, lowest first (about 40 Hz to 9 kHz), each against its own recent loudest
 
 [settings]
 fDecay=1.000
@@ -26,7 +26,11 @@ warp=0.000
 [per_frame_init]
 mark = 0.004; vols = 0; vsm = 0; pres = 0;
 since = 1; per = 0.6; conf = 0; last = -10; adj = 0; clk = 0;
-slot = 0; a0 = 9; a1 = 9; a2 = 9; s0 = 0; s1 = 0; s2 = 0;
+// Where each of the twelve registers begins in the spectrum (one sample is about 43 Hz).
+gmegabuf(200) = 1; gmegabuf(201) = 2; gmegabuf(202) = 3; gmegabuf(203) = 5; gmegabuf(204) = 8;
+gmegabuf(205) = 12; gmegabuf(206) = 18; gmegabuf(207) = 27; gmegabuf(208) = 40; gmegabuf(209) = 60;
+gmegabuf(210) = 90; gmegabuf(211) = 135; gmegabuf(212) = 200;
+bi = 0; loop(12, gmegabuf(220 + bi) = 0.002; gmegabuf(240 + bi) = 0; bi = bi + 1);
 sure = 0; benv = 0; gust = 0; drift = 0; glowx = 0.3; lit = 0;
 // The fireflies: how far away (0 near, 1 far), where across the view (-1 to 1), how high above
 // the grass in metres, the length of its own blink in seconds, how sure the count must be before
@@ -85,15 +89,20 @@ give = max(adj*min(dt*6, 1), -0.7*pace);
 adj = adj - give;
 clk = clk + pace + give;
 
-// The stars answer what is heard, not what is counted. Each hit starts a band of brightening at
-// the top of the sky that runs down to the trees in a little over half a beat. The last three
-// hits are kept.
-slot = if(beat, if(above(slot, 1.5), 0, slot + 1), slot);
-power = min(max((hit - 1)*2.5 + 0.55, 0.55), 1)*min(rel*1.4, 1);
-cross = dt/max(per*0.65, 0.25);
-a0 = if(beat*equal(slot, 0), 0, a0 + cross); s0 = if(beat*equal(slot, 0), power, s0);
-a1 = if(beat*equal(slot, 1), 0, a1 + cross); s1 = if(beat*equal(slot, 1), power, s1);
-a2 = if(beat*equal(slot, 2), 0, a2 + cross); s2 = if(beat*equal(slot, 2), power, s2);
+// The stars are a spectrum: twelve registers, the lowest at the top of the sky. Each is measured
+// against the loudest it has been lately (forgotten over a quarter of a minute), rises at once
+// and falls away in about a fifth of a second.
+bi = 0;
+loop(12,
+  klo = gmegabuf(200 + bi); khi = gmegabuf(201 + bi);
+  en = 0; k = klo;
+  loop(khi - klo, en = en + gmegabuf(300 + k)*gmegabuf(300 + k); k = k + 1);
+  en = sqrt(en/(khi - klo));
+  mk = max(max(gmegabuf(220 + bi)*pow(0.5, dt/15), en), 0.002);
+  gmegabuf(220 + bi) = mk;
+  lv = en/mk; lv = lv*lv*pres;
+  gmegabuf(240 + bi) = max(gmegabuf(240 + bi)*pow(0.5, dt/0.18), lv);
+  bi = bi + 1);
 
 // How sure, as the fireflies hear it: it builds over a second or so and is lost a little faster.
 want = conf*pres;
@@ -115,7 +124,8 @@ reg50 = 0;
 q1 = clk; q2 = sure; q3 = 1/per; q4 = dt; q5 = min(rel, 1); q6 = benv; q7 = drift; q8 = gust;
 q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q10 = pres; q11 = min(lit*2.2, 1); q12 = glowx;
-q13 = min(a0, 9); q14 = s0; q15 = min(a1, 9); q16 = s1; q17 = min(a2, 9); q18 = s2;
+q20 = gmegabuf(240); q21 = gmegabuf(241); q22 = gmegabuf(242); q23 = gmegabuf(243); q24 = gmegabuf(244); q25 = gmegabuf(245);
+q26 = gmegabuf(246); q27 = gmegabuf(247); q28 = gmegabuf(248); q29 = gmegabuf(249); q30 = gmegabuf(250); q31 = gmegabuf(251);
 
 // Wave 0 draws nothing; it measures the true volume.
 [wave0]
@@ -126,6 +136,18 @@ bAdditive=1
 [wave0_per_point]
 reg44 = reg44 + abs(value1) + abs(value2);
 reg45 = reg45 + 1;
+x = -1; y = -1; a = 0;
+
+// Wave 1 draws nothing; it copies the spectrum out for the stars.
+[wave1]
+samples=512
+bSpectrum=1
+bAdditive=1
+scaling=1.00000
+smoothing=0.00000
+
+[wave1_per_point]
+gmegabuf(300 + int(sample*511 + 0.5)) = abs(value1);
 x = -1; y = -1; a = 0;
 
 [shape0]
@@ -223,12 +245,24 @@ float vnoise(float2 p)
                 lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
 }
 
-// One band of starlight running down the sky. s is the place (0 the top of the sky, 1 the trees),
-// age how far the band's front has come; behind the front the light dies away.
-float band(float s, float age, float power)
+// How loud the sound is at a height in the sky: s is 0 at the top (the lowest register) and 1
+// at the treetops (the highest), sliding smoothly from one register to the next.
+float heard_at(float s)
 {
-    float behind = age*1.25 - s;
-    return power*smoothstep(-0.10, 0.04, behind)*exp(-max(behind, 0.0)*3.2);
+    float f = s*11.0;
+    float v = q20*saturate(1.0 - abs(f));
+    v += q21*saturate(1.0 - abs(f - 1.0));
+    v += q22*saturate(1.0 - abs(f - 2.0));
+    v += q23*saturate(1.0 - abs(f - 3.0));
+    v += q24*saturate(1.0 - abs(f - 4.0));
+    v += q25*saturate(1.0 - abs(f - 5.0));
+    v += q26*saturate(1.0 - abs(f - 6.0));
+    v += q27*saturate(1.0 - abs(f - 7.0));
+    v += q28*saturate(1.0 - abs(f - 8.0));
+    v += q29*saturate(1.0 - abs(f - 9.0));
+    v += q30*saturate(1.0 - abs(f - 10.0));
+    v += q31*saturate(1.0 - abs(f - 11.0));
+    return v;
 }
 
 // A line of trees standing on the horizon: round crowns on trunks, some firs, and undergrowth
@@ -315,11 +349,11 @@ shader_body
     float sh = hash21(sid);
     float2 sp = frac(sc) - 0.5 - (float2(hash21(sid + 3.1), hash21(sid + 8.7)) - 0.5)*0.7;
     float twinkle = 0.90 + 0.10*sin(time*(1.0 + 3.0*hash21(sid + 5.5)) + sh*40.0);
-    float down = 1.0 - saturate(above/0.56);
-    float heard = band(down, q13, q14) + band(down, q15, q16) + band(down, q17, q18);
-    twinkle *= 0.45 + 1.55*min(heard, 1.3);
+    float down = 1.0 - saturate((above - 0.10)/0.46);
+    float heard = heard_at(down);
+    twinkle *= 0.22 + 2.1*heard;
     float star = step(0.955, sh)*smoothstep(0.16, 0.0, length(sp))*(0.25 + 0.75*hash21(sid + 1.9))*twinkle;
-    sky += float3(0.75, 0.82, 1.0)*star*smoothstep(0.02, 0.30, above)*0.85;
+    sky += float3(0.75, 0.82, 1.0)*star*smoothstep(0.02, 0.12, above)*0.85;
 
     // The bass: a glow behind the trees, like lightning too far off to hear, and thin cloud it shows up.
     float gx = p.x - q12/q9*0.9;
