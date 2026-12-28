@@ -135,6 +135,11 @@ Not true, and why:
   on the water at once (before: 16), so in a crowd of small fusions not every one makes a
   ripple; a stronger one may replace a half-spent weaker one. The push on atoms stays.
 
+- **2026-12-27, judged by the user, watching it** with the water ripples: "Good. They look like
+  gravity waves being emitted by strong forces combining atoms." The user's reading, and a
+  better one than water: the ripples as space itself shaken by each fusion, which is why the
+  atoms seen through them bend.
+
 ## Open questions
 
 - Claude saw stills only, on a test of steady drums, nine seconds of silence, then drums again.
