@@ -1,0 +1,354 @@
+// Claude - Quorum
+//
+// A dark meadow at the edge of a wood, full of fireflies. Each one blinks at its own rate. The
+// preset keeps count of the beat, and as it grows sure of the tempo the fireflies fall into step
+// with it, one by one, until the meadow flashes together. When the beat is lost they go back to
+// blinking alone. How much of the meadow is in step is how sure the count is. See notes/Quorum.md.
+//
+// Every firefly is simulated (1024 in the meadow and 40 close to the viewer): a place, a rate of
+// its own, a threshold of confidence above which it follows the beat, and where it is in its blink.
+//
+// q1 the beat clock (whole numbers are beats)   q2 how sure the count is (0 to 1)
+// q3 beats per second as the clock is running   q4 seconds since the last frame
+// q5 loudness   q6 bass, fading   q7 a slow clock for drifting   q8 high notes
+// q9 window height over width   q10 how much sound there is
+// q11 how much of the meadow flashed together on the last frame   q12 where the glow behind the trees is
+
+[settings]
+fDecay=1.000
+fGammaAdj=1.000
+bTexWrap=0
+zoom=1.000
+rot=0.000
+warp=0.000
+
+[per_frame_init]
+mark = 0.004; vols = 0; vsm = 0; pres = 0;
+since = 1; per = 0.6; conf = 0; last = -10; adj = 0; clk = 0;
+sure = 0; benv = 0; gust = 0; drift = 0; glowx = 0.3; lit = 0;
+// The fireflies: how far away (0 near, 1 far), where across the view (-1 to 1), how high above
+// the grass in metres, the length of its own blink in seconds, how sure the count must be before
+// it follows, where it is in its blink, and a number of its own.
+i = 0;
+loop(1100,
+  gmegabuf(10000 + i) = rand(10001)*0.0001;
+  gmegabuf(20000 + i) = rand(20001)*0.0001 - 1;
+  hr = rand(10001)*0.0001;
+  gmegabuf(30000 + i) = 0.15 + 1.9*hr*hr;
+  gmegabuf(40000 + i) = 1.1 + rand(10001)*0.00022;
+  gmegabuf(50000 + i) = 0.06 + rand(10001)*0.000046;
+  gmegabuf(60000 + i) = rand(10001)*0.0001;
+  gmegabuf(70000 + i) = rand(10001)*0.0001;
+  i = i + 1);
+
+[per_frame]
+dt = 1/max(fps, 15);
+
+// True volume from the raw waveform (wave 0).
+vol = reg44/max(reg45, 1);
+reg44 = 0; reg45 = 0;
+vols = vols + (vol - vols)*0.03;
+vsm = vsm + (vol - vsm)*0.08;
+mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+rel = min(vsm/mark, 1.2);
+sound = above(rel, 0.02);
+pres = pres + (sound - pres)*min(dt*2.5, 1);
+
+// The beat, and a count of the tempo (as in Recurring Path, Borrowed Pulse and Fourteen Ships):
+// each beat corrects how fast the clock runs, by a quarter of the error, and where it stands, by
+// half of it, spread over the next moments. conf rises when beats land where the clock expected
+// them and falls when they do not.
+hit = max(max(bass/1.28, mid/1.30), max(treb/1.38, vol/max(vols*1.55, 0.0001)));
+since = since + dt;
+beat = above(hit, 1)*above(since, 0.25)*above(rel, 0.05);
+since = if(beat, 0, since);
+gap = time - last;
+usable = beat*below(gap, 2.0);
+gf = if(above(gap, per*1.6), gap*0.5, gap);
+gf = if(below(gf, per*0.62), gf*2, gf);
+err = clk - int(clk + 0.5);
+close = below(abs(err), 0.30);
+fresh = usable*below(conf, 0.12);
+per = if(fresh, min(max(gf, 0.33), 1.0), per);
+conf = if(fresh, 0.25, conf);
+follow = usable*close*(1 - fresh);
+per = if(follow, min(max(per*(1 + 0.25*err), 0.33), 1.0), per);
+conf = if(follow, conf + ((1 - min(abs(err)*4, 1)) - conf)*0.30, conf);
+conf = if(usable*(1 - close)*(1 - fresh), conf*0.80, conf);
+adj = if(fresh + follow, adj - 0.5*err, adj);
+last = if(beat, time, last);
+conf = if(above(time - last, per*2.5), conf*pow(0.5, dt/2.0), conf);
+pace = dt/per;
+give = max(adj*min(dt*6, 1), -0.7*pace);
+adj = adj - give;
+clk = clk + pace + give;
+
+// How sure, as the fireflies hear it: it builds over a second or so and is lost a little faster.
+want = conf*pres;
+sure = sure + (want - sure)*min(dt/if(above(want, sure), 1.2, 0.7), 1);
+
+// Bass: a glow behind the trees. It rises at once and fades in half a second, and wanders.
+bn = min(max(bass - 0.85, 0)*1.8, 1.5)*min(rel*1.4, 1);
+benv = max(benv*pow(0.5, dt/0.5), benv + (bn - benv)*0.5);
+drift = drift + dt*(0.3 + 0.7*pres);
+glowx = 0.55*sin(drift*0.045) + 0.30*sin(drift*0.017 + 2.0);
+
+gn = min(max(treb - 0.75, 0)*1.6, 1.5)*min(rel*1.4, 1);
+gust = gust + (gn - gust)*if(above(gn, gust), 0.5, 0.10);
+
+// How much of the meadow flashed in step on the last frame (added up by the fireflies).
+lit = reg50/1024;
+reg50 = 0;
+
+q1 = clk; q2 = sure; q3 = 1/per; q4 = dt; q5 = min(rel, 1); q6 = benv; q7 = drift; q8 = gust;
+q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
+q10 = pres; q11 = min(lit*2.2, 1); q12 = glowx;
+
+// Wave 0 draws nothing; it measures the true volume.
+[wave0]
+samples=128
+bSpectrum=0
+bAdditive=1
+
+[wave0_per_point]
+reg44 = reg44 + abs(value1) + abs(value2);
+reg45 = reg45 + 1;
+x = -1; y = -1; a = 0;
+
+[shape0]
+sides=12
+additive=1
+num_inst=1024
+
+[shape0_per_frame]
+// One firefly in the meadow.
+i = instance + 0;
+u = gmegabuf(10000 + i); xf = gmegabuf(20000 + i); up = gmegabuf(30000 + i);
+own = gmegabuf(40000 + i); thr = gmegabuf(50000 + i); ph = gmegabuf(60000 + i); sd = gmegabuf(70000 + i);
+// In step or not: it follows once the count is surer than its own threshold.
+lock = min(max((q2 - thr)*8, 0), 1);
+// Where the beat says its blink should be. The far ones are a third of a beat ahead, so a joint
+// flash starts at the trees and reaches the viewer on the beat.
+tgt = q1 + 0.33*u;
+df = tgt - ph; df = df - int(df + 1000.5) + 1000;
+rate = (1 - lock)*(0.35 + 0.65*q10)/own + lock*q3;
+ph = ph + q4*rate + max(lock*df*min(q4*5, 1), -0.6*q4*rate);
+ph = if(above(ph, 4000), ph - 4000, ph);
+gmegabuf(60000 + i) = ph;
+// The blink: up in a few hundredths of a second, down in a few tenths, whatever the rate.
+ts = (ph - int(ph))/max(rate, 0.05);
+fl = min(ts/0.035, 1)*exp(-ts/0.15);
+amp = (1 - lock)*(0.30 + 0.30*sd)*(0.45 + 0.55*q10) + lock*(0.45 + 0.55*q5);
+reg50 = reg50 + fl*lock;
+// Its place, drifting a little, lifting as it lights.
+z = 3*pow(14, u);
+wx = 0.7*sin(q7*(0.25 + 0.35*sd) + i*1.7) + 0.35*sin(q7*0.71 + i*5.1);
+wy = 0.25*sin(q7*(0.45 + 0.3*sd) + i*2.9) + 0.12*fl;
+sxn = xf*0.53/q9 + 0.9*wx/z;
+ys = 0.44 + 0.9*(up + wy - 1.5)/z;
+x = 0.5 + sxn*q9; y = ys;
+rad = 0.0046 + 0.040/z;
+ang = 0;
+r = 0.72 + 0.20*sd + 0.25*fl; g = 1; b = 0.22 + 0.45*fl; a = min(amp*fl*1.15, 1);
+r2 = 0.45 + 0.2*sd; g2 = 0.9; b2 = 0.10; a2 = 0;
+border_a = 0;
+
+[shape1]
+sides=16
+additive=1
+num_inst=40
+
+[shape1_per_frame]
+// One of the few fireflies close to the viewer: large, soft, and flickering with the high notes.
+i = instance + 1030;
+u = gmegabuf(10000 + i); xf = gmegabuf(20000 + i); up = gmegabuf(30000 + i);
+own = gmegabuf(40000 + i); thr = gmegabuf(50000 + i); ph = gmegabuf(60000 + i); sd = gmegabuf(70000 + i);
+lock = min(max((q2 - thr)*8, 0), 1);
+tgt = q1;
+df = tgt - ph; df = df - int(df + 1000.5) + 1000;
+rate = (1 - lock)*(0.35 + 0.65*q10)/own + lock*q3;
+ph = ph + q4*rate + max(lock*df*min(q4*5, 1), -0.6*q4*rate);
+ph = if(above(ph, 4000), ph - 4000, ph);
+gmegabuf(60000 + i) = ph;
+ts = (ph - int(ph))/max(rate, 0.05);
+fl = min(ts/0.035, 1)*exp(-ts/0.17);
+amp = (1 - lock)*(0.30 + 0.30*sd)*(0.45 + 0.55*q10) + lock*(0.45 + 0.55*q5);
+flick = 0.10*q8*(0.5 + 0.5*sin(time*(23 + 17*sd) + i*4.1));
+z = 1.1 + 1.9*u;
+wx = 0.5*sin(q7*(0.20 + 0.25*sd) + i*1.7) + 0.25*sin(q7*0.53 + i*5.1);
+wy = 0.18*sin(q7*(0.35 + 0.3*sd) + i*2.9) + 0.05*fl;
+sxn = xf*0.56/q9 + 0.9*wx/z;
+ys = 0.44 + 0.9*(0.6 + 0.50*up + wy - 1.5)/z;
+x = 0.5 + sxn*q9; y = ys;
+rad = 0.036/z;
+ang = 0;
+r = 0.75 + 0.20*sd; g = 1; b = 0.25 + 0.3*fl; a = min(amp*fl*0.55 + flick, 1);
+r2 = 0.45; g2 = 0.9; b2 = 0.10; a2 = 0;
+border_a = 0;
+
+[warp]
+shader_body
+{
+    // Nothing is kept: every firefly is drawn afresh each frame.
+    ret = float3(0.0, 0.0, 0.0);
+}
+
+[comp]
+float hash21(float2 p)
+{
+    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y)*q.z);
+}
+
+float vnoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f*f*(3.0 - 2.0*f);
+    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+// A line of trees standing on the horizon: round crowns on trunks, some firs, and undergrowth
+// between them. q is the place across and the height above the horizon; 1 where there is wood.
+float wood(float2 q, float count, float tall, float seed)
+{
+    float got = smoothstep(0.0, -0.004, q.y - tall*(0.30 + 0.22*vnoise(float2(q.x*count*1.7, seed))));
+    float cell = floor(q.x*count);
+    float rough = 0.6*(vnoise(q*count*9.0 + seed) - 0.5) + 0.4*(vnoise(q*count*27.0 + seed) - 0.5);
+    for (int k = -2; k <= 2; k++)
+    {
+        float c = cell + float(k);
+        float h1 = hash21(float2(c, seed));
+        float h2 = hash21(float2(c, seed + 3.3));
+        float h3 = hash21(float2(c, seed + 9.1));
+        float cx = (c + 0.5 + (h2 - 0.5)*0.7)/count;
+        float ht = tall*(0.55 + 0.45*h1);
+        float dx = q.x - cx;
+        if (h3 < 0.30)
+        {
+            // A fir: narrowing to the top, in ragged tiers.
+            float t = saturate(q.y/(ht*1.12));
+            float tier = 0.72 + 0.28*frac(-t*7.0);
+            float wid = (0.40/count)*(1.0 - t)*tier + rough*0.006*(1.0 - t);
+            got = max(got, smoothstep(wid + 0.0015, wid - 0.0015, abs(dx))*step(q.y, ht*1.12));
+        }
+        else
+        {
+            // A leafy tree: a crown of three overlapping rounds on a trunk.
+            float rx = (0.50/count)*(0.75 + 0.5*h2);
+            float ry = ht*0.40;
+            float2 e = float2(dx/rx, (q.y - (ht - ry))/ry);
+            float2 e2 = float2((dx - rx*0.55)/(rx*0.7), (q.y - (ht - ry*1.45))/(ry*0.62));
+            float2 e3 = float2((dx + rx*0.60)/(rx*0.65), (q.y - (ht - ry*1.25))/(ry*0.58));
+            float crown = min(length(e), min(length(e2), length(e3)));
+            got = max(got, smoothstep(1.04, 0.96, crown + rough*0.55));
+            got = max(got, step(abs(dx), 0.035/count)*step(q.y, ht - ry));
+        }
+    }
+    return got;
+}
+
+// Blades of grass standing in front of everything: 1 where a blade is.
+float blades(float2 p, float count, float tallest, float seed, float sway)
+{
+    float got = 0.0;
+    float cell = floor(p.x*count);
+    for (int k = -2; k <= 2; k++)
+    {
+        float c = cell + float(k);
+        float h1 = hash21(float2(c, seed));
+        float h2 = hash21(float2(c, seed + 7.7));
+        float tallness = tallest*(0.35 + 0.65*h1*h1);
+        float along = saturate(p.y/tallness);
+        float lean = (h2 - 0.5)*0.9 + 0.25*sin(sway*(0.7 + 0.5*h1) + c*1.3);
+        float cx = (c + 0.2 + 0.6*h2)/count + lean*along*along*tallness*0.55;
+        float wide = (0.0016 + 0.0016*h1)*(1.0 - along)*step(p.y, tallness);
+        got = max(got, smoothstep(wide, wide*0.45, abs(p.x - cx))*step(0.0001, wide));
+    }
+    return got;
+}
+
+shader_body
+{
+    // p: across in window heights from the middle, and up from the bottom (0 to 1).
+    float2 p = float2((uv.x - 0.5)/q9, 1.0 - uv.y);
+    float hor = 0.44;
+    float above = p.y - hor;
+
+    // The light of the fireflies themselves, with a halo.
+    float3 spark = tex2D(sampler_main, uv).xyz;
+    float3 halo1 = GetBlur1(uv);
+    float3 halo2 = GetBlur2(uv);
+    float3 halo3 = GetBlur3(uv);
+    float3 fly = spark*1.6 + halo1*2.0 + halo2*1.3;
+    float3 flycol = float3(0.62, 1.0, 0.22);
+
+    // Night sky: a little afterglow low down, stars above.
+    float up = saturate(above/0.56);
+    float3 sky = lerp(float3(0.045, 0.070, 0.105), float3(0.008, 0.013, 0.036), pow(up, 0.55));
+    sky += float3(0.020, 0.030, 0.024)*exp(-above*9.0)*(0.6 + 0.4*sin(p.x*0.9 + 1.0));
+    float2 sc = float2(p.x, p.y)*210.0;
+    float2 sid = floor(sc);
+    float sh = hash21(sid);
+    float2 sp = frac(sc) - 0.5 - (float2(hash21(sid + 3.1), hash21(sid + 8.7)) - 0.5)*0.7;
+    float twinkle = 0.75 + 0.25*sin(time*(1.0 + 3.0*hash21(sid + 5.5)) + sh*40.0);
+    float star = step(0.955, sh)*smoothstep(0.16, 0.0, length(sp))*(0.25 + 0.75*hash21(sid + 1.9))*twinkle;
+    sky += float3(0.75, 0.82, 1.0)*star*smoothstep(0.02, 0.30, above)*0.85;
+
+    // The bass: a glow behind the trees, like lightning too far off to hear, and thin cloud it shows up.
+    float gx = p.x - q12/q9*0.9;
+    float glow = q6*exp(-gx*gx*1.6)*exp(-max(above, 0.0)*5.5);
+    float cloud = vnoise(float2(p.x*1.6 + q7*0.01, above*9.0)) * vnoise(float2(p.x*4.3 - q7*0.013, above*21.0 + 3.0));
+    sky += float3(0.46, 0.44, 0.74)*glow*(0.30 + 1.3*cloud);
+    sky += float3(0.020, 0.024, 0.040)*cloud*exp(-above*6.0);
+
+    float3 col = sky;
+
+    // Two lines of trees: a far one, paler with the mist, and a nearer dark one.
+    float far_m = wood(float2(p.x + 5.0, above), 15.0, 0.105, 3.0);
+    float near_m = wood(float2(p.x, above), 7.5, 0.215, 11.0);
+    float foot = exp(-max(above, 0.0)*22.0)*(0.6 + 0.6*vnoise(float2(p.x*2.2 + q7*0.02, 1.0)));
+    float3 mistc = float3(0.040, 0.058, 0.074) + float3(0.10, 0.10, 0.16)*glow*0.4 + flycol*q11*0.030;
+    float3 far_c = float3(0.026, 0.040, 0.058) + float3(0.10, 0.10, 0.17)*glow*0.25;
+    float3 near_c = float3(0.005, 0.009, 0.010);
+    // The joint flash lights the wood's edge, from below.
+    near_c += flycol*0.085*q11*smoothstep(0.16, 0.0, above)*(0.4 + 1.2*vnoise(p*float2(70.0, 45.0)));
+    near_c += flycol*halo3*0.30;
+    near_c = lerp(near_c, mistc, saturate(foot*0.55));
+    col = lerp(col, far_c, far_m);
+    col = lerp(col, near_c, near_m);
+
+    // The meadow, seen from standing height.
+    if (above < 0.0)
+    {
+        float z = 0.9*1.5/max(-above, 0.0015);
+        float2 w = float2(p.x*z/0.9, z);
+        float tufts = vnoise(w*float2(1.3, 0.35))*0.55 + vnoise(w*float2(4.1, 1.1))*0.30 + vnoise(float2(w.x*26.0, w.y*3.0))*0.15;
+        float nearness = saturate(-above/hor);
+        float3 grass = float3(0.022, 0.040, 0.028)*(0.40 + 1.2*tufts)*(0.60 + 0.60*nearness);
+        // Mist lying at the foot of the trees.
+        float mist = exp(above*16.0)*(0.6 + 0.6*vnoise(float2(p.x*2.2 + q7*0.02, 1.0)));
+        grass = lerp(grass, float3(0.040, 0.058, 0.074) + float3(0.10, 0.10, 0.16)*glow*0.4 + flycol*q11*0.030, saturate(mist*0.55));
+        // What the fireflies light: the grass near each one, and all of it on a joint flash.
+        grass += flycol*(halo3*1.10 + halo2*0.30)*(0.35 + 0.9*tufts);
+        grass += flycol*q11*0.085*(0.4 + tufts)*(0.4 + 0.6*mist + 0.5*nearness);
+        col = grass;
+    }
+
+    col += fly;
+
+    // Grass standing close in front, dark against the rest.
+    float sway = q7*1.4;
+    float back = blades(float2(p.x + 3.0, p.y - 0.0), 95.0, 0.17, 2.0, sway);
+    float front = blades(float2(p.x + 7.0, p.y + 0.02), 52.0, 0.27, 5.0, sway*0.8);
+    float3 blade_c = float3(0.004, 0.008, 0.005) + flycol*(halo3*0.45 + q11*0.020);
+    col = lerp(col, blade_c*1.6, back*0.92);
+    col = lerp(col, blade_c, front);
+
+    // Darker toward the corners.
+    float2 vg = uv - 0.5;
+    col *= 1.0 - 0.55*dot(vg, vg)*1.6;
+    ret = col;
+}

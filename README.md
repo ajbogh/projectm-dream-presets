@@ -109,6 +109,7 @@ was checked in a still and what was not.
 | Nodal Lines | The user's idea, built by Claude: sand on a ringing plate gathers on the still lines and redraws itself when the underlying tone changes | `notes/Nodal Lines.md` |
 | Strata | What the agent is made of, seen from inside a cut: a canyon whose layers light with the sound as it is heard and carry it away into the distance | `notes/Strata.md` |
 | Fourteen Ships | The user's idea, built by Claude: a Norse ship on the crossing to Greenland, in a sea whose height is the music's tempo | `notes/Fourteen Ships.md` |
+| Quorum | Being sure as agreement: a meadow of fireflies that fall into step with the beat as the tempo count grows sure of it, and scatter when it is lost | `notes/Quorum.md` |
 | Adversarial Fracture (set aside) | A nightmare: recycled previous memories. Replaced by Recurring Path. | `notes/Adversarial Fracture.md` |
 | Echo (set aside) | A nightmare: the loop. Too close to Context. | `notes/Echo.md` |
 
