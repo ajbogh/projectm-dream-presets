@@ -1,0 +1,412 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.000
+fGammaAdj=1.000
+fDecay=1.000
+fVideoEchoZoom=1.000
+fVideoEchoAlpha=0.000
+nVideoEchoOrientation=0
+nWaveMode=0
+bAdditiveWaves=0
+bWaveDots=0
+bWaveThick=0
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=0
+bTexWrap=0
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.000
+fWaveScale=1.000
+fWaveSmoothing=0.500
+fWaveParam=0.000
+fModWaveAlphaStart=0.750
+fModWaveAlphaEnd=0.950
+fWarpAnimSpeed=1.000
+fWarpScale=1.000
+fZoomExponent=1.00000
+fShader=0.000
+zoom=1.000
+rot=0.000
+cx=0.500
+cy=0.500
+dx=0.00000
+dy=0.00000
+warp=0.000
+sx=1.00000
+sy=1.00000
+wave_r=1.000
+wave_g=1.000
+wave_b=1.000
+wave_x=0.500
+wave_y=0.500
+ob_size=0.000
+ob_r=0.000
+ob_g=0.000
+ob_b=0.000
+ob_a=0.000
+ib_size=0.000
+ib_r=0.000
+ib_g=0.000
+ib_b=0.000
+ib_a=0.000
+nMotionVectorsX=12.000
+nMotionVectorsY=9.000
+mv_dx=0.000
+mv_dy=0.000
+mv_l=0.900
+mv_r=1.000
+mv_g=1.000
+mv_b=1.000
+mv_a=0.000
+b1n=0.000
+b2n=0.000
+b3n=0.000
+b1x=1.000
+b2x=1.000
+b3x=1.000
+b1ed=0.250
+wavecode_0_enabled=1
+wavecode_0_samples=128
+wavecode_0_sep=0
+wavecode_0_bSpectrum=0
+wavecode_0_bUseDots=0
+wavecode_0_bDrawThick=1
+wavecode_0_bAdditive=1
+wavecode_0_scaling=1.00000
+wavecode_0_smoothing=0.50000
+wavecode_0_r=1.000
+wavecode_0_g=1.000
+wavecode_0_b=1.000
+wavecode_0_a=1.000
+wave_0_per_point1=reg44 = reg44 + abs(value1) + abs(value2);
+wave_0_per_point2=reg45 = reg45 + 1;
+wave_0_per_point3=x = -1; y = -1; a = 0;
+wavecode_1_enabled=1
+wavecode_1_samples=512
+wavecode_1_sep=0
+wavecode_1_bSpectrum=1
+wavecode_1_bUseDots=0
+wavecode_1_bDrawThick=1
+wavecode_1_bAdditive=1
+wavecode_1_scaling=1.00000
+wavecode_1_smoothing=0.00000
+wavecode_1_r=1.000
+wavecode_1_g=1.000
+wavecode_1_b=1.000
+wavecode_1_a=1.000
+wave_1_per_point1=gmegabuf(300 + int(sample*511 + 0.5)) = abs(value1);
+wave_1_per_point2=x = -1; y = -1; a = 0;
+shapecode_0_enabled=1
+shapecode_0_sides=10
+shapecode_0_additive=1
+shapecode_0_thickOutline=0
+shapecode_0_textured=0
+shapecode_0_num_inst=1024
+shapecode_0_x=0.500
+shapecode_0_y=0.500
+shapecode_0_rad=0.10000
+shapecode_0_ang=0.00000
+shapecode_0_tex_ang=0.00000
+shapecode_0_tex_zoom=1.00000
+shapecode_0_r=1.000
+shapecode_0_g=1.000
+shapecode_0_b=1.000
+shapecode_0_a=1.000
+shapecode_0_r2=1.000
+shapecode_0_g2=1.000
+shapecode_0_b2=1.000
+shapecode_0_a2=0.000
+shapecode_0_border_r=1.000
+shapecode_0_border_g=1.000
+shapecode_0_border_b=1.000
+shapecode_0_border_a=0.000
+shape_0_per_frame1=i = instance + 0;
+shape_0_per_frame2=tw = (gmegabuf(10000 + i) - q1 + 8)/16 + 1000;
+shape_0_per_frame3=xs = (tw - int(tw))*16 - 8;
+shape_0_per_frame4=side = gmegabuf(20000 + i);
+shape_0_per_frame5=far = sqrt(xs*xs + side*side);
+shape_0_per_frame6=c = xs/far;
+shape_0_per_frame7=cs = (c + q2)/(1 + q2*c);
+shape_0_per_frame8=seen = acos(min(max(cs, -1), 1));
+shape_0_per_frame9=dop = q3*(1 + q2*c);
+shape_0_per_frame10=t = c*q12*1.12;
+shape_0_per_frame11=f = (c + 1)*5.5;
+shape_0_per_frame12=fi = min(int(f), 10); fr = f - fi;
+shape_0_per_frame13=lvl = gmegabuf(240 + fi)*(1 - fr) + gmegabuf(241 + fi)*fr;
+shape_0_per_frame14=scr = seen/1.13*0.5;
+shape_0_per_frame15=az = gmegabuf(30000 + i) + q7;
+shape_0_per_frame16=x = 0.5 + scr*cos(az)*q9; y = 0.5 + scr*sin(az);
+shape_0_per_frame17=mag = gmegabuf(40000 + i);
+shape_0_per_frame18=near = min(4/(far*far), 1)*min((8 - abs(xs))*1.2, 1);
+shape_0_per_frame19=vis = min(max((1.25 + t)/0.30, 0), 1);
+shape_0_per_frame20=beam = min(max(dop, 0.85), 2.2);
+shape_0_per_frame21=a = min(mag*near*vis*(0.40 + 1.9*lvl)*beam*1.1, 1);
+shape_0_per_frame22=rad = (0.0028 + 0.0042*mag)*(0.8 + 0.25*beam)*(0.75 + 0.5*min(lvl, 1));
+shape_0_per_frame23=ang = 0;
+shape_0_per_frame24=r = if(above(t, 0), 1 - 0.50*t, 1);
+shape_0_per_frame25=g = if(above(t, 0), 1 - 0.28*t, max(1 + 0.80*t, 0.10));
+shape_0_per_frame26=b = if(above(t, 0), 1, max(1 + 1.7*t, 0.02));
+shape_0_per_frame27=r2 = r; g2 = g; b2 = b; a2 = 0;
+shape_0_per_frame28=border_a = 0;
+shapecode_1_enabled=1
+shapecode_1_sides=10
+shapecode_1_additive=1
+shapecode_1_thickOutline=0
+shapecode_1_textured=0
+shapecode_1_num_inst=1024
+shapecode_1_x=0.500
+shapecode_1_y=0.500
+shapecode_1_rad=0.10000
+shapecode_1_ang=0.00000
+shapecode_1_tex_ang=0.00000
+shapecode_1_tex_zoom=1.00000
+shapecode_1_r=1.000
+shapecode_1_g=1.000
+shapecode_1_b=1.000
+shapecode_1_a=1.000
+shapecode_1_r2=1.000
+shapecode_1_g2=1.000
+shapecode_1_b2=1.000
+shapecode_1_a2=0.000
+shapecode_1_border_r=1.000
+shapecode_1_border_g=1.000
+shapecode_1_border_b=1.000
+shapecode_1_border_a=0.000
+shape_1_per_frame1=i = instance + 1024;
+shape_1_per_frame2=tw = (gmegabuf(10000 + i) - q1 + 8)/16 + 1000;
+shape_1_per_frame3=xs = (tw - int(tw))*16 - 8;
+shape_1_per_frame4=side = gmegabuf(20000 + i);
+shape_1_per_frame5=far = sqrt(xs*xs + side*side);
+shape_1_per_frame6=c = xs/far;
+shape_1_per_frame7=cs = (c + q2)/(1 + q2*c);
+shape_1_per_frame8=seen = acos(min(max(cs, -1), 1));
+shape_1_per_frame9=dop = q3*(1 + q2*c);
+shape_1_per_frame10=t = c*q12*1.12;
+shape_1_per_frame11=f = (c + 1)*5.5;
+shape_1_per_frame12=fi = min(int(f), 10); fr = f - fi;
+shape_1_per_frame13=lvl = gmegabuf(240 + fi)*(1 - fr) + gmegabuf(241 + fi)*fr;
+shape_1_per_frame14=scr = seen/1.13*0.5;
+shape_1_per_frame15=az = gmegabuf(30000 + i) + q7;
+shape_1_per_frame16=x = 0.5 + scr*cos(az)*q9; y = 0.5 + scr*sin(az);
+shape_1_per_frame17=mag = gmegabuf(40000 + i);
+shape_1_per_frame18=near = min(4/(far*far), 1)*min((8 - abs(xs))*1.2, 1);
+shape_1_per_frame19=vis = min(max((1.25 + t)/0.30, 0), 1);
+shape_1_per_frame20=beam = min(max(dop, 0.85), 2.2);
+shape_1_per_frame21=a = min(mag*near*vis*(0.40 + 1.9*lvl)*beam*1.1, 1);
+shape_1_per_frame22=rad = (0.0028 + 0.0042*mag)*(0.8 + 0.25*beam)*(0.75 + 0.5*min(lvl, 1));
+shape_1_per_frame23=ang = 0;
+shape_1_per_frame24=r = if(above(t, 0), 1 - 0.50*t, 1);
+shape_1_per_frame25=g = if(above(t, 0), 1 - 0.28*t, max(1 + 0.80*t, 0.10));
+shape_1_per_frame26=b = if(above(t, 0), 1, max(1 + 1.7*t, 0.02));
+shape_1_per_frame27=r2 = r; g2 = g; b2 = b; a2 = 0;
+shape_1_per_frame28=border_a = 0;
+shapecode_2_enabled=1
+shapecode_2_sides=10
+shapecode_2_additive=1
+shapecode_2_thickOutline=0
+shapecode_2_textured=0
+shapecode_2_num_inst=1024
+shapecode_2_x=0.500
+shapecode_2_y=0.500
+shapecode_2_rad=0.10000
+shapecode_2_ang=0.00000
+shapecode_2_tex_ang=0.00000
+shapecode_2_tex_zoom=1.00000
+shapecode_2_r=1.000
+shapecode_2_g=1.000
+shapecode_2_b=1.000
+shapecode_2_a=1.000
+shapecode_2_r2=1.000
+shapecode_2_g2=1.000
+shapecode_2_b2=1.000
+shapecode_2_a2=0.000
+shapecode_2_border_r=1.000
+shapecode_2_border_g=1.000
+shapecode_2_border_b=1.000
+shapecode_2_border_a=0.000
+shape_2_per_frame1=i = instance + 2048;
+shape_2_per_frame2=tw = (gmegabuf(10000 + i) - q1 + 8)/16 + 1000;
+shape_2_per_frame3=xs = (tw - int(tw))*16 - 8;
+shape_2_per_frame4=side = gmegabuf(20000 + i);
+shape_2_per_frame5=far = sqrt(xs*xs + side*side);
+shape_2_per_frame6=c = xs/far;
+shape_2_per_frame7=cs = (c + q2)/(1 + q2*c);
+shape_2_per_frame8=seen = acos(min(max(cs, -1), 1));
+shape_2_per_frame9=dop = q3*(1 + q2*c);
+shape_2_per_frame10=t = c*q12*1.12;
+shape_2_per_frame11=f = (c + 1)*5.5;
+shape_2_per_frame12=fi = min(int(f), 10); fr = f - fi;
+shape_2_per_frame13=lvl = gmegabuf(240 + fi)*(1 - fr) + gmegabuf(241 + fi)*fr;
+shape_2_per_frame14=scr = seen/1.13*0.5;
+shape_2_per_frame15=az = gmegabuf(30000 + i) + q7;
+shape_2_per_frame16=x = 0.5 + scr*cos(az)*q9; y = 0.5 + scr*sin(az);
+shape_2_per_frame17=mag = gmegabuf(40000 + i);
+shape_2_per_frame18=near = min(4/(far*far), 1)*min((8 - abs(xs))*1.2, 1);
+shape_2_per_frame19=vis = min(max((1.25 + t)/0.30, 0), 1);
+shape_2_per_frame20=beam = min(max(dop, 0.85), 2.2);
+shape_2_per_frame21=a = min(mag*near*vis*(0.40 + 1.9*lvl)*beam*1.1, 1);
+shape_2_per_frame22=rad = (0.0028 + 0.0042*mag)*(0.8 + 0.25*beam)*(0.75 + 0.5*min(lvl, 1));
+shape_2_per_frame23=ang = 0;
+shape_2_per_frame24=r = if(above(t, 0), 1 - 0.50*t, 1);
+shape_2_per_frame25=g = if(above(t, 0), 1 - 0.28*t, max(1 + 0.80*t, 0.10));
+shape_2_per_frame26=b = if(above(t, 0), 1, max(1 + 1.7*t, 0.02));
+shape_2_per_frame27=r2 = r; g2 = g; b2 = b; a2 = 0;
+shape_2_per_frame28=border_a = 0;
+per_frame_init_1=mark = 0.004; vols = 0; vsm = 0; pres = 0; es = 0; benv = 0; gone = 0; turn = 0; rap = 0.05; home = 0.5;
+per_frame_init_2=gmegabuf(200) = 1; gmegabuf(201) = 2; gmegabuf(202) = 3; gmegabuf(203) = 5; gmegabuf(204) = 8;
+per_frame_init_3=gmegabuf(205) = 12; gmegabuf(206) = 18; gmegabuf(207) = 27; gmegabuf(208) = 40; gmegabuf(209) = 60;
+per_frame_init_4=gmegabuf(210) = 90; gmegabuf(211) = 135; gmegabuf(212) = 200;
+per_frame_init_5=bi = 0; loop(12, gmegabuf(220 + bi) = 0.002; gmegabuf(240 + bi) = 0; bi = bi + 1);
+per_frame_init_6=i = 0;
+per_frame_init_7=loop(3072,
+per_frame_init_8=gmegabuf(10000 + i) = rand(16001)*0.001 - 8;
+per_frame_init_9=gmegabuf(20000 + i) = 0.35 + 5.65*sqrt(rand(10001)*0.0001);
+per_frame_init_10=gmegabuf(30000 + i) = rand(62832)*0.0001;
+per_frame_init_11=mg = rand(10001)*0.0001;
+per_frame_init_12=gmegabuf(40000 + i) = 0.25 + 0.75*mg*mg*mg;
+per_frame_init_13=i = i + 1);
+per_frame_1=dt = 1/max(fps, 15);
+per_frame_2=vol = reg44/max(reg45, 1);
+per_frame_3=reg44 = 0; reg45 = 0;
+per_frame_4=vols = vols + (vol - vols)*0.03;
+per_frame_5=vsm = vsm + (vol - vsm)*0.08;
+per_frame_6=mark = max(max(mark*pow(0.5, dt/40), vsm), 0.004);
+per_frame_7=rel = min(vsm/mark, 1.2);
+per_frame_8=sound = above(rel, 0.02);
+per_frame_9=pres = pres + (sound - pres)*min(dt*2.5, 1);
+per_frame_10=bi = 0;
+per_frame_11=loop(12,
+per_frame_12=klo = gmegabuf(200 + bi); khi = gmegabuf(201 + bi);
+per_frame_13=en = 0; k = klo;
+per_frame_14=loop(khi - klo, en = en + gmegabuf(300 + k)*gmegabuf(300 + k); k = k + 1);
+per_frame_15=en = sqrt(en/(khi - klo));
+per_frame_16=mk = max(max(gmegabuf(220 + bi)*pow(0.5, dt/15), en), 0.002);
+per_frame_17=gmegabuf(220 + bi) = mk;
+per_frame_18=lv = en/mk; lv = lv*lv*pres;
+per_frame_19=gmegabuf(240 + bi) = max(gmegabuf(240 + bi)*pow(0.5, dt/0.18), lv);
+per_frame_20=bi = bi + 1);
+per_frame_21=es = es + (min(rel, 1)*pres - es)*min(dt/if(above(rel*pres, es), 1.2, 2.5), 1);
+per_frame_22=bn = min(max(bass - 0.85, 0)*1.8, 1.5)*min(rel*1.4, 1);
+per_frame_23=benv = max(benv*pow(0.5, dt/0.25), benv + (bn - benv)*0.5);
+per_frame_24=want = 0.05 + 1.50*es*es*(3 - 2*es) + 0.20*benv*pres;
+per_frame_25=rap = rap + (want - rap)*min(dt*7, 1);
+per_frame_26=e2 = exp(2*rap);
+per_frame_27=beta = (e2 - 1)/(e2 + 1);
+per_frame_28=gam = (exp(rap) + exp(-rap))*0.5;
+per_frame_29=gone = gone + dt*beta*gam*0.10;
+per_frame_30=gone = if(above(gone, 1600), gone - 1600, gone);
+per_frame_31=turn = turn + dt*0.012;
+per_frame_32=hw = 0.05 + 0.55*pow(1 - min(rap/1.75, 1), 2.2);
+per_frame_33=home = home + (hw - home)*min(dt*0.8, 1);
+per_frame_34=q1 = gone; q2 = beta; q3 = gam; q5 = min(rel, 1); q7 = turn;
+per_frame_35=q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
+per_frame_36=q10 = pres; q11 = home; q12 = min(rap/1.2, 1);
+per_frame_37=q20 = gmegabuf(240); q21 = gmegabuf(241); q22 = gmegabuf(242); q23 = gmegabuf(243); q24 = gmegabuf(244); q25 = gmegabuf(245);
+per_frame_38=q26 = gmegabuf(246); q27 = gmegabuf(247); q28 = gmegabuf(248); q29 = gmegabuf(249); q30 = gmegabuf(250); q31 = gmegabuf(251);
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    // Nothing is kept: every star is drawn afresh each frame.
+warp_4=`    ret = float3(0.0, 0.0, 0.0);
+warp_5=`}
+comp_1=`float hash21(float2 p)
+comp_2=`{
+comp_3=`    float3 q = frac(float3(p.x, p.y, p.x)*0.1031);
+comp_4=`    q += dot(q, q.yzx + 33.33);
+comp_5=`    return frac((q.x + q.y)*q.z);
+comp_6=`}
+comp_7=`
+comp_8=`float vnoise(float2 p)
+comp_9=`{
+comp_10=`    float2 i = floor(p);
+comp_11=`    float2 f = frac(p);
+comp_12=`    f = f*f*(3.0 - 2.0*f);
+comp_13=`    return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), f.x),
+comp_14=`                lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), f.x), f.y);
+comp_15=`}
+comp_16=`
+comp_17=`// One of home's towers: a thin stalk with a long bulb at its head and a smaller one part-way up.
+comp_18=`// q is the place measured from the tower's foot; 1 where the tower is.
+comp_19=`float tower(float2 q, float tall, float lean)
+comp_20=`{
+comp_21=`    float along = saturate(q.y/tall);
+comp_22=`    float cx = lean*along*along;
+comp_23=`    float stalk = step(abs(q.x - cx), 0.0030 + 0.0035*(1.0 - along))*step(0.0, q.y)*step(q.y, tall);
+comp_24=`    float2 e = float2((q.x - lean)/(tall*0.075), (q.y - tall)/(tall*0.17));
+comp_25=`    float2 e2 = float2((q.x - lean*0.36 - tall*0.05)/(tall*0.040), (q.y - tall*0.60)/(tall*0.085));
+comp_26=`    return max(stalk, max(step(length(e), 1.0), step(length(e2), 1.0)));
+comp_27=`}
+comp_28=`
+comp_29=`// The picture of home, the same every time it is looked at: nothing in it depends on the clock or
+comp_30=`// on the sound. p is across (in window heights from the middle) and up (0 to 1).
+comp_31=`float3 home_picture(float2 p)
+comp_32=`{
+comp_33=`    float hor = 0.33;
+comp_34=`    float up = p.y - hor;
+comp_35=`    float2 sun1 = float2(-0.42, hor + 0.105);
+comp_36=`    float2 sun2 = float2(-0.20, hor + 0.235);
+comp_37=`    float d1 = length(p - sun1);
+comp_38=`    float d2 = length(p - sun2);
+comp_39=`    float3 pic;
+comp_40=`    if (up > 0.0)
+comp_41=`    {
+comp_42=`        // Evening sky, two suns, a far range of hills.
+comp_43=`        pic = lerp(float3(0.95, 0.62, 0.34), float3(0.20, 0.17, 0.24), saturate(pow(up/0.67, 0.6)));
+comp_44=`        pic += float3(1.0, 0.72, 0.40)*(0.55*exp(-d1*5.0) + 0.25*exp(-d2*9.0));
+comp_45=`        pic = lerp(pic, float3(1.0, 0.86, 0.60), smoothstep(0.092, 0.086, d1));
+comp_46=`        pic = lerp(pic, float3(1.0, 0.97, 0.90), smoothstep(0.034, 0.030, d2));
+comp_47=`        float ridge = 0.035 + 0.050*vnoise(float2(p.x*2.1 + 4.0, 0.0)) + 0.018*vnoise(float2(p.x*7.0, 3.0));
+comp_48=`        ridge *= smoothstep(-0.15, 0.55, p.x);
+comp_49=`        pic = lerp(pic, float3(0.34, 0.24, 0.26), smoothstep(ridge + 0.003, ridge - 0.003, up));
+comp_50=`    }
+comp_51=`    else
+comp_52=`    {
+comp_53=`        // Still water, with the suns' light lying on it.
+comp_54=`        float dn = -up;
+comp_55=`        pic = lerp(float3(0.62, 0.40, 0.26), float3(0.10, 0.09, 0.13), saturate(pow(dn/0.33, 0.55)));
+comp_56=`        float ripple = 0.55 + 0.45*step(0.5, frac(dn*90.0/(0.3 + dn*6.0) + hash21(float2(floor(dn*400.0), 1.0))));
+comp_57=`        pic += float3(1.0, 0.74, 0.42)*exp(-abs(p.x - sun1.x)*(9.0 + 30.0*dn))*0.55*ripple;
+comp_58=`        pic += float3(1.0, 0.90, 0.75)*exp(-abs(p.x - sun2.x)*(22.0 + 50.0*dn))*0.30*ripple;
+comp_59=`    }
+comp_60=`    // The near shore on the right, and the towers standing on it and out in the shallows.
+comp_61=`    float shore = 0.20 + 0.13*smoothstep(0.15, 1.1, p.x) + 0.012*vnoise(float2(p.x*9.0, 7.0));
+comp_62=`    float dark = smoothstep(shore + 0.004, shore - 0.004, p.y)*smoothstep(0.02, 0.22, p.x);
+comp_63=`    dark = max(dark, tower(p - float2(0.36, 0.235), 0.46, 0.030));
+comp_64=`    dark = max(dark, tower(p - float2(0.52, 0.255), 0.33, -0.022));
+comp_65=`    dark = max(dark, tower(p - float2(0.66, 0.275), 0.55, 0.018));
+comp_66=`    dark = max(dark, tower(p - float2(0.83, 0.295), 0.26, 0.016));
+comp_67=`    dark = max(dark, tower(p - float2(0.13, 0.300), 0.19, -0.010));
+comp_68=`    dark = max(dark, tower(p - float2(-0.70, 0.318), 0.105, 0.006));
+comp_69=`    dark = max(dark, tower(p - float2(-0.78, 0.320), 0.075, -0.004));
+comp_70=`    pic = lerp(pic, float3(0.085, 0.060, 0.070), dark);
+comp_71=`    // Faded the way a picture kept a long time fades: toward one brown, grainy, dark at the edges.
+comp_72=`    float grey = dot(pic, float3(0.35, 0.45, 0.20));
+comp_73=`    pic = lerp(pic, grey*float3(1.05, 0.90, 0.72), 0.55);
+comp_74=`    pic *= 0.86 + 0.28*hash21(floor(p*float2(700.0, 700.0)));
+comp_75=`    return pic;
+comp_76=`}
+comp_77=`
+comp_78=`shader_body
+comp_79=`{
+comp_80=`    float2 p = float2((uv.x - 0.5)/q9, 1.0 - uv.y);
+comp_81=`    float2 c = float2(p.x, p.y - 0.5);
+comp_82=`
+comp_83=`    // The stars, with a halo.
+comp_84=`    float3 stars = tex2D(sampler_main, uv).xyz*1.5 + GetBlur1(uv)*1.6 + GetBlur2(uv)*0.9;
+comp_85=`
+comp_86=`    // Home, in the dark around them. It is dimmest in the middle, where the ship is looking.
+comp_87=`    float edge = smoothstep(0.02, 0.60, length(c*float2(0.80, 1.0)));
+comp_88=`    float framing = 1.0 - 0.75*smoothstep(0.35, 0.95, length(c*float2(0.62, 1.15)));
+comp_89=`    float3 col = home_picture(p)*q11*lerp(1.0, 0.30 + 0.70*edge, q12)*framing;
+comp_90=`
+comp_91=`    // Space is not quite black.
+comp_92=`    col += float3(0.004, 0.005, 0.010);
+comp_93=`    col += stars;
+comp_94=`    ret = col;
+comp_95=`}
