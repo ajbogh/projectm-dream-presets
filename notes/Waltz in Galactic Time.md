@@ -140,6 +140,11 @@ music comes first):
   with the middle of the sound. (A nebula as large as a galaxy is not real; it is there
   because the user asked for it and it gives the dark some depth.)
 
+- **2026-12-28, judged by the user, watching it** with the far sky and supernovae: "That is
+  beautiful. The flashes really make it look like diamonds. The filaments of stars look
+  organic, and the gravity is wonderful. The background galaxies are great, and the nebulae
+  are subtley changing. This is great. Very dynamic."
+
 ## Open questions
 
 - Claude saw stills only (steady drums, nine seconds of silence, drums again). Seen there:
