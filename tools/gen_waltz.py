@@ -19,9 +19,12 @@ HEAD = r'''// Claude - Waltz in Galactic Time
 // which makes everything round it circle at about 0.25 a second whatever the distance, as stars
 // in real galaxies do.
 //
+// (The 2048 faint stars drawn by the four waves are kept the same way, at s = 4 to 7, 512 each.)
+//
 // q1 q2 from one core to the other   q3 q4 how fast that is changing   q5 the time step
 // q6 how strongly stars are drawn home   q7 a bass hit, fading   q8 how close the cores are (0 far, 1 touching)
 // q15 q16 the change of a core's speed this frame that was not gravity
+// q17 a tug just given, fading
 // q9 window height over width   q11 the mark   q12 a shove just given, fading   q13 liveliness   q14 a clock
 
 [settings]
@@ -35,7 +38,7 @@ warp=0.000
 [per_frame_init]
 mark = 0.004; vols = 0; vsm = 0; pres = 0; since = 1; sinceb = 1; hps = 0; vib = 0; live = 0;
 rx = 0.90; ry = 0; rvx = 0; rvy = 0.354;
-pulse = 0; shove = 0; clock = 0;
+pulse = 0; shove = 0; tug = 0; clock = 0; bl = 0; tl = 0; sincet = 1;
 
 [per_frame]
 dt = 1/max(fps, 15);
@@ -72,7 +75,14 @@ shove = shove*pow(0.5, dt/0.20);
 // Galactic time runs faster for livelier music.
 sdt = min(dt*(0.25 + 1.5*live), 0.04);
 
-// The two cores. Each pulls the other.
+// How much bass and how much high sound there is just now (0 to 1 each), and their hits.
+bl = bl + (min(max((bass - 0.75)/0.75, 0), 1) - bl)*min(dt/0.45, 1);
+tl = tl + (min(max((treb - 0.75)/0.75, 0), 1) - tl)*min(dt/0.45, 1);
+sincet = sincet + dt;
+thit = above(treb, 1.22)*above(sincet, 0.28)*above(lvl, 0.05);
+sincet = if(thit, 0, sincet);
+
+// The two cores. Each pulls the other, and they always circle each other.
 r2 = rx*rx + ry*ry;
 r = sqrt(r2) + 0.0001;
 pull = -0.125/(r2 + 0.0064);
@@ -80,24 +90,26 @@ rvx = rvx + rx*pull*sdt; rvy = rvy + ry*pull*sdt;
 // Everything from here to the end of this part is not gravity. Whatever it does to a core is
 // done to that core's stars as well (q15, q16), so that a galaxy is moved whole.
 gvx = rvx; gvy = rvy;
-// Lively music takes away their sideways motion, so that they fall at each other; calm music
-// gives it back, so that they circle far apart.
+// How far apart they are let to circle. Left alone they keep their distance (their natural
+// state). Bass throws them wider; high sounds draw them in, down to each other's arms.
+apart = 0.95 + pres*(0.62 + 0.60*(bl - tl) - 0.95);
+apart = min(max(apart, 0.13), 1.08);
+// They are given just the sideways speed that circles at that distance, so that gravity
+// carries them out or in to it along a spiral.
 turn = rx*rvy - ry*rvx;
-want = 0.32 - 0.27*min(live*1.6, 1);
-give = (want - turn)*min(sdt*0.45, 1)/max(r2, 0.01);
+want = 0.354*apart;
+give = (want - turn)*min(sdt*1.1, 1)/max(r2, 0.02);
 rvx = rvx - ry*give; rvy = rvy + rx*give;
-// A bass hit shoves them together, while they are falling or about to (a shove while they
-// were flying apart would only slow the dance). The speed gained carries them farther apart
-// after they have passed through.
+// A bass hit is a shove apart; a high hit is a tug together.
+push = bhit*0.13*below(r, 1.0) - thit*0.13*above(r, 0.16);
+rvx = rvx + rx/r*push; rvy = rvy + ry/r*push;
+shove = max(shove, bhit);
+tug = max(tug*pow(0.5, dt/0.20), thit);
+// Their in-and-out motion dies away, so that they settle on the circle and do not swing
+// through each other for ever.
 vr = (rx*rvx + ry*rvy)/r;
-push = bhit*above(r, 0.38)*below(vr, 0.06)*above(vr, -0.60)*(0.10 + 0.12*min(max(bass - 1.2, 0), 1));
-rvx = rvx - rx/r*push; rvy = rvy - ry/r*push;
-// A bass hit while they are in each other's arms flings them apart, so that they do not
-// settle into a huddle while the music is still going.
-fling = bhit*below(r, 0.38)*above(vr, -0.15)*below(vr, 0.30)*(0.26 + 0.20*min(live*1.6, 1));
-rvx = rvx + rx/r*fling; rvy = rvy + ry/r*fling;
-shove = max(shove, above(push + fling, 0));
-// They are held inside the picture, and slowly lose speed.
+calm = vr*min(sdt*0.7, 1);
+rvx = rvx - rx/r*calm; rvy = rvy - ry/r*calm;
 // (The window is wide and the dance is seen from one side, so they may go farther apart across
 // the picture than up and down it.)
 ex = rx; ey = ry*3.2;
@@ -105,8 +117,6 @@ el = sqrt(ex*ex + ey*ey) + 0.0001;
 vo = (ex*rvx + ey*rvy)/el;
 brake = above(sqrt(rx*rx + ry*ry*3.2), 1.10)*above(vo, 0)*min(sdt*6, 1)*vo;
 rvx = rvx - ex/el*brake; rvy = rvy - ey/el*brake;
-slow = 1 - sdt*0.05;
-rvx = rvx*slow; rvy = rvy*slow;
 sp = sqrt(rvx*rvx + rvy*rvy);
 cap = min(1, 0.95/max(sp, 0.0001));
 rvx = rvx*cap; rvy = rvy*cap;
@@ -115,52 +125,35 @@ rx = rx + rvx*sdt; ry = ry + rvy*sdt;
 
 q1 = rx; q2 = ry; q3 = rvx; q4 = rvy; q5 = sdt;
 q6 = 0.03 + 0.55*(1 - min(live*1.8, 1));
+q17 = tug;
 q7 = pulse; q8 = exp(-r/0.22);
 q9 = min(aspectx, aspecty)/max(aspectx, aspecty);
 q11 = 1; q12 = shove; q13 = live; q14 = clock;
 
-// Wave 0 draws nothing; it measures the true volume.
-[wave0]
-samples=128
-bSpectrum=0
-bAdditive=1
-
-[wave0_per_point]
-reg44 = reg44 + abs(value1) + abs(value2);
-reg45 = reg45 + 1;
-x = -1; y = -1; a = 0;
 '''
 
-SHAPE = r'''
-[shape{S}]
-sides=6
-additive=1
-num_inst=1024
-
-[shape{S}_per_frame]
-// 1024 stars of the {NAME} galaxy. Its disc is tilted: (e1, e2) lie in the disc, n stands out of it.
-i = instance; b = {BASE};
+PHYS = r'''i = {INDEX}; bs = {BASE};
 sdt = q5;
 cx = {SG}*q1*0.5; cy = {SG}*q2*0.5; cvx = {SG}*q3*0.5; cvy = {SG}*q4*0.5;
 // A star not yet made is put on a round orbit in the disc, crowded toward the middle.
-loop(1 - equal(gmegabuf(b + 6144 + i), q11),
+loop(1 - equal(gmegabuf(bs + 6144 + i), q11),
   u = rand(10000)*0.0001;
-  aa = min(0.014 - 0.062*log(1 - u*0.985), 0.27);
+  aa = min(0.014 - {SCALE}*log(1 - u*0.985), 0.30);
   fi = rand(6283)*0.001;
   vc = 0.25*aa/sqrt(aa*aa + 0.001225);
   lx = aa*cos(fi); ly = aa*sin(fi); lz = (rand(2001) - 1000)*0.000010;
   lvx = -vc*sin(fi); lvy = vc*cos(fi);
-  gmegabuf(b + i) = cx + lx*{E1X} + ly*{E2X} + lz*{NX};
-  gmegabuf(b + 1024 + i) = cy + lx*{E1Y} + ly*{E2Y} + lz*{NY};
-  gmegabuf(b + 2048 + i) = lx*{E1Z} + ly*{E2Z} + lz*{NZ};
-  gmegabuf(b + 3072 + i) = cvx + lvx*{E1X} + lvy*{E2X};
-  gmegabuf(b + 4096 + i) = cvy + lvx*{E1Y} + lvy*{E2Y};
-  gmegabuf(b + 5120 + i) = lvx*{E1Z} + lvy*{E2Z};
-  gmegabuf(b + 6144 + i) = q11;
-  gmegabuf(b + 7168 + i) = aa;
-  gmegabuf(b + 8192 + i) = 0.35 + rand(1000)*0.00065);
-px = gmegabuf(b + i); py = gmegabuf(b + 1024 + i); pz = gmegabuf(b + 2048 + i);
-vx = gmegabuf(b + 3072 + i); vy = gmegabuf(b + 4096 + i); vz = gmegabuf(b + 5120 + i);
+  gmegabuf(bs + i) = cx + lx*{E1X} + ly*{E2X} + lz*{NX};
+  gmegabuf(bs + 1024 + i) = cy + lx*{E1Y} + ly*{E2Y} + lz*{NY};
+  gmegabuf(bs + 2048 + i) = lx*{E1Z} + ly*{E2Z} + lz*{NZ};
+  gmegabuf(bs + 3072 + i) = cvx + lvx*{E1X} + lvy*{E2X};
+  gmegabuf(bs + 4096 + i) = cvy + lvx*{E1Y} + lvy*{E2Y};
+  gmegabuf(bs + 5120 + i) = lvx*{E1Z} + lvy*{E2Z};
+  gmegabuf(bs + 6144 + i) = q11;
+  gmegabuf(bs + 7168 + i) = aa;
+  gmegabuf(bs + 8192 + i) = 0.35 + rand(1000)*0.00065);
+px = gmegabuf(bs + i); py = gmegabuf(bs + 1024 + i); pz = gmegabuf(bs + 2048 + i);
+vx = gmegabuf(bs + 3072 + i); vy = gmegabuf(bs + 4096 + i); vz = gmegabuf(bs + 5120 + i);
 // The pull of its own core, and of the other.
 dx = px - cx; dy = py - cy;
 f1 = -0.0625/(dx*dx + dy*dy + pz*pz + 0.001225);
@@ -176,24 +169,54 @@ k = min(q6*sdt, 1);
 vx = vx + (cvx + ({NY}*gz - {NZ}*gy)*vc - vx)*k;
 vy = vy + (cvy + ({NZ}*gx - {NX}*gz)*vc - vy)*k;
 vz = vz + (({NX}*gy - {NY}*gx)*vc - vz)*k;
-back = (max(rho - 0.28, 0)/rho*2.5 )*k;
+back = (max(rho - 0.30, 0)/rho*2.5)*k;
 vx = vx - gx*back - {NX}*h*k*3; vy = vy - gy*back - {NY}*h*k*3; vz = vz - gz*back - {NZ}*h*k*3;
 px = px + vx*sdt; py = py + vy*sdt; pz = pz + vz*sdt;
-gmegabuf(b + i) = px; gmegabuf(b + 1024 + i) = py; gmegabuf(b + 2048 + i) = pz;
-gmegabuf(b + 3072 + i) = vx; gmegabuf(b + 4096 + i) = vy; gmegabuf(b + 5120 + i) = vz;
+gmegabuf(bs + i) = px; gmegabuf(bs + 1024 + i) = py; gmegabuf(bs + 2048 + i) = pz;
+gmegabuf(bs + 3072 + i) = vx; gmegabuf(bs + 4096 + i) = vy; gmegabuf(bs + 5120 + i) = vz;
 // Seen from above and to one side.
 sy = py*0.64 - pz*0.77;
 sc = 1/(1 + (py*0.77 + pz*0.64)*0.22);
-x = 0.5 + px*sc*q9*1.25; y = 0.5 + sy*sc*1.25;
-t = min(gmegabuf(b + 7168 + i)/0.20, 1);
-br = gmegabuf(b + 8192 + i);
-rad = (0.0048 + 0.0050*br*br)*sc;
+t = min(gmegabuf(bs + 7168 + i)/0.20, 1);
+br = gmegabuf(bs + 8192 + i);
+'''
+
+SHAPE = r'''
+[shape{S}]
+sides=6
+additive=1
+num_inst=1024
+
+[shape{S}_per_frame]
+// 1024 of the brighter stars of the {NAME} galaxy. Its disc is tilted: (e1, e2) lie in the
+// disc, n stands out of it.
+''' + PHYS + r'''x = 0.5 + px*sc*q9*1.25; y = 0.5 + sy*sc*1.25;
+rad = (0.0026 + 0.0034*br*br*br)*sc;
 ang = 0;
-lit = min(br*(0.50 + 0.28*q7 + 0.35*q8), 1);
+lit = min(br*(0.62 + 0.30*q7 + 0.35*q8), 1);
 r = min({IR} + ({OR} - {IR})*t + 0.35*q8, 1); g = min({IG} + ({OG} - {IG})*t + 0.30*q8, 1); b = min({IB} + ({OB} - {IB})*t + 0.25*q8, 1);
 a = lit;
 r2 = r; g2 = g; b2 = b; a2 = 0;
 border_a = 0;
+'''
+
+WAVE = r'''
+[wave{W}]
+samples=512
+bSpectrum=0
+bAdditive=1
+bUseDots=1
+bDrawThick=0
+smoothing=0.00000
+
+[wave{W}_per_point]
+// 512 faint stars of the {NAME} galaxy, each a single point of light, spread wider than the
+// bright ones.{VOLUME}
+''' + PHYS + r'''// (A wave's up-and-down distances come out stretched by the window's width over its height,
+// which a shape's do not; found by looking, and undone here.)
+x = 0.5 + px*sc*q9*1.25; y = 0.5 {YSIGN} sy*sc*1.25*q9;
+r = min({IR} + ({OR} - {IR})*t + 0.35*q8, 1); g = min({IG} + ({OG} - {IG})*t + 0.30*q8, 1); b = min({IB} + ({OB} - {IB})*t + 0.25*q8, 1);
+a = min((0.45 + 0.55*br)*(0.80 + 0.20*q7), 1);
 '''
 
 TAIL = r'''
@@ -201,7 +224,7 @@ TAIL = r'''
 shader_body
 {
     // A short afterglow, so that moving stars leave a trace.
-    ret = max(tex2D(sampler_main, uv).xyz*0.60 - 0.003, 0.0);
+    ret = max(tex2D(sampler_main, uv).xyz*0.30 - 0.003, 0.0);
 }
 
 [comp]
@@ -224,7 +247,7 @@ shader_body
     float2 c = float2((uv.x - 0.5)/q9, uv.y - 0.5);
     c.y = -c.y;
     float3 stars = tex2D(sampler_main, uv).xyz;
-    float3 col = stars*1.1 + GetBlur1(uv)*0.55 + GetBlur2(uv)*(0.45 + 0.6*q8) + GetBlur3(uv)*0.45;
+    float3 col = stars*1.45 + GetBlur1(uv)*0.16 + GetBlur2(uv)*(0.10 + 0.25*q8) + GetBlur3(uv)*0.14;
 
     // The far sky: a few faint fixed stars.
     float2 cell = floor(uv*float2(260.0, 260.0*q9));
@@ -240,7 +263,8 @@ shader_body
     col += float3(1.00, 0.80, 0.50)*(exp(-da*da/0.0009)*0.55 + exp(-da/0.06)*0.14)*swell;
     col += float3(1.00, 0.88, 0.66)*(exp(-db*db/0.0009)*0.55 + exp(-db/0.06)*0.14)*swell;
     // The shove of a bass hit: both cores flare.
-    col += float3(0.8, 0.85, 1.0)*q12*(exp(-da/0.035) + exp(-db/0.035))*0.5;
+    // A shove apart (bass) flares both cores warm; a tug together (high sound) flares them blue.
+    col += (float3(1.0, 0.75, 0.45)*q12 + float3(0.55, 0.80, 1.0)*q17)*(exp(-da/0.035) + exp(-db/0.035))*0.45;
 
     col = col/(1.0 + 0.55*col);
     float2 vg = uv - 0.5;
@@ -264,15 +288,25 @@ GAL = [
     dict(NAME="pale gold and sea-green", SG="-1", kind="y", tilt=-0.75, inner=(1.00, 0.88, 0.66), outer=(0.42, 0.95, 0.80)),
 ]
 
-out = HEAD
-for s in range(4):
-    g = GAL[s // 2]
+YSIGN = "+"   # custom waves count y upward here, as shapes do (checked by looking: "-" gave each galaxy a mirrored ghost)
+VOL = "\nreg44 = reg44 + abs(value1) + abs(value2);\nreg45 = reg45 + 1;"
+
+def fields(g, base, index, scale):
     e1, e2, n = basis(g["kind"], g["tilt"])
-    d = dict(S=s, NAME=g["NAME"], SG=g["SG"], BASE=100000 + s*10240,
+    return dict(NAME=g["NAME"], SG=g["SG"], BASE=base, INDEX=index, SCALE=scale,
              E1X=f(e1[0]), E1Y=f(e1[1]), E1Z=f(e1[2]), E2X=f(e2[0]), E2Y=f(e2[1]), E2Z=f(e2[2]),
              NX="(%s)" % f(n[0]), NY="(%s)" % f(n[1]), NZ="(%s)" % f(n[2]),
              IR=f(g["inner"][0]), IG=f(g["inner"][1]), IB=f(g["inner"][2]),
              OR=f(g["outer"][0]), OG=f(g["outer"][1]), OB=f(g["outer"][2]))
+
+out = HEAD
+for w in range(4):
+    d = fields(GAL[w // 2], 100000 + (4 + w)*10240, "int(sample*511 + 0.5)", "0.085")
+    d.update(W=w, YSIGN=YSIGN, VOLUME=(" This wave also measures the true volume." + VOL) if w == 0 else "")
+    out += WAVE.format(**d)
+for s_ in range(4):
+    d = fields(GAL[s_ // 2], 100000 + s_*10240, "instance", "0.062")
+    d.update(S=s_)
     out += SHAPE.format(**d)
 out += TAIL
 open("src/Claude - Waltz in Galactic Time.dream", "w").write(out)
